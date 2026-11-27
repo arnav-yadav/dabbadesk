@@ -78,6 +78,7 @@ npm test           # 61 logic, AI-mock and regression tests
 node test/browser.mjs                 # 23 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
+node test/two-phones.mjs              # owner + packer on two separate phones: change shows on the packer's screen in ~2.5 s
 node eval/check-audio.js --fix        # check recordings in eval/audio: names, missing IDs, length ≤ 30 s
 node eval/run.js                      # score the recorded voice notes in eval/audio (needs SARVAM_API_KEY)
 ```
