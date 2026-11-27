@@ -15,6 +15,11 @@ const addDays = (date, n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTC
 const noteId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const icon = (name, weight = 'bold') => `<i class="ph${weight === 'regular' ? '' : `-${weight}`} ph-${name}" aria-hidden="true"></i>`;
 const initial = (name) => esc(String(name || '?').trim()[0] || '?').toUpperCase();
+// "+2 roti" / "−1 roti"; notes shown as a chip (standing note first, then today's note)
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const rotiTxt = (n) => (n ? `${signed(n)} ${t('roti')}` : '');
+const noteOf = (r) => [r.standing_note, r.note].filter(Boolean).join(' · ');
+const noteChip = (text, cls = '') => (text ? `<span class="note-chip ${cls}">${icon('note-pencil', 'regular')}<span>${esc(text)}</span></span>` : '');
 const relDay = (date) => dateWords(date, S.me.today).split(' · ')[0];
 function greeting() { const h = new Date().getHours(); return t(h < 12 ? 'good_morning' : h < 17 ? 'good_afternoon' : 'good_evening'); }
 
@@ -274,21 +279,21 @@ function rowState(r) {
   if (r.needs_check) return 'check';
   if (r.packed && r.dabbas > 0) return 'done';
   if (r.dabbas < r.default_dabbas) return 'cut';
-  if (r.dabbas > r.default_dabbas || r.extra !== r.default_extra) return 'add';
+  if (r.dabbas > r.default_dabbas || r.extra !== r.default_extra || r.note) return 'add';
   return null;
 }
 function rowSub(r) {
   if (r.needs_check) return r.dabbas === 0 ? `${t('needs_check_note')}` : `${t('needs_check_note')}`;
   if (r.packed && r.dabbas > 0) return `✓ ${t('packed')}`;
   if (r.dabbas === 0 && r.default_dabbas > 0) return `${mealName(S.meal)} ${t('op_cancel')}`;
-  if (r.extra !== r.default_extra) return `${r.extra > r.default_extra ? '+' : ''}${r.extra - r.default_extra} ${t('roti')}`;
+  if (r.extra !== r.default_extra) return rotiTxt(r.extra - r.default_extra);
   if (r.dabbas !== r.default_dabbas) return `${r.default_dabbas} → ${r.dabbas} ${t('dabba')}`;
   return t('to_pack').toLowerCase();
 }
 
 function ownerRow(r) {
   const st = rowState(r);
-  const qty = r.dabbas > 0 ? `<b>${dabbaCount(r.dabbas)}</b>${r.extra ? `<small>+${r.extra} ${t('roti')}</small>` : ''}` : `<b class="c-cut">0</b><small>${t('no_meal')}</small>`;
+  const qty = r.dabbas > 0 ? `<b>${dabbaCount(r.dabbas)}</b>${r.extra ? `<small>${rotiTxt(r.extra)}</small>` : ''}` : `<b class="c-cut">0</b><small>${t('no_meal')}</small>`;
   let act;
   if (r.needs_check) act = `<button class="round-act check" data-action="check" data-id="${r.customer_id}" aria-label="${t('checked')}: ${esc(r.name)}">${icon('check')}</button>`;
   else if (r.dabbas > 0 && !r.packed) act = `<button class="round-act" data-action="pack" data-id="${r.customer_id}" aria-label="${t('pack')}: ${esc(r.name)}">${icon('package', 'regular')}</button>`;
@@ -296,7 +301,7 @@ function ownerRow(r) {
   else act = `<span class="round-act idle">${icon('minus', 'regular')}</span>`;
   return `<li class="row ${r.needs_check ? 'needs' : ''} ${r.dabbas === 0 ? 'off' : ''} ${r.packed && !r.needs_check ? 'done' : ''}" data-action="quick-edit" data-id="${r.customer_id}">
     <span class="lid" ${st ? `data-state="${st}"` : ''}>${initial(r.name)}</span>
-    <div class="t"><b>${esc(r.name)}</b><small>${esc(rowSub(r))}</small></div>
+    <div class="t"><b>${esc(r.name)}</b><small>${esc(rowSub(r))}</small>${r.dabbas > 0 ? noteChip(noteOf(r)) : ''}</div>
     <div class="v">${qty}</div>
     ${act}</li>`;
 }
@@ -326,7 +331,7 @@ function viewBoard() {
   </section>
   <div class="duo">
     <button class="card" data-action="meal" data-meal="${other}"><small>${icon(other === 'dinner' ? 'moon' : 'sun', 'regular')}${mealName(other)}</small><b>${o.dabbas}</b><em>${t('hero_dabbe')}</em></button>
-    <div class="card ${m.totals.needs_check ? 'alert' : ''}"><small>${icon('circle-dashed', 'regular')}${t('roti_banani')}</small><b>${m.totals.roti}</b><em>${m.totals.dabbas} × ${S.board.roti_per_dabba} + ${m.totals.extra_roti} ${t('extra_word')}</em></div>
+    <div class="card ${m.totals.needs_check ? 'alert' : ''}"><small>${icon('circle-dashed', 'regular')}${t('roti_banani')}</small><b>${m.totals.roti}</b><em>${m.totals.dabbas} × ${m.totals.roti_per_dabba ?? S.board.roti_per_dabba}${m.totals.extra_roti ? ` ${m.totals.extra_roti > 0 ? '+' : '−'} ${Math.abs(m.totals.extra_roti)} ${t('extra_word')}` : ''}</em></div>
   </div>
   <h2 class="sec-title">${t('day_dabbe')}<small>${m.totals.needs_check ? `<span class="c-check">${m.totals.needs_check} ${t('needs_check')}</span> · ` : ''}${m.totals.to_pack} ${t('to_pack').toLowerCase()}</small></h2>
   ${findBox(m.rows.length)}
@@ -349,13 +354,13 @@ function viewPacker() {
   ${going.length > 20
     ? `<div class="segbar solid" role="progressbar" aria-valuemin="0" aria-valuemax="${going.length}" aria-valuenow="${packedN}"><span><i style="width:${(packedN / going.length) * 100}%"></i></span></div>`
     : `<div class="segbar" role="progressbar" aria-valuemin="0" aria-valuemax="${going.length}" aria-valuenow="${packedN}">${going.map((r, i) => `<i class="${i < packedN ? 'f' : ''}"></i>`).join('') || '<i></i>'}</div>`}
-  ${checks.length ? `<div class="alerts">${checks.map(r => `<div class="alert-card row needs">${icon('warning-circle', 'fill')}<div class="t"><b>${esc(r.name)} ${r.dabbas === 0 ? t('take_out') : t('recheck')}</b><small>${t('packed_earlier')}: ${dabbaCount(r.packed_dabbas ?? 0)}${r.packed_extra ? ` +${r.packed_extra} ${t('roti')}` : ''} → ${t('changed').toLowerCase()}: ${dabbaCount(r.dabbas)}${r.extra ? ` +${r.extra}` : ''}</small></div><button class="btn" data-action="check" data-id="${r.customer_id}">${t('done_btn')}</button></div>`).join('')}</div>` : ''}
+  ${checks.length ? `<div class="alerts">${checks.map(r => `<div class="alert-card row needs">${icon('warning-circle', 'fill')}<div class="t"><b>${esc(r.name)} ${r.dabbas === 0 ? t('take_out') : t('recheck')}</b><small>${t('packed_earlier')}: ${dabbaCount(r.packed_dabbas ?? 0)}${r.packed_extra ? ` ${rotiTxt(r.packed_extra)}` : ''} → ${t('changed').toLowerCase()}: ${dabbaCount(r.dabbas)}${r.extra ? ` ${rotiTxt(r.extra)}` : ''}</small>${(r.note ?? null) !== (r.packed_note ?? null) && r.dabbas > 0 ? noteChip(r.note ? r.note : t('note_removed'), 'hot') : ''}</div><button class="btn" data-action="check" data-id="${r.customer_id}">${t('done_btn')}</button></div>`).join('')}</div>` : ''}
   <h2 class="sec-title">${t('day_dabbe')}<small>${packedN}/${going.length}</small></h2>
   ${findBox(list.length)}
   <ul class="rows pack">${list.length ? list.map(r => `<li class="row ${r.packed ? 'done' : ''}">
       ${r.packed ? `<span class="ck done">${icon('check')}</span>` : `<button class="ck" data-action="pack" data-id="${r.customer_id}" aria-label="${t('pack')}: ${esc(r.name)}">${icon('check')}</button>`}
-      <div class="t"><b>${esc(r.name)}</b><small>${dabbaCount(r.dabbas)}${r.extra ? ` · +${r.extra} ${t('roti')}` : ''}</small></div>
-      <div class="v"><b>${r.dabbas}${r.extra ? `<small style="display:inline;margin-left:4px">+${r.extra}</small>` : ''}</b></div></li>`).join('') : `<li class="empty">${icon('check-circle', 'regular')}${t('all_packed')}</li>`}</ul>
+      <div class="t"><b>${esc(r.name)}</b><small>${dabbaCount(r.dabbas)}${r.extra ? ` · ${rotiTxt(r.extra)}` : ''}</small>${noteChip(noteOf(r), 'hot')}</div>
+      <div class="v"><b>${r.dabbas}${r.extra ? `<small style="display:inline;margin-left:4px">${signed(r.extra)}</small>` : ''}</b></div></li>`).join('') : `<li class="empty">${icon('check-circle', 'regular')}${t('all_packed')}</li>`}</ul>
   <div class="fixed-cta"><button class="btn primary sunao" data-action="sunao">${icon('speaker-high', 'fill')}<span>${t('sunao')}</span></button></div>`;
 }
 
@@ -404,7 +409,7 @@ function sampleNotes() {
 function historyItem(e) {
   const time = new Date(e.at).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', hour12: false });
   let what = esc(e.kind);
-  if (e.kind === 'changes_applied') what = (e.detail.applied || []).map(a => `${esc(a.name)} · ${shortDate(a.date)} ${mealName(a.meal)}: ${a.before.dabbas}→${a.after.dabbas} ${t('dabba')}${a.before.extra !== a.after.extra ? `, ${a.before.extra}→${a.after.extra} ${t('roti')}` : ''}${a.needs_check ? ' ⚠' : ''}`).join('<br>') || t('nothing_changed');
+  if (e.kind === 'changes_applied') what = (e.detail.applied || []).map(a => `${esc(a.name)} · ${shortDate(a.date)} ${mealName(a.meal)}: ${a.before.dabbas}→${a.after.dabbas} ${t('dabba')}${a.before.extra !== a.after.extra ? `, ${t('roti')} ${signed(a.before.extra)}→${signed(a.after.extra)}` : ''}${(a.after.note ?? null) !== (a.before.note ?? null) ? ` · “${esc(a.after.note || t('note_removed'))}”` : ''}${a.needs_check ? ' ⚠' : ''}`).join('<br>') || t('nothing_changed');
   if (e.kind === 'packed') what = `${esc(e.detail.name)} · ${shortDate(e.detail.date)} ${mealName(e.detail.meal)} — ${t('packed')}`;
   if (e.kind === 'checked') what = `${esc(e.detail.name)} — ${t('checked')}`;
   if (e.kind === 'customer_added') what = `${t('new_customer')}: ${esc(e.detail.name)}`;
@@ -441,7 +446,7 @@ function viewLedger() {
   <ul class="ledger">${rows.map(r => `
     <li><details><summary>
       <span class="lid" ${r.skipped ? 'data-state="cut"' : ''}>${initial(r.name)}</span>
-      <div class="t"><b>${esc(r.name)}</b><small>${r.skipped} ${t('skipped_short')}${r.added ? ` · +${r.added}` : ''} · ₹${r.price} ${t('per_meal')}</small></div>
+      <div class="t"><b>${esc(r.name)}</b><small>${r.skipped} ${t('skipped_short')}${r.added ? ` · +${r.added}` : ''}${r.extra_roti ? ` · +${r.extra_roti} ${t('roti')} (₹${r.roti_charge})` : ''} · ₹${r.price} ${t('per_meal')}</small></div>
       <span class="amt ${r.adjustment < 0 ? 'neg' : r.adjustment > 0 ? 'pos' : 'zero'}">${r.adjustment ? rupee(r.adjustment) : '₹0'}</span>
     </summary>
     <div class="more"><span>${t('bill')}: ₹${r.bill.toLocaleString('en-IN')}${r.price ? '' : ` · ${t('price_missing')}`}</span>
@@ -464,7 +469,7 @@ function viewCustomers() {
   ${findBox(list.length)}
   <ul class="rows">${list.map(c => `
     <li class="row"><span class="lid">${initial(c.name)}</span><div class="t"><b>${esc(c.name)}</b>
-      <small>${[c.lunch ? `${mealName('lunch')} ${c.lunch}` : '', c.dinner ? `${mealName('dinner')} ${c.dinner}` : ''].filter(Boolean).join(' · ')}${c.extra_lunch || c.extra_dinner ? ` · +${Math.max(c.extra_lunch, c.extra_dinner)} ${t('roti')}` : ''}</small></div>
+      <small>${[c.lunch ? `${mealName('lunch')} ${c.lunch}` : '', c.dinner ? `${mealName('dinner')} ${c.dinner}` : ''].filter(Boolean).join(' · ')}${c.extra_lunch || c.extra_dinner ? ` · +${Math.max(c.extra_lunch, c.extra_dinner)} ${t('roti')}` : ''}</small>${noteChip(c.note)}</div>
       <div class="v"><b>₹${c.price}</b><small>${t('per_meal')}</small></div>
       <div class="acts"><button class="icon-btn" data-action="edit-customer" data-id="${c.id}" aria-label="${t('edit')}">${icon('pencil-simple', 'regular')}</button></div></li>`).join('')}</ul>`;
 }
@@ -479,7 +484,10 @@ function viewMore() {
       <div class="seg wide">${LANGS.map(l => `<button class="${lang() === l.id ? 'on' : ''}" data-action="set-lang" data-lang="${l.id}">${l.label}</button>`).join('')}</div>
       <p class="muted small" style="margin-top:10px">${t('pick_lang_note')}</p></div>
     <div class="card"><h3>${icon('circle-dashed', 'regular')}${t('roti_per_dabba')}</h3>
-      <div class="stepper"><span>${t('roti')} / ${t('dabba')}</span><div class="ctl"><button data-action="roti" data-delta="-1" aria-label="minus">${icon('minus')}</button><b>${S.me.kitchen.roti_per_dabba}</b><button data-action="roti" data-delta="1" aria-label="plus">${icon('plus')}</button></div></div></div>
+      ${[['roti_lunch', mealName('lunch')], ['roti_dinner', mealName('dinner')]].map(([k, label]) => `
+      <div class="stepper"><span>${label}</span><div class="ctl"><button data-action="roti" data-k="${k}" data-delta="-1" aria-label="${label} −">${icon('minus')}</button><b>${S.me.kitchen[k]}</b><button data-action="roti" data-k="${k}" data-delta="1" aria-label="${label} +">${icon('plus')}</button></div></div>`).join('')}
+      <div class="stepper"><span>${t('roti_price')}</span><div class="ctl"><button data-action="roti" data-k="roti_price" data-delta="-1" aria-label="${t('roti_price')} −">${icon('minus')}</button><b>₹${S.me.kitchen.roti_price}</b><button data-action="roti" data-k="roti_price" data-delta="1" aria-label="${t('roti_price')} +">${icon('plus')}</button></div></div>
+      <p class="muted small" style="margin-top:8px">${t('roti_price_note')}</p></div>
     <div class="card"><h3>${icon('users', 'regular')}${t('packers')}</h3>
       <ul class="plain">${(S.packers || []).map(p => `<li><span style="display:flex;gap:10px;align-items:center"><span class="lid" style="width:34px;height:34px;font-size:13px">${initial(p.name)}</span>${esc(p.name)}</span><button class="btn small" data-action="revoke" data-id="${p.id}">${t('remove')}</button></li>`).join('') || `<li class="muted small">${t('no_packers')}</li>`}</ul>
       ${inv ? `
@@ -634,15 +642,19 @@ function opText(ch) {
   const parts = [];
   if (ch.dabbas?.op === 'set') parts.push(ch.dabbas.value === 0 ? `${ch.meals.map(mealName).join(' + ')} ${t('op_cancel')}` : `${ch.dabbas.value} ${t('dabbe')}`);
   if (ch.dabbas?.op === 'default') parts.push(t('op_default'));
-  if (ch.extra?.op === 'add') parts.push(ch.extra.value >= 0 ? `+${ch.extra.value} ${t('roti')}` : `${ch.extra.value} ${t('roti')}`);
+  if (ch.extra?.op === 'add') parts.push(rotiTxt(ch.extra.value));
   if (ch.extra?.op === 'set') parts.push(`${t('op_extra_set')} ${ch.extra.value}`);
+  if (ch.extra?.op === 'total') parts.push(`${t('op_total')} ${ch.extra.value} ${t('roti')}`);
+  if (ch.note?.op === 'clear') parts.push(t('note_removed'));
+  else if (ch.note?.value) parts.push(`“${ch.note.value}”`);
   return parts.join(' · ');
 }
-const ISSUE_TEXT = () => ({ date: t('issue_date'), date_past: t('issue_date'), date_range: t('issue_date'), meal: t('issue_meal'), quantity: t('issue_quantity'), extra_below_zero: t('issue_below_zero') });
+const ISSUE_TEXT = () => ({ date: t('issue_date'), date_past: t('issue_date'), date_range: t('issue_date'), meal: t('issue_meal'), quantity: t('issue_quantity'), extra_below_zero: t('issue_below_zero'), note: t('issue_note') });
 function changeState(ch) {
   const r = ch.rows[0];
   if (!r) return null;
   if (r.after.dabbas < r.before.dabbas) return 'cut';
+  if (r.after.dabbas === r.before.dabbas && (r.after.roti ?? 0) < (r.before.roti ?? 0)) return 'cut';   // fewer roti
   return 'add';
 }
 function deltaHtml(ch) {
@@ -653,8 +665,13 @@ function deltaHtml(ch) {
     : { before: { dabbas: sum('dabbas', 'before'), extra: sum('extra', 'before') }, after: { dabbas: sum('dabbas', 'after'), extra: sum('extra', 'after') } };
   const st = changeState(ch) === 'cut' ? 'c-cut' : 'c-add';
   if (r.before.dabbas !== r.after.dabbas) return `<span class="delta"><s>${r.before.dabbas}</s>${icon('arrow-right', 'regular')}<span class="${st}">${r.after.dabbas}</span></span>`;
-  if (r.before.extra !== r.after.extra) return `<span class="delta"><s>${r.before.extra}</s>${icon('arrow-right', 'regular')}<span class="${st}">${r.after.extra}</span></span>`;
-  const changed = ch.rows.filter(x => x.before.dabbas !== x.after.dabbas || x.before.extra !== x.after.extra).length;
+  // roti change: show roti in the dabba ("6 → 2 roti"), not the offset from normal
+  if (r.before.extra !== r.after.extra) {
+    const rb = ch.rows.reduce((n, x) => n + (x.before.roti ?? 0), 0), ra = ch.rows.reduce((n, x) => n + (x.after.roti ?? 0), 0);
+    return `<span class="delta"><s>${rb}</s>${icon('arrow-right', 'regular')}<span class="${ra < rb ? 'c-cut' : 'c-add'}">${ra}</span><small>${t('roti')}</small></span>`;
+  }
+  const changed = ch.rows.filter(x => x.before.dabbas !== x.after.dabbas || x.before.extra !== x.after.extra || (x.before.note ?? null) !== (x.after.note ?? null)).length;
+  if (changed && ch.rows.length === 1) return `<span class="delta c-add" aria-label="${t('note')}">${icon('note-pencil', 'regular')}</span>`;
   // e.g. kal 2 → 1 and parson 0 → 1: totals are equal but days do change — say how many
   if (changed) return `<span class="delta">${changed} ${t('changes_word')}</span>`;
   return `<span class="delta muted">=</span>`;
@@ -744,8 +761,13 @@ function changeBlock(ch, i, today) {
         : `<select data-action="pick-who-select" data-i="${i}"><option value="">${t('pick_customer')}…</option>${(S.customerList || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>`}
         <p class="muted small" style="margin-top:8px">${esc(opText(ch))}</p></div>`;
   const rangeText = ch.start ? (ch.end && ch.end !== ch.start ? `${dateWords(ch.start, today)} → ${dateWords(ch.end, today)}` : dateWords(ch.start, today)) : '—';
-  const packedWarn = ch.rows.some(r => r.packed && (r.before.dabbas !== r.after.dabbas || r.before.extra !== r.after.extra));
-  const preview = ch.rows.length > 1 ? `<ul class="preview">${ch.rows.slice(0, 8).map(r => `<li>${shortDate(r.date)} ${mealName(r.meal)}: ${r.before.dabbas}→${r.after.dabbas}${r.before.extra !== r.after.extra ? `, ${t('roti')} ${r.before.extra}→${r.after.extra}` : ''}${r.packed ? ' ⚠' : ''}</li>`).join('')}${ch.rows.length > 8 ? `<li>+${ch.rows.length - 8}…</li>` : ''}</ul>` : '';
+  const packedWarn = ch.rows.some(r => r.packed && (r.before.dabbas !== r.after.dabbas || r.before.extra !== r.after.extra || (r.before.note ?? null) !== (r.after.note ?? null)));
+  const previewLine = (r) => [
+    r.before.dabbas !== r.after.dabbas ? `${r.before.dabbas}→${r.after.dabbas} ${t('dabba')}` : '',
+    r.before.extra !== r.after.extra ? `${r.before.roti ?? signed(r.before.extra)}→${r.after.roti ?? signed(r.after.extra)} ${t('roti')}` : '',
+    (r.before.note ?? null) !== (r.after.note ?? null) ? `“${r.after.note || t('note_removed')}”` : '',
+  ].filter(Boolean).join(', ') || '=';
+  const preview = ch.rows.length > 1 ? `<ul class="preview">${ch.rows.slice(0, 8).map(r => `<li>${shortDate(r.date)} ${mealName(r.meal)}: ${esc(previewLine(r))}${r.packed ? ' ⚠' : ''}</li>`).join('')}${ch.rows.length > 8 ? `<li>+${ch.rows.length - 8}…</li>` : ''}</ul>` : '';
   return `
   <div class="change ${ch.issues.length ? 'has-issue' : ''}">
     ${head}
@@ -764,7 +786,7 @@ function changeBlock(ch, i, today) {
 function rawFromProposal(P) {
   return P.intent === 'add_customer'
     ? { intent: 'add_customer', new_customer: P.new_customer }
-    : { intent: 'changes', changes: P.changes.map(ch => ({ who: ch.who, customer_id: ch.customer?.id, start: ch.start, end: ch.end, meals: ch.meals, dabbas: ch.dabbas, extra: ch.extra })) };
+    : { intent: 'changes', changes: P.changes.map(ch => ({ who: ch.who, customer_id: ch.customer?.id, start: ch.start, end: ch.end, meals: ch.meals, dabbas: ch.dabbas, extra: ch.extra, note: ch.note })) };
 }
 
 async function reprepare() {
@@ -804,14 +826,17 @@ async function confirmProposal() {
 // quick manual edit through the same pipeline
 function quickEdit(customerId) {
   const row = S.board.meals[S.meal].rows.find(r => r.customer_id === customerId);
-  const draft = { dabbas: row.dabbas, extra: row.extra };
+  const draft = { dabbas: row.dabbas, extra: row.extra, note: row.note || '' };
+  const per = S.board.meals[S.meal].totals.roti_per_dabba ?? 4;
   S.quick = { customerId, draft };
   const sheet = document.getElementById('sheet');
   const draw = () => {
     sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>
       <div class="sheet-head"><div style="display:flex;gap:12px;align-items:center"><span class="lid">${initial(row.name)}</span><div><b style="font:600 18px var(--text)">${esc(row.name)}</b><p class="muted small">${esc(dateWords(S.date, S.me.today))} · ${mealName(S.meal)}</p></div></div><button class="btn icon soft" data-action="close-sheet" aria-label="${t('cancel')}">${icon('x')}</button></div>
       <div class="stepper" style="margin-top:10px"><span>${t('dabbe')}</span><div class="ctl"><button data-action="q" data-k="dabbas" data-d="-1" aria-label="minus">${icon('minus')}</button><b>${draft.dabbas}</b><button data-action="q" data-k="dabbas" data-d="1" aria-label="plus">${icon('plus')}</button></div></div>
-      <div class="stepper"><span>${t('extra_roti')}</span><div class="ctl"><button data-action="q" data-k="extra" data-d="-1" aria-label="minus">${icon('minus')}</button><b>${draft.extra}</b><button data-action="q" data-k="extra" data-d="1" aria-label="plus">${icon('plus')}</button></div></div>
+      <div class="stepper"><span>${t('roti')}<small class="muted" style="display:block;font-size:12px">${per} + ${t('extra_word')}</small></span><div class="ctl"><button data-action="q" data-k="extra" data-d="-1" aria-label="${t('roti')} −">${icon('minus')}</button><b>${signed(draft.extra)}</b><button data-action="q" data-k="extra" data-d="1" aria-label="${t('roti')} +">${icon('plus')}</button></div></div>
+      ${row.standing_note ? `<p class="muted small" style="margin:6px 0 0">${t('always')}: ${esc(row.standing_note)}</p>` : ''}
+      <label class="note-field">${t('note')}<input data-q-note value="${esc(draft.note)}" maxlength="80" placeholder="${esc(t('note_ph'))}"></label>
       <div class="sheet-actions"><button class="btn danger" data-action="q-skip">${t('op_cancel')}</button><button class="btn primary" data-action="q-save">${icon('check')}<span>${t('save')}</span></button></div></div>`;
     sheet.hidden = false;
   };
@@ -822,7 +847,8 @@ async function saveQuick(skip = false) {
   const q = S.quick;
   if (!q || q.saving) return;
   q.saving = true; q.noteId ||= noteId();
-  const raw = { intent: 'changes', changes: [{ customer_id: q.customerId, start: S.date, end: S.date, meals: [S.meal], dabbas: { op: 'set', value: skip ? 0 : q.draft.dabbas }, extra: { op: 'set', value: skip ? 0 : q.draft.extra } }] };
+  const noteVal = (document.querySelector('[data-q-note]')?.value ?? q.draft.note).trim();
+  const raw = { intent: 'changes', changes: [{ customer_id: q.customerId, start: S.date, end: S.date, meals: [S.meal], dabbas: { op: 'set', value: skip ? 0 : q.draft.dabbas }, extra: { op: 'set', value: skip ? 0 : q.draft.extra }, note: noteVal ? { op: 'set', value: noteVal } : { op: 'clear' } }] };
   try {
     const res = await api('/api/apply', { method: 'POST', body: { raw, source: 'typed', note_id: q.noteId } });
     S.quick = null; document.getElementById('sheet').hidden = true;
@@ -842,13 +868,13 @@ async function sunao() {
   if (L === 'en') {
     text = `${when} ${S.meal}: ${m.totals.dabbas} dabbas, ${m.totals.roti} roti in total. `
       + (checks.length ? `Please check: ${checks.map(r => `${r.name}, now ${r.dabbas} dabba`).join('; ')}. ` : '')
-      + (pending.length ? `Still to pack: ${pending.map(r => `${r.name} ${r.dabbas}${r.extra ? ` plus ${r.extra} roti` : ''}`).join(', ')}.` : 'Everything is packed.');
+      + (pending.length ? `Still to pack: ${pending.map(r => `${r.name} ${r.dabbas}${r.extra > 0 ? ` plus ${r.extra} roti` : r.extra < 0 ? `, ${-r.extra} roti less` : ''}${noteOf(r) ? `, note: ${noteOf(r)}` : ''}`).join(', ')}.` : 'Everything is packed.');
   } else {
     const meal = S.meal === 'lunch' ? 'लंच' : 'डिनर';
     const whenHi = { [t('today')]: 'आज', [t('tomorrow')]: 'कल', [t('day_after')]: 'परसों' }[when] || when;
     text = `${whenHi} ${meal}: कुल ${m.totals.dabbas} डब्बे, ${m.totals.roti} रोटी। `
       + (checks.length ? `ध्यान दीजिए: ${checks.map(r => `${r.name} का डब्बा बदला है, अब ${r.dabbas} डब्बा`).join('। ')}। ` : '')
-      + (pending.length ? `अभी पैक करना है: ${pending.map(r => `${r.name} ${r.dabbas}${r.extra ? `, ${r.extra} रोटी एक्स्ट्रा` : ''}`).join('; ')}।` : 'सब पैक हो गया।');
+      + (pending.length ? `अभी पैक करना है: ${pending.map(r => `${r.name} ${r.dabbas}${r.extra > 0 ? `, ${r.extra} रोटी एक्स्ट्रा` : r.extra < 0 ? `, ${-r.extra} रोटी कम` : ''}${noteOf(r) ? `, ध्यान दें: ${noteOf(r)}` : ''}`).join('; ')}।` : 'सब पैक हो गया।');
   }
   await speakText(text, L === 'en' ? 'en' : 'hi');
 }
@@ -877,6 +903,7 @@ function readBack(applied) {
     const meal = en ? a.meal : (a.meal === 'lunch' ? 'लंच' : 'डिनर');
     if (a.after.dabbas === 0) return en ? `${a.name}, ${when} ${meal} cancelled` : `${a.name}, ${whenHi} ${meal} बंद`;
     if (a.after.extra !== a.before.extra) { const d = a.after.extra - a.before.extra; return en ? `${a.name}, ${d > 0 ? d + ' extra' : -d + ' fewer'} roti` : `${a.name}, ${Math.abs(d)} रोटी ${d > 0 ? 'ज़्यादा' : 'कम'}`; }
+    if ((a.after.note ?? null) !== (a.before.note ?? null)) return en ? `${a.name}, note: ${a.after.note || 'removed'}` : `${a.name}, नोट: ${a.after.note || 'हटा दिया'}`;
     return en ? `${a.name}, ${a.after.dabbas} dabbas` : `${a.name}, ${a.after.dabbas} डब्बे`;
   });
   const more = applied.some(a => a.needs_check) ? (en ? ' The packer will be asked to check.' : ' पैकर को चेक करने को बोल दिया।') : '';
@@ -913,7 +940,8 @@ document.addEventListener('click', async (e) => {
       }
       break;
     case 'quick-edit': quickEdit(el.dataset.id); break;
-    case 'q': S.quick.draft[el.dataset.k] = Math.max(0, Math.min(el.dataset.k === 'dabbas' ? 10 : 20, S.quick.draft[el.dataset.k] + Number(el.dataset.d))); S.quick.draw(); break;
+    case 'q': { const k = el.dataset.k; const per = S.board?.meals[S.meal].totals.roti_per_dabba ?? 4; const n = document.querySelector('[data-q-note]'); if (n) S.quick.draft.note = n.value;
+      S.quick.draft[k] = Math.max(k === 'dabbas' ? 0 : -per, Math.min(k === 'dabbas' ? 10 : 20, S.quick.draft[k] + Number(el.dataset.d))); S.quick.draw(); break; }
     case 'q-save': saveQuick(false); break;
     case 'q-skip': saveQuick(true); break;
     case 'sample-note': {
@@ -932,7 +960,7 @@ document.addEventListener('click', async (e) => {
     case 'ch-meal': { const ch = P.changes[Number(el.dataset.i)]; const m = el.dataset.meal; ch.meals = ch.meals.includes(m) ? ch.meals.filter(x => x !== m) : [...ch.meals, m]; await reprepare(); break; }
     case 'nc-meal': P.new_customer[el.dataset.meal] = P.new_customer[el.dataset.meal] ? 0 : 1; await reprepare(); break;
     case 'month': S.ledgerMonth = el.dataset.month; await loadView(); break;
-    case 'roti': { const n = Math.max(0, Math.min(20, S.me.kitchen.roti_per_dabba + Number(el.dataset.delta))); S.me = await api('/api/settings', { method: 'POST', body: { roti_per_dabba: n } }); renderView(); break; }
+    case 'roti': { const k = el.dataset.k || 'roti_lunch'; const n = Math.max(0, Math.min(k === 'roti_price' ? 200 : 20, S.me.kitchen[k] + Number(el.dataset.delta))); S.me = await api('/api/settings', { method: 'POST', body: { [k]: n } }); renderView(); break; }
     case 'revoke': await api(`/api/packers/${el.dataset.id}`, { method: 'DELETE' }); S.invite = null; await loadView(); break;
     case 'add-by-voice': S.view = 'speak'; render(); await loadView(); toast(t('add_by_voice_hint')); break;
     case 'add-customer-form': S.proposal = { intent: 'add_customer', text: '', parser: 'form', source: 'typed', ready: false, new_customer: { name: '', lunch: 1, dinner: 1, extra: 0, price: null, price_missing: true, issues: ['name'] } }; renderSheet(); break;
@@ -975,7 +1003,7 @@ document.addEventListener('submit', async (e) => {
   if (kind === 'edit-customer') {
     const d = Object.fromEntries(new FormData(form));
     try {
-      await api(`/api/customers/${form.dataset.id}`, { method: 'PATCH', body: { name: d.name, lunch: Number(d.lunch), dinner: Number(d.dinner), extra_lunch: Number(d.extra), extra_dinner: Number(d.extra), price: Number(d.price) } });
+      await api(`/api/customers/${form.dataset.id}`, { method: 'PATCH', body: { name: d.name, lunch: Number(d.lunch), dinner: Number(d.dinner), extra_lunch: Number(d.extra), extra_dinner: Number(d.extra), price: Number(d.price), note: d.note ?? '' } });
       document.getElementById('sheet').hidden = true; S.customerList = null; await loadView();
     } catch (err) { toast(err.message, 'bad'); }
   }
@@ -1037,6 +1065,7 @@ function editCustomer(id) {
       <label>${mealName('dinner')} (${t('dabbe')})<input name="dinner" type="number" inputmode="numeric" min="0" max="10" value="${c.dinner}"></label></div>
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>${t('extra_roti')}<input name="extra" type="number" inputmode="numeric" min="0" max="20" value="${Math.max(c.extra_lunch, c.extra_dinner)}"></label>
       <label>${t('price_per_meal')}<input name="price" type="number" inputmode="numeric" min="0" max="5000" value="${c.price}"></label></div>
+      <label>${t('always_note')}<input name="note" value="${esc(c.note || '')}" maxlength="80" placeholder="${esc(t('always_note_ph'))}"></label>
       <div class="sheet-actions"><button class="btn danger" type="button" data-action="remove-customer" data-id="${c.id}">${t('remove')}</button><button class="btn primary" type="submit">${icon('check')}<span>${t('save')}</span></button></div>
     </form></div>`;
   sheet.hidden = false;

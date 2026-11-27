@@ -84,7 +84,7 @@ export function buildPrompt(text, customers, today) {
     const d = addDays(today, i);
     return `${d} = ${DAYS[weekday(d)]}${i === 0 ? ' (today / aaj)' : i === 1 ? ' (tomorrow / kal)' : i === 2 ? ' (day after / parson)' : ''}`;
   }).join('\n');
-  const roster = customers.map(c => `- ${c.name}${c.aliases?.length ? ` (also: ${c.aliases.join(', ')})` : ''}: lunch ${c.lunch} dabba, dinner ${c.dinner} dabba, extra roti lunch ${c.extra_lunch} / dinner ${c.extra_dinner}`).join('\n');
+  const roster = customers.map(c => `- ${c.name}${c.aliases?.length ? ` (also: ${c.aliases.join(', ')})` : ''}: lunch ${c.lunch} dabba, dinner ${c.dinner} dabba, extra roti lunch ${c.extra_lunch} / dinner ${c.extra_dinner}${c.note ? `, always: ${c.note}` : ''}`).join('\n');
   return `You convert a home tiffin kitchen's spoken message (Hindi, Hinglish, English or another Indian language) into structured meal changes. The message is either the kitchen owner (aunty) speaking, or a customer's WhatsApp voice note forwarded by her.
 
 Calendar (India time):
@@ -96,7 +96,7 @@ ${roster}
 Return ONLY a JSON object, no prose:
 {
   "intent": "changes" | "add_customer" | "no_change" | "unclear",
-  "changes": [ { "who": string|null, "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "meals": ["lunch"|"dinner"], "dabbas": {"op":"set","value":int} | {"op":"default"} | null, "extra": {"op":"set"|"add","value":int} | null } ],
+  "changes": [ { "who": string|null, "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "meals": ["lunch"|"dinner"], "dabbas": {"op":"set","value":int} | {"op":"default"} | null, "extra": {"op":"add"|"set"|"total","value":int} | null, "note": {"op":"add","value":string} | {"op":"clear"} | null } ],
   "new_customer": { "name": string, "lunch": 0|1, "dinner": 0|1, "extra": int, "price": int|null } | null,
   "question": string|null
 }
@@ -106,7 +106,8 @@ Rules:
 - Dates: "aaj"/today = today; "kal"/tomorrow = tomorrow; "parson" = day after tomorrow; weekday names = the next such day after today. Ranges ("kal se teen din", "ek hafte", "tomorrow and day after") set start and end. Single day: end = start. Never return past dates.
 - Meals: "khana", "dono", "both", or a full-day cancellation with no meal named = ["lunch","dinner"].
 - Cancel/skip/mat/nahi/band/rehne do = dabbas set 0. "double" = dabbas set 2. "N dabbe/tiffin" = dabbas set N. "start again/phir se shuru/resume" = dabbas default.
-- Roti: "N roti extra" = extra add N. "N roti kam" = extra add -N. "total N roti" = extra set N.
+- Roti: "N roti extra" = extra add N. "N roti kam" = extra add -N (fewer than the normal dabba is allowed). "total N roti" / "sirf N roti" = extra total N.
+- Note: anything about WHAT goes in the dabba that is not a count of dabbas or roti: skipping an item ("chawal mat bhejna" → note add "chawal nahi"; it does NOT cancel the dabba), an extra item ("extra dal" → "extra dal"), taste ("kam teekha", "no onion"), packing ("alag dabbe mein sabzi"). Short Hinglish words, max 80 characters. "note hata do" / "normal bhejna" = note clear. Only cancel the dabba when the whole meal is cancelled.
 - One change per customer per kind of instruction; split "X ka lunch cancel aur Y ko roti extra" into two changes. Ignore chit-chat and reasons.
 - "naya customer ..." = intent add_customer with new_customer filled (price per meal in rupees if said, else null).
 - Nothing to change ("no change", only praise) = intent no_change.

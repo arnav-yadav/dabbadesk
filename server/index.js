@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openDb, getVersion } from './db.js';
+import { openDb, getVersion, bumpVersion } from './db.js';
 import { todayIST, isDate, addDays } from './dates.js';
 import * as D from './domain.js';
 import * as A from './auth.js';
@@ -93,7 +93,7 @@ function requireSession(req, role) {
 const actorOf = (s) => (s.role === 'owner' ? 'owner' : s.packer_name || 'packer');
 function me(s) {
   const k = kitchenOf(s);
-  return { role: s.role, kitchen: { id: k.id, name: k.name, lang: k.lang, is_demo: Boolean(k.is_demo), roti_per_dabba: k.roti_per_dabba, phone_last4: k.phone ? k.phone.slice(-4) : null },
+  return { role: s.role, kitchen: { id: k.id, name: k.name, lang: k.lang, is_demo: Boolean(k.is_demo), roti_per_dabba: k.roti_per_dabba, roti_lunch: D.rotiPer(k, 'lunch'), roti_dinner: D.rotiPer(k, 'dinner'), roti_price: k.roti_price ?? 10, phone_last4: k.phone ? k.phone.slice(-4) : null },
     packer: s.packer_name ?? null, today: todayIST(), keys: keyStatus() };
 }
 
@@ -145,11 +145,18 @@ const routes = {
     const body = await json(req);
     if (body.lang) db.prepare('UPDATE kitchens SET lang = ? WHERE id = ?').run(A.safeLang(body.lang), s.kitchen_id);
     if (body.name) db.prepare('UPDATE kitchens SET name = ? WHERE id = ?').run(String(body.name).trim().slice(0, 60), s.kitchen_id);
-    if (body.roti_per_dabba !== undefined) {
-      const n = Number(body.roti_per_dabba);
-      if (!Number.isInteger(n) || n < 0 || n > 20) throw new D.DomainError('invalid', 'Roti per dabba must be 0–20.');
-      db.prepare('UPDATE kitchens SET roti_per_dabba = ? WHERE id = ?').run(n, s.kitchen_id);
-    }
+    // roti in a normal dabba (all meals, or lunch / dinner separately) and price per extra roti
+    const setInt = (key, column, max, label) => {
+      if (body[key] === undefined) return;
+      const n = Number(body[key]);
+      if (!Number.isInteger(n) || n < 0 || n > max) throw new D.DomainError('invalid', `${label} must be 0–${max}.`);
+      db.prepare(`UPDATE kitchens SET ${column} = ? WHERE id = ?`).run(n, s.kitchen_id);
+    };
+    setInt('roti_per_dabba', 'roti_per_dabba', 20, 'Roti per dabba');
+    setInt('roti_lunch', 'roti_lunch', 20, 'Lunch roti per dabba');
+    setInt('roti_dinner', 'roti_dinner', 20, 'Dinner roti per dabba');
+    setInt('roti_price', 'roti_price', 200, 'Price per extra roti');
+    if (['roti_per_dabba', 'roti_lunch', 'roti_dinner', 'roti_price'].some(k => body[k] !== undefined)) bumpVersion(db, s.kitchen_id); // other phones refresh counts
     return me(s);
   },
 

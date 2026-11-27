@@ -81,6 +81,13 @@ try {
   await sleep(150);
   check('Escape closes the sheet', await c.evaluate('document.getElementById("sheet").hidden'));
 
+  // notes: leaving out an item is a note on the dabba, never a cancel
+  await sleep(300);
+  await typeAndSubmit(c, 'Neha ko kal chawal mat bhejna');
+  await c.wait('/chawal/.test(document.querySelector(".sheet .heard textarea")?.value || "") && Boolean(document.querySelector(".sheet .change"))');
+  check('"chawal mat bhejna" → note, dabba not cancelled', /chawal nahi/.test(await c.text('.sheet .change')) && !/band|cancel/i.test(await c.text('.sheet .change .main small')));
+  await c.click('[data-action=close-sheet]');
+
   await typeAndSubmit(c, 'Naya customer add karo, Amit, lunch aur dinner dono, ek roti extra, assi rupaye per meal');
   await c.wait('Boolean(document.querySelector(".sheet [data-nc=name]"))');
   check('new customer parsed', (await c.evaluate('document.querySelector("[data-nc=name]").value')) === 'Amit' && (await c.evaluate('document.querySelector("[data-nc=price]").value')) === '80');

@@ -358,3 +358,12 @@ body.offline [data-action='pack'], body.offline [data-action='check'], body.offl
 .find input:focus { outline: none; }
 .find:focus-within { box-shadow: 0 0 0 2px var(--haldi), var(--shadow-1); }
 .find input::-webkit-search-cancel-button { filter: grayscale(1); }
+
+/* notes: things that aren't counted ("chawal nahi", "kam teekha") */
+.note-chip { display: inline-flex; align-items: flex-start; gap: 5px; max-width: 100%; margin-top: 5px; padding: 3px 9px 3px 7px; border-radius: 8px; background: var(--haldi-soft); color: var(--amber-ink); font: 500 13px/1.35 var(--text); white-space: normal; overflow-wrap: anywhere; }
+.note-chip i { font-size: 14px; margin-top: 1px; flex: none; }
+.note-chip.hot { font-weight: 600; font-size: 14px; color: var(--ink); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--haldi) 55%, transparent); }
+.row .t .note-chip { display: inline-flex; }
+.note-field { display: grid; gap: 6px; margin-top: 14px; font: 500 14px var(--text); color: var(--ink-2); }
+.delta .ph-note-pencil { font-size: 22px; }
+.change .delta small { font: 500 13px var(--text); color: var(--ink-3); margin-left: 2px; }

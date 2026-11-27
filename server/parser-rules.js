@@ -66,9 +66,11 @@ export function parseRules(text, customers, { today, contextDate = null, context
       who: who ?? carry.who,
       start: dates?.start ?? carry.start ?? contextDate,
       end: dates?.end ?? (dates ? dates.start : null) ?? carry.end ?? carry.start ?? contextDate,
-      meals: meals ?? carry.meals ?? (ops.dabbas?.value === 0 && !ops.extra ? ['lunch', 'dinner'] : contextMeal ? [contextMeal] : []),
+      // a full-day cancel or a note with no meal named covers both meals (prepare skips meals she doesn't get)
+      meals: meals ?? carry.meals ?? ((ops.dabbas?.value === 0 && !ops.extra) || (ops.note && !ops.dabbas && !ops.extra) ? ['lunch', 'dinner'] : contextMeal ? [contextMeal] : []),
       dabbas: ops.dabbas ?? null,
       extra: ops.extra ?? null,
+      note: ops.note ?? null,
     };
     if (change.end && change.start && change.end < change.start) change.end = change.start;
     changes.push(change);
@@ -135,12 +137,56 @@ function findMeals(c) {
   return null;
 }
 
+// Items people add or leave out. Spoken forms → the word written in the note.
+const ITEMS = [
+  ['chawal', 'chawal|chaawal|chaval|rice|चावल'], ['dal', 'dal|daal|dhal|दाल'], ['sabzi', 'sabzi|sabji|subzi|subji|sabziyan|सब्जी|सब्ज़ी'],
+  ['dahi', 'dahi|curd|दही'], ['raita', 'raita|रायता'], ['salad', 'salad|सलाद'], ['meetha', 'meetha|mitha|sweet|sweets|mithai|मीठा|मिठाई'],
+  ['papad', 'papad|पापड़|पापड'], ['achaar', 'achaar|achar|pickle|अचार'], ['pyaaz', 'pyaaz|pyaz|piyaz|onion|onions|प्याज़|प्याज'],
+  ['lahsun', 'lahsun|lehsun|garlic|लहसुन'], ['ghee', 'ghee|घी'], ['paratha', 'paratha|parantha|पराठा'],
+];
+const ITEM_ALT = ITEMS.map(([, alt]) => alt).join('|');
+const ITEM_NAME = (word) => ITEMS.find(([, alt]) => new RegExp(`^(?:${alt})$`, 'u').test(word))?.[0] ?? word;
+const NEG = "nahi|nahin|nai|na|mat|matt|no|not|don't|dont|without|bina|skip|band|मत|नहीं|नही|बिना";
+
+// Notes for things that are not counted: "chawal mat bhejna" → "chawal nahi", "extra dal", "kam teekha", "Jain".
+// Returns { notes: [...], rest } where rest has the note phrases removed (so "mat" there doesn't cancel the dabba).
+function findNotes(c) {
+  const notes = [];
+  let rest = c;
+  // label() may return null to leave the words alone
+  const take = (re, label) => { rest = rest.replace(re, (...m) => { const l = label(m); if (!l) return m[0]; notes.push(l); return ' '; }); };
+  const putVerb = /^\s*(dena|de|do|dijiye|dalna|daalna|dal|daal)\b/u;   // "roti extra daal dena": daal = put, not lentils
+  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) ? null : `extra ${ITEM_NAME(m[1])}`);
+  take(new RegExp(`(?:^|\\s)(?:${NEG})\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
+  take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:(?:ko|ka|ki|bhi|wala|wali)\\s+)?(?:${NEG})(?:\\s+(?:dena|daalna|dalna|bhejna|bhejo|chahiye|karna|rakhna))?(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
+  take(new RegExp(`(?:^|\\s)(?:extra|zyada|jyada|double|एक्स्ट्रा|ज्यादा)\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), extraItem);
+  take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:extra|zyada|jyada|double|एक्स्ट्रा|ज्यादा)(?=\\s|$)`, 'gu'), extraItem);
+  take(/(?:^|\s)(?:kam|less|halka|halki)\s+(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)(?=\s|$)/gu, () => 'kam teekha');
+  take(/(?:^|\s)(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)\s+(?:kam|less|halka|mat|nahi|कम)(?=\s|$)/gu, () => 'kam teekha');
+  take(/(?:^|\s)jain\s+(?:khana|khaana|food|wala|wali|style)(?=\s|$)/gu, () => 'Jain');   // bare "Jain" is a surname
+  return { notes: [...new Set(notes)], rest };
+}
+
+const CLEAR_NOTE = /(?:^|\s)(?:note|notes|नोट)\s+(?:hata|hatao|hata do|clear|remove|mita|mitao|hatana|हटा|हटाओ)(?=\s|$)/u;
+
 function findOps(c) {
+  if (CLEAR_NOTE.test(c)) return { note: { op: 'clear' } };
+  const { notes, rest } = findNotes(c);
+  const ops = findCountOps(rest);
+  if (ops === 'vague') return notes.length ? { note: { op: 'add', value: notes.join(' · ') } } : 'vague';
+  if (!notes.length) return ops;
+  return { ...(ops || {}), note: { op: 'add', value: notes.join(' · ') } };
+}
+
+function findCountOps(c) {
   const ops = {};
   const roti = '(roti|rotis|rotiyan|chapati|chapatis|phulka|रोटी|रोटियां)';
   let m;
-  if ((m = c.match(new RegExp(`(total|kul|कुल)\\s*${NUM_RE}\\s*${roti}`, 'u'))) || (m = c.match(new RegExp(`(total|kul)\\s*${NUM_RE}\\s*(extra)?\\s*${roti}`, 'u'))))
+  // "total 3 roti extra" / "total 3 extra roti" = 3 extra in all; "total 6 roti" / "sirf 2 roti" = roti in the whole dabba
+  if ((m = c.match(new RegExp(`(total|kul|कुल)\\s*${NUM_RE}\\s*(?:${roti}\\s*(?:extra|एक्स्ट्रा)|(?:extra|एक्स्ट्रा)\\s*${roti})`, 'u'))))
     ops.extra = { op: 'set', value: num(m[2]) };
+  else if ((m = c.match(new RegExp(`(total|kul|sirf|only|bas|कुल|सिर्फ)\\s*${NUM_RE}\\s*${roti}`, 'u'))))
+    ops.extra = { op: 'total', value: num(m[2]) };
   else if ((m = c.match(new RegExp(`${NUM_RE}\\s*${roti}\\s*(kam|less|minus|कम)`, 'u'))) || (m = c.match(new RegExp(`${NUM_RE}\\s*(less|fewer)\\s*${roti}`, 'u'))))
     ops.extra = { op: 'add', value: -num(m[1]) };
   else if ((m = c.match(new RegExp(`${NUM_RE}\\s*(extra|zyada|aur|more|एक्स्ट्रा|ज्यादा)\\s*${roti}`, 'u'))) || (m = c.match(new RegExp(`${NUM_RE}\\s*${roti}\\s*(extra|zyada|more|एक्स्ट्रा|ज्यादा)`, 'u'))) || (m = c.match(new RegExp(`(extra|एक्स्ट्रा)\\s*${NUM_RE}\\s*${roti}`, 'u'))))

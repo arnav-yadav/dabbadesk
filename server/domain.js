@@ -6,6 +6,10 @@ import { todayIST, isDate, addDays, dateRange, monthDays } from './dates.js';
 
 export const MEALS = ['lunch', 'dinner'];
 export const MAX_DAYS_AHEAD = 60;
+export const NOTE_MAX = 80;
+// roti in a normal dabba for this kitchen and meal (lunch and dinner can differ)
+export const rotiPer = (kitchen, meal) => kitchen[`roti_${meal}`] ?? kitchen.roti_per_dabba ?? 4;
+const cleanNote = (v) => { const s = String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX); return s || null; };
 const nowIso = () => new Date().toISOString();
 export const newId = (prefix) => `${prefix}_${crypto.randomBytes(6).toString('base64url')}`;
 
@@ -61,10 +65,11 @@ export function addCustomer(db, kitchenId, input, { log = true, actor = 'owner',
     lunch: cleanCount(input.lunch ?? 1, 10, 'Lunch dabbas'),
     dinner: cleanCount(input.dinner ?? 1, 10, 'Dinner dabbas'),
     price: cleanCount(input.price ?? 0, 5000, 'Price'),
+    note: cleanNote(input.note),
   };
-  db.prepare(`INSERT INTO customers (id, kitchen_id, name, phone, aliases, lunch, dinner, extra_lunch, extra_dinner, price, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(row.id, kitchenId, row.name, row.phone, row.aliases,
-    row.lunch, row.dinner, row.lunch ? extra : 0, row.dinner ? extra : 0, row.price, nowIso());
+  db.prepare(`INSERT INTO customers (id, kitchen_id, name, phone, aliases, lunch, dinner, extra_lunch, extra_dinner, price, note, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(row.id, kitchenId, row.name, row.phone, row.aliases,
+    row.lunch, row.dinner, row.lunch ? extra : 0, row.dinner ? extra : 0, row.price, row.note, nowIso());
   savePlan(db, row.id, fromDate, { lunch: row.lunch, dinner: row.dinner, extra_lunch: row.lunch ? extra : 0, extra_dinner: row.dinner ? extra : 0, price: row.price });
   if (log) logEvent(db, kitchenId, actor, 'customer_added', source, transcript, { name, lunch: row.lunch, dinner: row.dinner, extra, price: row.price });
   bumpVersion(db, kitchenId);
@@ -80,9 +85,10 @@ export function updateCustomer(db, kitchenId, customerId, input) {
     extra_lunch: input.extra_lunch !== undefined ? cleanCount(input.extra_lunch, 20, 'Extra roti') : c.extra_lunch,
     extra_dinner: input.extra_dinner !== undefined ? cleanCount(input.extra_dinner, 20, 'Extra roti') : c.extra_dinner,
     price: input.price !== undefined ? cleanCount(input.price, 5000, 'Price') : c.price,
+    note: input.note !== undefined ? cleanNote(input.note) : c.note,
   };
-  db.prepare(`UPDATE customers SET name = ?, lunch = ?, dinner = ?, extra_lunch = ?, extra_dinner = ?, price = ? WHERE id = ? AND kitchen_id = ?`)
-    .run(next.name, next.lunch, next.dinner, next.extra_lunch, next.extra_dinner, next.price, c.id, kitchenId);
+  db.prepare(`UPDATE customers SET name = ?, lunch = ?, dinner = ?, extra_lunch = ?, extra_dinner = ?, price = ?, note = ? WHERE id = ? AND kitchen_id = ?`)
+    .run(next.name, next.lunch, next.dinner, next.extra_lunch, next.extra_dinner, next.price, next.note, c.id, kitchenId);
   // new terms apply from today; earlier days keep the plan and price they had
   if (!db.prepare('SELECT 1 FROM plan_history WHERE customer_id = ?').get(c.id)) savePlan(db, c.id, istDate(c.created_at), c);
   savePlan(db, c.id, todayIST(), next);
@@ -149,18 +155,18 @@ function defaultsAt(db, customer, date, meal) {
 export function getOrder(db, kitchenId, customer, date, meal) {
   const row = db.prepare('SELECT * FROM orders WHERE kitchen_id = ? AND customer_id = ? AND date = ? AND meal = ?').get(kitchenId, customer.id, date, meal);
   if (row) return row;
-  return { ...defaultsAt(db, customer, date, meal), revision: 0, packed_dabbas: null, packed_extra: null, packed_at: null, needs_check: 0, checked_at: null };
+  return { ...defaultsAt(db, customer, date, meal), note: null, packed_note: null, roti_price: null, revision: 0, packed_dabbas: null, packed_extra: null, packed_at: null, needs_check: 0, checked_at: null };
 }
 
 function writeOrder(db, kitchenId, customerId, date, meal, values) {
-  db.prepare(`INSERT INTO orders (kitchen_id, customer_id, date, meal, dabbas, extra, revision, packed_dabbas, packed_extra, packed_at, needs_check, checked_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO orders (kitchen_id, customer_id, date, meal, dabbas, extra, note, roti_price, revision, packed_dabbas, packed_extra, packed_note, packed_at, needs_check, checked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(kitchen_id, customer_id, date, meal) DO UPDATE SET
-      dabbas = excluded.dabbas, extra = excluded.extra, revision = excluded.revision,
-      packed_dabbas = excluded.packed_dabbas, packed_extra = excluded.packed_extra, packed_at = excluded.packed_at,
+      dabbas = excluded.dabbas, extra = excluded.extra, note = excluded.note, roti_price = excluded.roti_price, revision = excluded.revision,
+      packed_dabbas = excluded.packed_dabbas, packed_extra = excluded.packed_extra, packed_note = excluded.packed_note, packed_at = excluded.packed_at,
       needs_check = excluded.needs_check, checked_at = excluded.checked_at`)
-    .run(kitchenId, customerId, date, meal, values.dabbas, values.extra, values.revision,
-      values.packed_dabbas ?? null, values.packed_extra ?? null, values.packed_at ?? null, values.needs_check ? 1 : 0, values.checked_at ?? null);
+    .run(kitchenId, customerId, date, meal, values.dabbas, values.extra, values.note ?? null, values.roti_price ?? null, values.revision,
+      values.packed_dabbas ?? null, values.packed_extra ?? null, values.packed_note ?? null, values.packed_at ?? null, values.needs_check ? 1 : 0, values.checked_at ?? null);
 }
 
 export function board(db, kitchen, date) {
@@ -172,9 +178,9 @@ export function board(db, kitchen, date) {
       const o = getOrder(db, kitchen.id, c, date, meal);
       const d = defaultsAt(db, c, date, meal);
       return {
-        customer_id: c.id, name: c.name, dabbas: o.dabbas, extra: o.extra,
-        changed: o.dabbas !== d.dabbas || o.extra !== d.extra, default_dabbas: d.dabbas, default_extra: d.extra,
-        packed: Boolean(o.packed_at), packed_dabbas: o.packed_dabbas, packed_extra: o.packed_extra,
+        customer_id: c.id, name: c.name, dabbas: o.dabbas, extra: o.extra, note: o.note ?? null, standing_note: c.note ?? null,
+        changed: o.dabbas !== d.dabbas || o.extra !== d.extra || Boolean(o.note), default_dabbas: d.dabbas, default_extra: d.extra,
+        packed: Boolean(o.packed_at), packed_dabbas: o.packed_dabbas, packed_extra: o.packed_extra, packed_note: o.packed_note ?? null,
         needs_check: Boolean(o.needs_check), revision: o.revision,
       };
     }).filter(r => r.dabbas > 0 || r.default_dabbas > 0 || r.needs_check || r.packed);
@@ -182,13 +188,14 @@ export function board(db, kitchen, date) {
     const extra = rows.reduce((s, r) => s + (r.dabbas > 0 ? r.extra : 0), 0);
     meals[meal] = {
       rows,
-      totals: { dabbas, extra_roti: extra, roti: dabbas * kitchen.roti_per_dabba + extra,
+      totals: { dabbas, extra_roti: extra, roti_per_dabba: rotiPer(kitchen, meal), roti: Math.max(0, dabbas * rotiPer(kitchen, meal) + extra),
+        notes: rows.filter(r => r.dabbas > 0 && (r.note || r.standing_note)).length,
         packed: rows.filter(r => r.packed && !r.needs_check && r.dabbas > 0).length,
         to_pack: rows.filter(r => r.dabbas > 0 && !r.packed).length,
         needs_check: rows.filter(r => r.needs_check).length },
     };
   }
-  return { date, roti_per_dabba: kitchen.roti_per_dabba, meals };
+  return { date, roti_per_dabba: rotiPer(kitchen, 'lunch'), roti: { lunch: rotiPer(kitchen, 'lunch'), dinner: rotiPer(kitchen, 'dinner'), price: kitchen.roti_price ?? 10 }, meals };
 }
 
 // ---------- matching spoken names to customers ----------
@@ -306,29 +313,37 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     let meals = Array.isArray(ch.meals) ? [...new Set(ch.meals.filter(m => MEALS.includes(m)))] : [];
     if (!meals.length) issues.push('meal');
     const dabbas = ch.dabbas && ['set', 'default'].includes(ch.dabbas.op) ? { op: ch.dabbas.op, value: ch.dabbas.op === 'set' ? clampInt(ch.dabbas.value, null, 10) : null } : null;
-    const extra = ch.extra && ['set', 'add'].includes(ch.extra.op) ? { op: ch.extra.op, value: clampInt(ch.extra.value, null, ch.extra.op === 'add' ? 20 : 20, ch.extra.op === 'add' ? -20 : 0) } : null;
+    // extra: add ±N, set N extra, or total N roti in the dabba
+    const extra = ch.extra && ['set', 'add', 'total'].includes(ch.extra.op)
+      ? { op: ch.extra.op, value: clampInt(ch.extra.value, null, ch.extra.op === 'total' ? 40 : 20, ch.extra.op === 'add' ? -20 : 0) } : null;
+    // note: add (append) / set (replace) / clear — for items that are not counted ("chawal nahi", "kam teekha")
+    const note = ch.note && ['add', 'set', 'clear'].includes(ch.note.op)
+      ? { op: ch.note.op, value: ch.note.op === 'clear' ? null : cleanNote(ch.note.value) } : null;
+    if (note && note.op !== 'clear' && !note.value) issues.push('note');
     if (dabbas?.op === 'set' && dabbas.value === null) issues.push('quantity');
     if (extra && extra.value === null) issues.push('quantity');
-    if (!dabbas && !extra) issues.push('quantity');
+    if (!dabbas && !extra && !note) issues.push('quantity');
 
     const rows = [];
     if (customer && !issues.some(i => i.startsWith('date')) && meals.length) {
       for (const date of dateRange(start, end)) for (const meal of meals) {
         if (rowBudget-- <= 0) { issues.push('too_many'); break; }
         const before = getOrder(db, kitchen.id, customer, date, meal);
-        const after = applyOps(before, dabbas, extra, defaultsAt(db, customer, date, meal));
+        if (note && !dabbas && !extra && before.dabbas === 0) continue;   // a note only matters on a dabba that is going
+        const after = applyOps(before, dabbas, extra, defaultsAt(db, customer, date, meal), note, rotiPer(kitchen, meal));
         if (after.clamped) issues.push('extra_below_zero');
-        rows.push({ date, meal, before: { dabbas: before.dabbas, extra: before.extra }, after: { dabbas: after.dabbas, extra: after.extra },
+        const per = rotiPer(kitchen, meal), roti = (x) => Math.max(0, x.dabbas * per + (x.dabbas > 0 ? x.extra : 0));
+        rows.push({ date, meal, roti_per_dabba: per, before: { dabbas: before.dabbas, extra: before.extra, note: before.note ?? null, roti: roti(before) }, after: { dabbas: after.dabbas, extra: after.extra, note: after.note, roti: roti(after) },
           packed: Boolean(before.packed_at), not_in_plan: customer[meal] === 0 && before.dabbas === 0 && (dabbas?.op !== 'set' || dabbas.value === 0) });
       }
     }
     out.changes.push({
       who: ch.who ?? null, customer: customer ? { id: customer.id, name: customer.name } : null,
-      candidates: candidates.map(c => ({ id: c.id, name: c.name })), start, end, meals, dabbas, extra,
+      candidates: candidates.map(c => ({ id: c.id, name: c.name })), start, end, meals, dabbas, extra, note,
       issues: [...new Set(issues)], rows,
     });
   }
-  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'too_many']);
+  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'note', 'too_many']);
   out.ready = out.changes.length > 0 && out.changes.every(c => !c.issues.some(i => blocking.has(i)));
   return out;
 }
@@ -340,14 +355,21 @@ function clampInt(v, fallback, max, min = 0) {
   return Math.max(min, Math.min(max, n));
 }
 
-function applyOps(before, dabbas, extra, def) {
-  let d = before.dabbas, e = before.extra, clamped = false;
+// extra can be negative ("2 roti kam" → 2 fewer than the normal dabba), but never below zero roti in total.
+function applyOps(before, dabbas, extra, def, note = null, perDabba = 4) {
+  let d = before.dabbas, e = before.extra, n = before.note ?? null, clamped = false;
   if (dabbas?.op === 'set') d = dabbas.value;
   if (dabbas?.op === 'default') { d = def.dabbas || 1; e = def.extra; }
   if (extra?.op === 'set') e = extra.value;
-  if (extra?.op === 'add') { e = e + extra.value; if (e < 0) { e = 0; clamped = true; } }
+  if (extra?.op === 'add') e = e + extra.value;
+  if (extra?.op === 'total') e = extra.value - perDabba * Math.max(1, d);
+  const floor = -perDabba * Math.max(1, d);
+  if (e < floor) { e = floor; clamped = true; }
+  if (note?.op === 'clear') n = null;
+  if (note?.op === 'set') n = note.value;
+  if (note?.op === 'add') n = !n ? note.value : n.toLowerCase().includes(note.value.toLowerCase()) ? n : cleanNote(`${n} · ${note.value}`);
   if (d === 0) e = 0; // no dabba, no roti
-  return { dabbas: d, extra: e, clamped };
+  return { dabbas: d, extra: e, note: n, clamped };
 }
 
 // Apply a prepared, ready proposal. Re-prepares server-side so stale or tampered input is never trusted.
@@ -365,16 +387,19 @@ export function applyProposal(db, kitchen, raw, { actor = 'owner', source = 'voi
       for (const r of ch.rows) {
         const customer = getCustomer(db, kitchen.id, ch.customer.id);
         const current = getOrder(db, kitchen.id, customer, r.date, r.meal);
-        const after = applyOps(current, ch.dabbas, ch.extra, defaultsAt(db, customer, r.date, r.meal));
-        if (after.dabbas === current.dabbas && after.extra === current.extra) continue;
+        const after = applyOps(current, ch.dabbas, ch.extra, defaultsAt(db, customer, r.date, r.meal), ch.note, rotiPer(kitchen, r.meal));
+        const curNote = current.note ?? null;
+        if (after.dabbas === current.dabbas && after.extra === current.extra && after.note === curNote) continue;
         const packed = Boolean(current.packed_at);
-        const differsFromPacked = packed && (after.dabbas !== current.packed_dabbas || after.extra !== current.packed_extra);
+        const differsFromPacked = packed && (after.dabbas !== current.packed_dabbas || after.extra !== current.packed_extra || (after.note ?? null) !== (current.packed_note ?? null));
         writeOrder(db, kitchen.id, customer.id, r.date, r.meal, {
-          ...current, dabbas: after.dabbas, extra: after.extra, revision: current.revision + 1,
+          ...current, dabbas: after.dabbas, extra: after.extra, note: after.note, revision: current.revision + 1,
+          // the extra-roti price is fixed when the roti change is made, so later price changes don't rewrite old months
+          roti_price: after.extra !== current.extra || current.roti_price == null ? (kitchen.roti_price ?? 10) : current.roti_price,
           needs_check: differsFromPacked, checked_at: differsFromPacked ? null : current.checked_at,
         });
         applied.push({ name: customer.name, customer_id: customer.id, date: r.date, meal: r.meal,
-          before: { dabbas: current.dabbas, extra: current.extra }, after: { dabbas: after.dabbas, extra: after.extra }, needs_check: differsFromPacked });
+          before: { dabbas: current.dabbas, extra: current.extra, note: curNote }, after: { dabbas: after.dabbas, extra: after.extra, note: after.note }, needs_check: differsFromPacked });
       }
     }
     logEvent(db, kitchen.id, actor, 'changes_applied', source, transcript, { applied });
@@ -392,7 +417,7 @@ export function markPacked(db, kitchen, customerId, date, meal, actor, expectedR
     // the packer must be packing what they saw; if the order changed meanwhile, make them look again
     if (expectedRevision !== undefined && expectedRevision !== null && Number(expectedRevision) !== Number(o.revision || 0))
       throw new DomainError('stale', 'This dabba just changed. Please look at the updated list.', 409);
-    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, revision: o.revision || 0, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_at: nowIso(), needs_check: false, checked_at: null });
+    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, revision: o.revision || 0, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_note: o.note ?? null, packed_at: nowIso(), needs_check: false, checked_at: null });
     logEvent(db, kitchen.id, actor, 'packed', 'tap', null, { name: c.name, date, meal, dabbas: o.dabbas, extra: o.extra });
     bumpVersion(db, kitchen.id);
   });
@@ -403,7 +428,7 @@ export function confirmCheck(db, kitchen, customerId, date, meal, actor) {
     const c = getCustomer(db, kitchen.id, customerId);
     const o = getOrder(db, kitchen.id, c, date, meal);
     if (!o.needs_check) throw new DomainError('no_check', 'Nothing to check for this dabba.');
-    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_at: o.dabbas > 0 ? nowIso() : o.packed_at, needs_check: false, checked_at: nowIso() });
+    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_note: o.note ?? null, packed_at: o.dabbas > 0 ? nowIso() : o.packed_at, needs_check: false, checked_at: nowIso() });
     logEvent(db, kitchen.id, actor, 'checked', 'tap', null, { name: c.name, date, meal, dabbas: o.dabbas, extra: o.extra });
     bumpVersion(db, kitchen.id);
   });
@@ -417,7 +442,7 @@ export function ledger(db, kitchen, month) {
   const customers = db.prepare(`SELECT * FROM customers WHERE kitchen_id = ? AND (active = 1 OR (removed_at IS NOT NULL AND removed_at >= ?)) ORDER BY name COLLATE NOCASE`)
     .all(kitchen.id, days[0]).map(c => ({ ...c, aliases: JSON.parse(c.aliases) }));
   const rows = customers.map(c => {
-    let planned = 0, skipped = 0, added = 0, bill = 0, adjustment = 0, price = c.price;
+    let planned = 0, skipped = 0, added = 0, bill = 0, adjustment = 0, price = c.price, extraRoti = 0, rotiCharge = 0;
     const skipDates = [];
     for (const date of days) {
       const plan = planAt(db, c, date);
@@ -431,11 +456,17 @@ export function ledger(db, kitchen, month) {
         adjustment += (o.dabbas - def) * plan.price;
         if (o.dabbas < def) { skipped += def - o.dabbas; skipDates.push(`${date} ${meal}`); }
         if (o.dabbas > def) added += o.dabbas - def;
+        // roti above the customer's usual count are charged; fewer roti are not refunded
+        const usual = plan[`extra_${meal}`] ?? 0;
+        if (o.dabbas > 0 && o.extra > usual) {
+          const n = o.extra - usual, charge = n * (o.roti_price ?? kitchen.roti_price ?? 10);
+          extraRoti += n; rotiCharge += charge; bill += charge; adjustment += charge;
+        }
       }
     }
-    return { customer_id: c.id, name: c.name, price, planned, skipped, added, removed: !c.active, adjustment, bill, skip_dates: skipDates.slice(0, 40) };
-  }).filter(r => r.planned || r.added || r.skipped);
-  return { month, rows, total_adjustment: rows.reduce((s, r) => s + r.adjustment, 0), total_bill: rows.reduce((s, r) => s + r.bill, 0) };
+    return { customer_id: c.id, name: c.name, price, planned, skipped, added, removed: !c.active, adjustment, bill, extra_roti: extraRoti, roti_charge: rotiCharge, skip_dates: skipDates.slice(0, 40) };
+  }).filter(r => r.planned || r.added || r.skipped || r.extra_roti);
+  return { month, rows, roti_price: kitchen.roti_price ?? 10, total_adjustment: rows.reduce((s, r) => s + r.adjustment, 0), total_bill: rows.reduce((s, r) => s + r.bill, 0), total_roti_charge: rows.reduce((s, r) => s + r.roti_charge, 0) };
 }
 
 // ---------- history ----------

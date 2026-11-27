@@ -107,7 +107,16 @@ export function openDb(file = process.env.DB_PATH || './data/dabbadesk.db') {
   const db = new DatabaseSync(file);
   db.exec(SCHEMA);
   // additive migrations for databases created by earlier builds
-  for (const sql of ['ALTER TABLE customers ADD COLUMN removed_at TEXT']) { try { db.exec(sql); } catch { /* already there */ } }
+  for (const sql of [
+    'ALTER TABLE customers ADD COLUMN removed_at TEXT',
+    'ALTER TABLE customers ADD COLUMN note TEXT',          // standing note: "Jain", "no onion"
+    'ALTER TABLE orders ADD COLUMN note TEXT',             // one-day note: "chawal nahi"
+    'ALTER TABLE orders ADD COLUMN packed_note TEXT',
+    'ALTER TABLE orders ADD COLUMN roti_price INTEGER',    // price per extra roti when this order last changed
+    'ALTER TABLE kitchens ADD COLUMN roti_lunch INTEGER',
+    'ALTER TABLE kitchens ADD COLUMN roti_dinner INTEGER',
+    'ALTER TABLE kitchens ADD COLUMN roti_price INTEGER NOT NULL DEFAULT 10',
+  ]) { try { db.exec(sql); } catch { /* already there */ } }
   return db;
 }
 

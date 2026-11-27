@@ -66,7 +66,7 @@ check('packer: Neha needs check ("Neha ka dabba nikaalo")', row(b, 'lunch', 'Neh
 const month = today.slice(0, 7);
 const L = await api(`/api/ledger?month=${month}`);
 const adj = (n) => L.rows.find(r => r.name === n)?.adjustment;
-check(`ledger ${month}: Neha −₹90`, adj('Neha') === -90, `${adj('Neha')}`);
+check(`ledger ${month}: Neha −₹70 (lunch skipped −₹90, 2 extra roti +₹20)`, adj('Neha') === -70, `${adj('Neha')}`);
 check(`ledger ${month}: Rohit Sharma −₹90`, adj('Rohit Sharma') === -90, kal.slice(0, 7) !== month
   ? `kal (${kal}) is in the next month, so Rohit's skip is NOT in ${month} — record before the last day of the month or open the next month`
   : `${adj('Rohit Sharma')}`);

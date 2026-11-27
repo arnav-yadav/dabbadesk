@@ -50,8 +50,8 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 50 logic, AI-mock and regression tests
-node test/browser.mjs                 # 22 end-to-end browser checks (needs a running server + Chrome)
+npm test           # 53 logic, AI-mock and regression tests
+node test/browser.mjs                 # 23 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
 node eval/check-audio.js --fix        # check recordings in eval/audio: names, missing IDs, length ≤ 30 s
@@ -80,9 +80,10 @@ Public-link safety: demo kitchens are rate-limited per IP and deleted after 24 h
 - **Speak a change.** Example: *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"*. A card shows each change with the date in words ("Kal · Ravivaar 29 Nov") and the effect.
 - **Forward a WhatsApp voice note.** Long-press the note → Share → DabbaDesk (installed app on Android), or upload it. If the note doesn't say who sent it, the app asks *"Kiska message hai?"*.
 - **Ask instead of guess.** With two Rohits it asks "which one?". A vague "thoda kam bhejna" is never saved.
-- **What to cook.** Dabbas and total roti for any day and meal.
+- **What to cook.** Dabbas and total roti for any day and meal. Roti per dabba can differ for lunch and dinner, and "2 roti kam" or "sirf 2 roti" lowers a customer's count.
+- **Notes for everything else.** "Neha ko kal chawal mat bhejna" saves a note ("chawal nahi") on Neha's dabbas instead of cancelling them. Extra items, taste ("kam teekha") and standing notes ("Jain", set on the customer) appear on the list and the packer's screen, and "Sunao" reads them aloud. A note changed after packing shows "Check karo".
 - **Packer screen.** The aunty creates a one-time invite code and sends it on WhatsApp. The packer sees only the packing list: big rows, *Pack kiya*, and **Sunao** (read the list aloud in Hindi). A change after a dabba was packed shows **"Check karo"** until it is checked.
-- **Month ledger.** Skipped and extra meals per customer, with the ₹ adjustment and bill. It's a record only; no payments.
+- **Month ledger.** Skipped and extra meals per customer, plus roti above the customer's usual count at the kitchen's price per extra roti (fewer roti aren't refunded), with the ₹ adjustment and bill. The roti price in force when a change was made is kept, so later price changes don't rewrite past months. It's a record only; no payments.
 - **Add customers** by voice ("Naya customer Amit, lunch aur dinner, assi rupaye"), by form, or from phone contacts (Android Chrome).
 - **Display language** हिंदी / Hinglish / English. You can always speak in any language.
 - **Accounts:**

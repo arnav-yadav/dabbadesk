@@ -96,12 +96,62 @@ test('apply, pack, late cancel → needs check; ledger counts skip in rupees', (
   assert.equal(row.skipped, 1); assert.equal(row.adjustment, -90);
 });
 
-test('extra add never goes below zero and cancel clears roti', () => {
+test('fewer roti go below the usual count but never below zero roti; cancel clears roti', () => {
   const ctx = setup();
   const p = prep(ctx, 'Aman ka kal dinner mein ek roti kam');
-  assert.ok(p.changes[0].issues.includes('extra_below_zero'));
+  assert.deepEqual(p.changes[0].rows[0].after, { dabbas: 1, extra: -1, note: null, roti: 3 });
+  assert.ok(!p.changes[0].issues.includes('extra_below_zero'));
+  const tooMany = prep(ctx, 'Aman ka kal dinner mein das roti kam');
+  assert.equal(tooMany.changes[0].rows[0].after.extra, -4, 'floor: zero roti in a 4-roti dabba');
+  assert.ok(tooMany.changes[0].issues.includes('extra_below_zero'));
   const cancel = prep(ctx, 'Dev ka kal lunch cancel');
-  assert.deepEqual(cancel.changes[0].rows[0].after, { dabbas: 0, extra: 0 });
+  assert.deepEqual(cancel.changes[0].rows[0].after, { dabbas: 0, extra: 0, note: null, roti: 0 });
+});
+
+test('"sirf 2 roti" sets the roti in the dabba; "total 3 roti extra" sets the extras', () => {
+  const ctx = setup();
+  assert.equal(prep(ctx, 'Kunal ko kal dinner mein sirf 2 roti').changes[0].rows[0].after.extra, -2);
+  assert.equal(prep(ctx, 'Dev ka kal lunch mein total teen roti extra kar do').changes[0].rows[0].after.extra, 3);
+});
+
+test('notes: skipping an item never cancels the dabba; notes join, clear, and flag a packed dabba', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'Neha ko kal chawal mat bhejna');
+  assert.equal(p.ready, true);
+  assert.deepEqual(p.changes[0].rows.map(r => [r.meal, r.after.dabbas, r.after.note]), [['lunch', 1, 'chawal nahi'], ['dinner', 1, 'chawal nahi']]);
+  assert.deepEqual(prep(ctx, 'Meera ko kal sabzi nahi chahiye').changes[0].rows.map(r => r.meal), ['dinner'], 'only meals she gets');
+  assert.equal(prep(ctx, 'Priya ka kal jain khana, pyaaz nahi').changes[0].rows[0].after.note, 'pyaaz nahi · Jain');
+  assert.equal(parse('Dev ko kal do roti extra daal dena', ctx.customers).changes[0].note, null, 'daal = put');
+  assert.equal(parse('Rahul Jain ka kal lunch cancel', ctx.customers).changes[0].note, null, 'Jain surname');
+  const day = '2026-11-29';
+  const neha = ctx.customers.find(c => c.name === 'Neha');
+  markPacked(ctx.db, ctx.kitchen, neha.id, day, 'lunch', 'packer');
+  applyProposal(ctx.db, ctx.kitchen, parse('Neha ko kal lunch mein chawal mat bhejna', ctx.customers), { today: TODAY });
+  applyProposal(ctx.db, ctx.kitchen, parse('Neha ko kal lunch mein kam teekha', ctx.customers), { today: TODAY });
+  let row = board(ctx.db, ctx.kitchen, day).meals.lunch.rows.find(r => r.name === 'Neha');
+  assert.equal(row.note, 'chawal nahi · kam teekha');
+  assert.equal(row.needs_check, true, 'note added after packing → packer must re-check');
+  applyProposal(ctx.db, ctx.kitchen, parse('Neha ka kal lunch ka note hata do', ctx.customers), { today: TODAY });
+  row = board(ctx.db, ctx.kitchen, day).meals.lunch.rows.find(r => r.name === 'Neha');
+  assert.equal(row.note, null);
+  assert.equal(row.needs_check, false, 'back to what was packed → no check needed');
+});
+
+test('roti per dabba can differ for lunch and dinner; extra roti are charged in the ledger at the price when changed', () => {
+  const ctx = setup();
+  ctx.db.prepare('UPDATE kitchens SET roti_lunch = 4, roti_dinner = 3, roti_price = 10 WHERE id = ?').run(ctx.kitchen.id);
+  const k = ctx.db.prepare('SELECT * FROM kitchens WHERE id = ?').get(ctx.kitchen.id);
+  const b = board(ctx.db, k, '2026-11-29');
+  assert.equal(b.meals.lunch.totals.roti, 10 * 4 + 3, 'lunch: 10 dabbas × 4 + Dev 2 + Vivek 1');
+  assert.equal(b.meals.dinner.totals.roti, 10 * 3 + 3);
+  applyProposal(ctx.db, k, parse('Neha ko kal lunch mein do roti extra', ctx.customers), { today: TODAY });
+  applyProposal(ctx.db, k, parse('Isha ko kal lunch mein ek roti kam', ctx.customers), { today: TODAY });
+  ctx.db.prepare('UPDATE kitchens SET roti_price = 15 WHERE id = ?').run(k.id);   // later price change
+  const L = ledger(ctx.db, { ...k, roti_price: 15 }, '2026-11');
+  const neha = L.rows.find(r => r.name === 'Neha'), isha = L.rows.find(r => r.name === 'Isha'), dev = L.rows.find(r => r.name === 'Dev');
+  assert.deepEqual([neha.extra_roti, neha.roti_charge], [2, 20], 'charged at ₹10, the price when it was changed');
+  assert.equal(isha.roti_charge, 0, 'fewer roti are not refunded');
+  assert.equal(dev.roti_charge, 0, "Dev's usual 2 extra are part of his plan");
 });
 
 test('past dates rejected', () => {
