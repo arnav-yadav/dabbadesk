@@ -98,6 +98,7 @@ const T = {
   q_unsure: ['"शायद / अगर" वाली बात सेव नहीं करते। पक्का होने पर बोलिए।', '"Shayad / agar" wali baat save nahi karte. Pakka hone par boliye.', 'We don\'t save "maybe / if". Say it when it\'s sure.'],
   q_date: ['यह तारीख समझ नहीं आई। "कल", "परसों" या दिन का नाम बोलिए, या ऊपर तारीख चुनिए।', 'Yeh tarikh samajh nahi aayi. "Kal", "parson" ya din ka naam boliye.', 'Couldn\'t read that date. Say "tomorrow", "day after", or a weekday.'],
   q_two_names: ['एक साथ दो नाम आए। हर ग्राहक के लिए अलग से बोलिए।', 'Ek saath do naam aaye. Har customer ke liye alag se boliye.', 'Two names came together. Please say it for each customer separately.'],
+  q_plan: ['यह हमेशा का बदलाव लगा। ग्राहक की लिस्ट में जाकर उनका प्लान बदलिए।', 'Yeh hamesha ka badlav laga. Customers mein jaakar unka plan badliye.', 'That sounds like a permanent change. Change their plan under Customers.'],
   q_who: ['किसके लिए है, यह साफ़ नहीं हुआ।', 'Kiske liye hai, yeh saaf nahi hua.', 'Not clear who this is for.'],
   q_item: ['किस चीज़ के साथ क्या करना है, साफ़ नहीं हुआ (जैसे "चावल मत भेजना")।', 'Kis cheez ke saath kya karna hai, saaf nahi hua (jaise "chawal mat bhejna").', 'Not clear what to do with which item (e.g. "no rice").'],
   unclear_msg: ['साफ़ नहीं समझ आया — कितना और किसका? ऊपर लिखा ठीक कीजिए या दोबारा बोलिए।', 'Saaf samajh nahi aaya — kitna aur kiska? Upar likha theek kijiye ya dobara boliye.', 'Not clear enough — whose and how much? Fix the text above or speak again.'],

@@ -715,7 +715,7 @@ function renderSheetInner() {
   if (P.intent === 'no_change') body = `<div class="banner info" style="margin:0">${icon('check-circle')}<span>${t('no_change_msg')}</span></div>`;
   if (P.intent === 'unclear') {
     // say WHY it asks, so she knows how to say it again
-    const why = { correction: 'q_correction', question: 'q_question', unsure: 'q_unsure', date: 'q_date', two_names: 'q_two_names', who: 'q_who', item: 'q_item' }[P.question];
+    const why = { correction: 'q_correction', question: 'q_question', unsure: 'q_unsure', date: 'q_date', two_names: 'q_two_names', who: 'q_who', item: 'q_item', plan: 'q_plan' }[P.question];
     body = `<div class="banner warn" style="margin:0">${icon('question')}<span>${t(why || 'unclear_msg')}</span></div>`;
   }
   const spoken = ['voice', 'voice_note', 'browser_mic'].includes(P.source);

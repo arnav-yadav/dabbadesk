@@ -236,3 +236,17 @@ test('adversarial: ranges, meals per person, "dono" people, double vs din', () =
   assert.deepEqual(rows('Neha ka kal lunch, Aman ka parson lunch, dono cancel'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0], ['Aman', '2026-11-30', '2026-11-30', 'lunch', 0]]);
   assert.deepEqual(rows('Aunty, Monday ko lunch double kar dena, dost aa raha hai'), [[null, '2026-11-30', '2026-11-30', 'lunch', 2]]);
 });
+
+test('generalisation round: the instruction\'s own meal/date win; plan changes, timings, status questions, day numbers ask', () => {
+  const ctx = setup();
+  const asks = (t) => { const p = prep(ctx, t); return p.intent === 'unclear' || !p.ready; };
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null]);
+  assert.deepEqual(rows('Neha ka kal lunch theek hai, dinner cancel kar do'), [['Neha', '2026-11-29', 'dinner', 0, null]]);
+  for (const t of ['Priya ka kal lunch aur parso dinner cancel', 'Ab se Sana ka sirf lunch, dinner band', "Aman's dinner tomorrow, not cancelled, just 2 extra roti",
+    'Sana ka kal lunch cancel hua ki nahi', 'Kunal ka 30 ko lunch cancel', 'Sana ka kal lunch time pe mat bhejna, 2 baje bhejna', 'Dev ka kal chawal nahi roti zyada',
+    'Vivek ka aaj lunch already pack ho gaya, dinner cancel kar do']) assert.ok(asks(t), t);
+  assert.deepEqual(rows('Priya needs two tiffins for dinner tomorrow'), [['Priya', '2026-11-29', 'dinner', 2, null]]);
+  assert.deepEqual(rows('Neha Aman dono ka kal lunch cancel').map(r => r[0]).sort(), ['Aman', 'Neha']);
+  assert.deepEqual(rows('Isha said she doesnt want lunch tomorrow'), [['Isha', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Kunal ko kal lunch mein roti 2 kam'), [['Kunal', '2026-11-29', 'lunch', null, -2]]);
+});
