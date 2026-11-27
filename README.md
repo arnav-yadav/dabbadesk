@@ -32,7 +32,7 @@ Features that need a key say "key not set".
 
 ### Try it in 60 seconds
 
-Type these into **Bolo** (or say them with the mic) in the demo kitchen and watch the card:
+In the demo kitchen, tap the flame mic in the middle of the bottom bar, then say or type these and watch the card:
 
 1. *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"*: two changes, the date in words, before → after. Tap **Haan, pakka** and tomorrow's count drops from 10 to 9.
 2. *"Rohit ka kal dinner cancel"*: there are two Rohits, so it asks **"Kaun sa?"** and confirm stays off until you pick one.
