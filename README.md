@@ -58,6 +58,7 @@ In the demo kitchen, tap the flame mic in the middle of the bottom bar, then say
 
 ```bash
 cp .env.example .env   # fill in what you have, then
+npm run check-keys     # 1 minute: real Sarvam voice → Sarvam speech-to-text → AI parser round trip
 docker compose up --build
 ```
 
