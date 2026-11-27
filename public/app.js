@@ -145,7 +145,7 @@ async function submitAuth(kind, form) {
     if (kind === 'recover') { const r = await api('/api/auth/recover', { method: 'POST', body: data }); return showRecovery(r.recovery); }
     if (kind === 'packer') await api('/api/auth/join', { method: 'POST', body: data });
     S.me = await api('/api/me'); await enterApp();
-  } catch (e) { errEl.textContent = e.message; }
+  } catch (e) { errEl.textContent = { bad_invite: t('err_bad_invite'), bad_login: t('err_bad_login'), locked: t('err_locked') }[e.code] || e.message; }
 }
 
 function showRecovery(code) {
@@ -203,7 +203,10 @@ async function loadView() {
     if (S.view === 'speak') { S.history = (await api('/api/history')).events.slice(0, 5); }
     if (S.view === 'ledger') S.ledger = await api(`/api/ledger?month=${S.ledgerMonth || S.me.today.slice(0, 7)}`);
     if (S.view === 'customers') S.customers = (await api('/api/customers')).customers;
-    if (S.view === 'more') { S.packers = (await api('/api/packers')).packers; S.history = (await api('/api/history')).events; }
+    if (S.view === 'more') {
+      S.packers = (await api('/api/packers')).packers; S.history = (await api('/api/history')).events;
+      if (S.invite && S.packers.length > (S.invite.packersBefore ?? 0)) S.invite = null;   // the code was used: don't keep showing it
+    }
     if (S.board) S.version = S.board.version;
     S.lastSync = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
   } catch (e) {
@@ -293,13 +296,14 @@ function rowSub(r) {
 
 function ownerRow(r) {
   const st = rowState(r);
-  const qty = r.dabbas > 0 ? `<b>${dabbaCount(r.dabbas)}</b>${r.extra ? `<small>${rotiTxt(r.extra)}</small>` : ''}` : `<b class="c-cut">0</b><small>${t('no_meal')}</small>`;
+  const per = S.board?.meals[S.meal]?.totals.roti_per_dabba ?? 4;
+  const qty = r.dabbas > 0 ? `<b>${dabbaCount(r.dabbas)}</b>${r.extra ? `<small>${Math.max(0, r.dabbas * per + r.extra)} ${t('roti')}</small>` : ''}` : `<b class="c-cut">0</b><small>${t('no_meal')}</small>`;
   let act;
   if (r.needs_check) act = `<button class="round-act check" data-action="check" data-id="${r.customer_id}" aria-label="${t('checked')}: ${esc(r.name)}">${icon('check')}</button>`;
   else if (r.dabbas > 0 && !r.packed) act = `<button class="round-act" data-action="pack" data-id="${r.customer_id}" aria-label="${t('pack')}: ${esc(r.name)}">${icon('package', 'regular')}</button>`;
   else if (r.packed && r.dabbas > 0) act = `<span class="round-act done" aria-label="${t('packed')}">${icon('check')}</span>`;
   else act = `<span class="round-act idle">${icon('minus', 'regular')}</span>`;
-  return `<li class="row ${r.needs_check ? 'needs' : ''} ${r.dabbas === 0 ? 'off' : ''} ${r.packed && !r.needs_check ? 'done' : ''}" data-action="quick-edit" data-id="${r.customer_id}">
+  return `<li class="row ${r.needs_check ? 'needs' : ''} ${r.dabbas === 0 ? 'off' : ''} ${r.packed && !r.needs_check ? 'done' : ''}" data-action="quick-edit" data-id="${r.customer_id}" tabindex="0" role="button" aria-label="${esc(r.name)}: ${t('edit')}">
     <span class="lid" ${st ? `data-state="${st}"` : ''}>${initial(r.name)}</span>
     <div class="t"><b>${esc(r.name)}</b><small>${esc(rowSub(r))}</small>${r.dabbas > 0 ? noteChip(noteOf(r)) : ''}</div>
     <div class="v">${qty}</div>
@@ -344,18 +348,20 @@ function viewPacker() {
   const going = m.rows.filter(r => r.dabbas > 0);
   const checks = m.rows.filter(r => r.needs_check);
   const list = going.filter(r => !r.needs_check).sort((a, b) => (a.packed - b.packed) || a.name.localeCompare(b.name));
-  const packedN = going.filter(r => r.packed && !r.needs_check).length;
-  const left = going.length - packedN;
+  // counted in dabbas, the same way the List screen counts (a 2-dabba order is 2)
+  const totalDabbas = going.reduce((s, r) => s + r.dabbas, 0);
+  const left = going.filter(r => !r.packed || r.needs_check).reduce((s, r) => s + r.dabbas, 0);
+  const packedN = list.filter(r => r.packed).length;
   return `${dayRow()}
   <section class="hero">
     <p class="label"><span>${t('to_pack_left')}</span>${mealSeg()}</p>
-    <div class="big"><b>${left}</b><div class="unit"><span>/ ${going.length} ${t('hero_dabbe')}</span></div></div>
+    <div class="big"><b>${left}</b><div class="unit"><span>/ ${totalDabbas} ${t('hero_dabbe')}</span></div></div>
   </section>
-  ${going.length > 20
-    ? `<div class="segbar solid" role="progressbar" aria-valuemin="0" aria-valuemax="${going.length}" aria-valuenow="${packedN}"><span><i style="width:${(packedN / going.length) * 100}%"></i></span></div>`
-    : `<div class="segbar" role="progressbar" aria-valuemin="0" aria-valuemax="${going.length}" aria-valuenow="${packedN}">${going.map((r, i) => `<i class="${i < packedN ? 'f' : ''}"></i>`).join('') || '<i></i>'}</div>`}
+  ${list.length > 20
+    ? `<div class="segbar solid" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${packedN}"><span><i style="width:${list.length ? (packedN / list.length) * 100 : 0}%"></i></span></div>`
+    : `<div class="segbar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${packedN}">${list.map((r, i) => `<i class="${i < packedN ? 'f' : ''}"></i>`).join('') || '<i></i>'}</div>`}
   ${checks.length ? `<div class="alerts">${checks.map(r => `<div class="alert-card row needs">${icon('warning-circle', 'fill')}<div class="t"><b>${esc(r.name)} ${r.dabbas === 0 ? t('take_out') : t('recheck')}</b><small>${t('packed_earlier')}: ${dabbaCount(r.packed_dabbas ?? 0)}${r.packed_extra ? ` ${rotiTxt(r.packed_extra)}` : ''} → ${t('changed').toLowerCase()}: ${dabbaCount(r.dabbas)}${r.extra ? ` ${rotiTxt(r.extra)}` : ''}</small>${(r.note ?? null) !== (r.packed_note ?? null) && r.dabbas > 0 ? noteChip(r.note ? r.note : t('note_removed'), 'hot') : ''}</div><button class="btn" data-action="check" data-id="${r.customer_id}">${t('done_btn')}</button></div>`).join('')}</div>` : ''}
-  <h2 class="sec-title">${t('day_dabbe')}<small>${packedN}/${going.length}</small></h2>
+  <h2 class="sec-title">${t('day_dabbe')}<small>${packedN}/${list.length}</small></h2>
   ${findBox(list.length)}
   <ul class="rows pack">${list.length ? list.map(r => `<li class="row ${r.packed ? 'done' : ''}">
       ${r.packed ? `<span class="ck done">${icon('check')}</span>` : `<button class="ck" data-action="pack" data-id="${r.customer_id}" aria-label="${t('pack')}: ${esc(r.name)}">${icon('check')}</button>`}
@@ -653,6 +659,7 @@ const ISSUE_TEXT = () => ({ date: t('issue_date'), date_past: t('issue_date'), d
 function changeState(ch) {
   const r = ch.rows[0];
   if (!r) return null;
+  if (ch.rows.every(x => x.before.dabbas === x.after.dabbas && x.before.extra === x.after.extra && (x.before.note ?? null) === (x.after.note ?? null))) return null;   // already so
   if (r.after.dabbas < r.before.dabbas) return 'cut';
   if (r.after.dabbas === r.before.dabbas && (r.after.roti ?? 0) < (r.before.roti ?? 0)) return 'cut';   // fewer roti
   return 'add';
@@ -674,7 +681,7 @@ function deltaHtml(ch) {
   if (changed && ch.rows.length === 1) return `<span class="delta c-add" aria-label="${t('note')}">${icon('note-pencil', 'regular')}</span>`;
   // e.g. kal 2 → 1 and parson 0 → 1: totals are equal but days do change — say how many
   if (changed) return `<span class="delta">${changed} ${t('changes_word')}</span>`;
-  return `<span class="delta muted">=</span>`;
+  return `<span class="delta muted">${t('already')}</span>`;
 }
 
 // After a sheet re-render, put focus back on the same control (date, meal, customer pick) instead of the sheet.
@@ -1003,7 +1010,7 @@ document.addEventListener('submit', async (e) => {
   if (['login', 'signup', 'recover', 'packer'].includes(kind)) return submitAuth(kind, form);
   if (kind === 'type') { const text = form.text.value.trim(); if (text) await parseText(text, 'typed'); }
   if (kind === 'reparse') { const text = form.text.value.trim(); const src = S.proposal?.source || 'typed'; if (text) await parseText(text, src); }
-  if (kind === 'invite') { const inv = await api('/api/packers/invite', { method: 'POST', body: { name: form.name.value } }).catch(err => toast(err.message, 'bad')); if (inv) { S.invite = inv; renderView(); } }
+  if (kind === 'invite') { const inv = await api('/api/packers/invite', { method: 'POST', body: { name: form.name.value } }).catch(err => toast(err.message, 'bad')); if (inv) { S.invite = { ...inv, packersBefore: (S.packers || []).length }; renderView(); } }
   if (kind === 'edit-customer') {
     const d = Object.fromEntries(new FormData(form));
     try {
@@ -1038,6 +1045,7 @@ document.addEventListener('input', (e) => {
 }
 
 document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('li[data-action=quick-edit]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Tab') {
     const sh = document.getElementById('sheet');
     if (sh && !sh.hidden) {
