@@ -2,7 +2,7 @@
 // Used when no LLM key is configured, and as a fallback if the LLM fails.
 // Output uses the same raw proposal shape as the LLM parser (see domain.prepareProposal).
 import { addDays, nextWeekday, isDate } from './dates.js';
-import { normalizeName } from './domain.js';
+import { normalizeName, nameTokens, TITLES } from './domain.js';
 
 const NUM = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
@@ -36,7 +36,7 @@ export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
-    .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
+    .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
 }
 
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
@@ -78,20 +78,30 @@ export function parseRules(text, customers, { today, contextDate = null, context
   return { intent: 'changes', changes };
 }
 
+// Words the parser itself uses: never treat them as part of a customer's name ("Pooja Tiffin" ≠ "kal tiffin mat bhejna").
+const COMMAND_WORDS = new Set(['tiffin', 'tifin', 'lunch', 'dinner', 'khana', 'khaana', 'dabba', 'dabbe', 'dabbas', 'roti', 'rotiyan', 'chapati',
+  'meal', 'meals', 'double', 'single', 'cancel', 'skip', 'band', 'bandh', 'extra', 'office', 'hostel', 'room', 'please', 'aunty',
+  'kal', 'aaj', 'parson', 'nahi', 'nahin', 'bhejna', 'bhejo', 'dena', 'chahiye', 'subah', 'shaam', 'raat', 'week', 'hafte',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+  'टिफिन', 'लंच', 'डिनर', 'खाना', 'डब्बा', 'डब्बे', 'रोटी', 'कल', 'आज', 'परसों']);
+
 function buildNameIndex(customers) {
   const entries = [];
   for (const c of customers) {
     const full = normalizeName(c.name);
+    // a contact saved as just "Aunty" / "Didi" is never matched from speech (customers address her as "aunty"); she picks it by tap
+    if (nameTokens(c.name).every(w => TITLES.has(w))) continue;
     entries.push({ form: full, who: c.name, kind: 'full' });
     for (const a of c.aliases ?? []) entries.push({ form: normalizeName(a), who: c.name, kind: 'full' });
     const first = full.split(' ')[0];
     if (first !== full) entries.push({ form: first, who: first, kind: 'first' });
     for (const a of c.aliases ?? []) { const f = normalizeName(a).split(' ')[0]; if (f) entries.push({ form: f, who: f, kind: 'first' }); }
-    // later words of the name ("Bhattacharya") — only tried when no full or first name is heard
-    for (const w of full.split(' ').slice(1)) if (w.length >= 4 && !/^\d+$/.test(w)) entries.push({ form: w, who: w, kind: 'part' });
+    // later words of the name ("Bhattacharya"): tried only when no full or first name is heard; the matcher then asks to confirm
+    for (const w of full.split(' ').slice(1)) if (w.length >= 4 && !/^\d+$/.test(w) && !COMMAND_WORDS.has(w)) entries.push({ form: w, who: w, kind: 'part' });
   }
   const rank = (e) => (e.kind === 'part' ? 1 : 0);
-  return entries.filter(e => e.form.length >= 2).sort((a, b) => rank(a) - rank(b) || b.form.length - a.form.length);
+  return entries.filter(e => e.form.length >= 2 && !(e.kind !== 'full' && COMMAND_WORDS.has(e.form)))
+    .sort((a, b) => rank(a) - rank(b) || b.form.length - a.form.length);
 }
 
 function findWho(clause, names) {

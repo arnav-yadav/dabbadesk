@@ -71,9 +71,16 @@ function setCookie(req, res, token) {
   const secure = process.env.COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https';
   res.setHeader('set-cookie', `${A.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? 60 * 60 * 24 * 180 : 0}${secure ? '; Secure' : ''}`);
 }
-// Behind a hosting proxy set TRUST_PROXY=1: the proxy appends the real client IP as the right-most hop.
+// Client IP for rate limits. Behind a hosting proxy either:
+//  CLIENT_IP_HEADER=fly-client-ip | x-real-ip   — a header the host's edge always overwrites (preferred), or
+//  TRUST_PROXY=N  — take the N-th address from the right of X-Forwarded-For (1 = the hop your host's proxy appended).
+// Without either, X-Forwarded-For is ignored (a client could fake it).
 const ip = (req) => {
-  if (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',').pop().trim();
+  const hdr = String(process.env.CLIENT_IP_HEADER || '').toLowerCase().trim();
+  if (hdr && req.headers[hdr]) return String(req.headers[hdr]).split(',')[0].trim();
+  const hops = Number.parseInt(process.env.TRUST_PROXY || '0', 10);
+  const xff = req.headers['x-forwarded-for'];
+  if (hops > 0 && xff) { const list = String(xff).split(',').map(x => x.trim()).filter(Boolean); return list[Math.max(0, list.length - hops)] || ''; }
   return String(req.socket.remoteAddress || '');
 };
 function kitchenOf(session) { return db.prepare('SELECT * FROM kitchens WHERE id = ?').get(session.kitchen_id); }
@@ -92,7 +99,8 @@ function me(s) {
 
 // ---------- routes ----------
 const routes = {
-  'GET /api/health': () => ({ ok: true, today: todayIST(), keys: keyStatus() }),
+  // SHOW_CLIENT_IP=1 (temporarily, after deploying) shows which IP the rate limits see — check it is yours, not the proxy's
+  'GET /api/health': (req) => ({ ok: true, today: todayIST(), keys: keyStatus(), ...(process.env.SHOW_CLIENT_IP === '1' ? { client_ip: ip(req) } : {}) }),
 
   'POST /api/auth/signup': async (req, res) => {
     limit(`signup:${ip(req)}`, 10, HOUR); limit('signup:all', 300, HOUR);
@@ -274,6 +282,16 @@ const server = http.createServer(async (req, res) => {
 
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
 process.on('uncaughtException', (e) => console.error('uncaught', e));
+
+// Hosts stop containers with SIGTERM: finish in-flight requests, checkpoint SQLite, exit.
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.once(sig, () => {
+    console.log(`${sig}: shutting down`);
+    server.close(() => { try { db.close(); } catch { /* already closed */ } process.exit(0); });
+    server.closeIdleConnections?.();
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
+}
 
 server.listen(PORT, () => {
   const k = keyStatus();

@@ -5,8 +5,9 @@ ENV NODE_ENV=production PORT=3000 DB_PATH=/data/dabbadesk.db
 COPY package.json ./
 COPY server ./server
 COPY public ./public
-RUN mkdir -p /data && chown -R node:node /data /app
-USER node
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN mkdir -p /data && chown -R node:node /data /app && chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/api/health || exit 1
-CMD ["node", "--disable-warning=ExperimentalWarning", "server/index.js"]
+# hosts may set their own PORT; the entrypoint drops root after fixing /data ownership
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- "http://localhost:${PORT}/api/health" || exit 1
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

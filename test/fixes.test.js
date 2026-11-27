@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { openDb } from '../server/db.js';
-import { createKitchen, seedDemoRoster, listCustomers, addCustomer, updateCustomer, removeCustomer, markPacked, applyProposal, board, ledger, getOrder } from '../server/domain.js';
+import { createKitchen, seedDemoRoster, listCustomers, addCustomer, updateCustomer, removeCustomer, markPacked, applyProposal, prepareProposal, board, ledger, getOrder } from '../server/domain.js';
 import { todayIST, addDays } from '../server/dates.js';
 
 function kitchen(demo = false) {
@@ -64,7 +64,7 @@ before(async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dd-test-'));
   const port = 3400 + Math.floor(Math.random() * 400);
   base = `http://127.0.0.1:${port}`;
-  srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, 't.db'), SARVAM_API_KEY: '', GEMINI_API_KEY: '', OPENAI_API_KEY: '', TRUST_PROXY: '' }, stdio: 'ignore' });
+  srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, 't.db'), SARVAM_API_KEY: '', GEMINI_API_KEY: '', OPENAI_API_KEY: '', TRUST_PROXY: '', CLIENT_IP_HEADER: '', SHOW_CLIENT_IP: '' }, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { await fetch(`${base}/api/health`); return; } catch { await new Promise(r => setTimeout(r, 100)); } }
 });
 after(() => srv?.kill());
@@ -111,20 +111,66 @@ test('#6 wrong PINs from one device do not lock the owner out on another device 
   assert.ok(login(db, { phone: '9000000001', pin: '482916' }, 'owner-phone'), 'owner on her own phone still gets in');
 });
 
-// ---------- long real-world rosters ----------
-test('"Rahul" with Rahul, Rahul Jain and Rahul Mehta asks which one; titles and later name words still match', async () => {
+// ---------- long real-world rosters (second review, 28 Nov) ----------
+const roster = (names) => names.map((n, i) => (typeof n === 'string' ? { id: `c${i}`, name: n, aliases: [] } : { id: `c${i}`, ...n }));
+const whoOf = async (customers, text) => {
   const { matchCustomer } = await import('../server/domain.js');
   const { parseRules } = await import('../server/parser-rules.js');
-  const roster = ['Rahul', 'Rahul Jain', 'Rahul Mehta', 'श्रीमती कमला देवी', 'Dr. Sushmita Bhattacharya', 'Neha'].map((name, i) => ({ id: `c${i}`, name, aliases: [] }));
-  const r = matchCustomer(roster, 'Rahul');
-  assert.equal(r.status, 'ambiguous');
-  assert.deepEqual(r.candidates.map(c => c.name), ['Rahul', 'Rahul Jain', 'Rahul Mehta']);
-  assert.equal(matchCustomer(roster, 'Rahul Jain').customer.name, 'Rahul Jain');
-  assert.equal(matchCustomer(roster, 'Neha').customer.name, 'Neha');
-  assert.equal(matchCustomer(roster, 'कमला देवी').customer.name, 'श्रीमती कमला देवी');
-  assert.equal(matchCustomer(roster, 'Bhattacharya madam').customer.name, 'Dr. Sushmita Bhattacharya');
-  const p = parseRules('कमला देवी का कल डिनर नहीं', roster, { today: '2026-11-28' });
-  assert.equal(matchCustomer(roster, p.changes[0].who).customer.name, 'श्रीमती कमला देवी');
-  const q = parseRules('Bhattacharya madam ka kal lunch cancel', roster, { today: '2026-11-28' });
-  assert.equal(matchCustomer(roster, q.changes[0].who).customer.name, 'Dr. Sushmita Bhattacharya');
+  const p = parseRules(text, customers, { today: '2026-11-28' });
+  return p.changes.map(ch => (ch.who ? matchCustomer(customers, ch.who) : { status: 'unknown', candidates: [] }));
+};
+const names = (r) => (r.status === 'ok' ? r.customer.name : r.candidates.map(c => c.name));
+
+test('a one-word name shared by several customers asks; an exact full name or unique first name is picked', async () => {
+  const { matchCustomer } = await import('../server/domain.js');
+  const c = roster(['Rahul', 'Rahul Jain', 'Rahul Mehta', 'श्रीमती कमला देवी', 'Neha']);
+  assert.deepEqual(names(matchCustomer(c, 'Rahul')), ['Rahul', 'Rahul Jain', 'Rahul Mehta']);
+  assert.equal(matchCustomer(c, 'Rahul Jain').customer.name, 'Rahul Jain');
+  assert.equal(matchCustomer(c, 'Neha').customer.name, 'Neha');
+  assert.equal(matchCustomer(c, 'कमला देवी').customer.name, 'श्रीमती कमला देवी');
+  assert.equal(names((await whoOf(c, 'कमला देवी का कल डिनर नहीं'))[0]), 'श्रीमती कमला देवी');
+});
+
+test('review #1: a full name we do not have ("Neha Kapoor", "Rahul Mehta") is offered, never silently mapped', async () => {
+  const { matchCustomer } = await import('../server/domain.js');
+  const c = roster(['Neha', 'Rahul Jain']);
+  assert.equal(matchCustomer(c, 'Neha Kapoor').status, 'ambiguous');
+  assert.equal(matchCustomer(c, 'Rahul Mehta').status, 'ambiguous');
+});
+
+test('review #2/#5: surname or Devanagari first name shared with another customer asks', async () => {
+  const { matchCustomer } = await import('../server/domain.js');
+  assert.deepEqual(names(matchCustomer(roster(['Mrs Sharma', 'Rohit Sharma']), 'Sharma ji')).sort(), ['Mrs Sharma', 'Rohit Sharma']);
+  assert.equal(matchCustomer(roster(['Gupta Aunty', 'Rakesh Gupta']), 'Gupta uncle').status, 'ambiguous');
+  assert.equal(matchCustomer(roster([{ name: 'Rahul', aliases: ['राहुल'] }, { name: 'Rahul Jain', aliases: ['राहुल जैन'] }]), 'राहुल').status, 'ambiguous');
+  assert.equal(matchCustomer(roster(['Dr. Sushmita Bhattacharya']), 'Bhattacharya madam').status, 'ambiguous', 'surname alone → one chip to confirm');
+});
+
+test('review #3: command words in a saved name ("Pooja Tiffin", "Ravi Lunch") never pick that customer', async () => {
+  const c = roster(['Pooja Tiffin', 'Ravi Lunch', 'Neha']);
+  assert.equal((await whoOf(c, 'Hi aunty, kal tiffin mat bhejna'))[0].status, 'unknown');
+  assert.equal((await whoOf(c, 'Hi aunty, kal lunch mat bhejna'))[0].status, 'unknown');
+  const two = await whoOf(c, 'Neha ka kal lunch cancel. parson tiffin double');
+  assert.deepEqual(two.map(names), ['Neha', 'Neha']);
+});
+
+test('review #4: "Sharma Uncle" can be added next to "Sharma Aunty"', () => {
+  const { db, k } = kitchen();
+  addCustomer(db, k.id, { name: 'Sharma Aunty', lunch: 1, dinner: 0, price: 80 });
+  const p = prepareProposal(db, k, { intent: 'add_customer', new_customer: { name: 'Sharma Uncle', lunch: 1, dinner: 0, price: 80 } });
+  assert.ok(!p.new_customer.issues.includes('duplicate'));
+  const again = prepareProposal(db, k, { intent: 'add_customer', new_customer: { name: 'sharma  aunty', lunch: 1, dinner: 0, price: 80 } });
+  assert.ok(again.new_customer.issues.includes('duplicate'));
+});
+
+test('review #6/#7: a contact saved as just "Aunty" is not matched from speech; one-letter slips ask', async () => {
+  const { matchCustomer } = await import('../server/domain.js');
+  const c = roster(['Aunty', 'Neha', 'Gita']);
+  assert.equal(names((await whoOf(c, 'Neha aunty ka kal lunch cancel'))[0]), 'Neha');
+  assert.equal((await whoOf(c, 'Aunty kal lunch mat bhejna'))[0].status, 'unknown');
+  assert.equal(matchCustomer(c, 'Sita').status, 'ambiguous');
+});
+
+test("apostrophes match: D'Souza", async () => {
+  assert.equal(names((await whoOf(roster(["Neil D'Souza"]), "D'Souza ka kal lunch cancel"))[0]).join(), "Neil D'Souza");
 });

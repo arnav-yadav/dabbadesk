@@ -227,6 +227,7 @@ function findBox(count) {
 }
 function applyFind(refocus = false) {
   const input = document.querySelector('[data-find]');
+  if (!input) S.find = '';                       // the box isn't shown (short list): never keep filtering invisibly
   const q = (S.find || '').trim().toLowerCase();
   let shown = 0;
   document.querySelectorAll('#view .rows > li, #view .ledger > li').forEach(li => {
@@ -652,10 +653,30 @@ function deltaHtml(ch) {
   const st = changeState(ch) === 'cut' ? 'c-cut' : 'c-add';
   if (r.before.dabbas !== r.after.dabbas) return `<span class="delta"><s>${r.before.dabbas}</s>${icon('arrow-right', 'regular')}<span class="${st}">${r.after.dabbas}</span></span>`;
   if (r.before.extra !== r.after.extra) return `<span class="delta"><s>${r.before.extra}</s>${icon('arrow-right', 'regular')}<span class="${st}">${r.after.extra}</span></span>`;
+  const changed = ch.rows.filter(x => x.before.dabbas !== x.after.dabbas || x.before.extra !== x.after.extra).length;
+  // e.g. kal 2 → 1 and parson 0 → 1: totals are equal but days do change — say how many
+  if (changed) return `<span class="delta">${changed} ${t('changes_word')}</span>`;
   return `<span class="delta muted">=</span>`;
 }
 
+// After a sheet re-render, put focus back on the same control (date, meal, customer pick) instead of the sheet.
+function focusKey(el) {
+  if (!el?.closest?.('#sheet') || !el.dataset) return null;
+  const a = el.dataset.action || (el.name ? `name:${el.name}` : null);
+  return a ? { a, i: el.dataset.i ?? null, meal: el.dataset.meal ?? null } : null;
+}
+function restoreFocus(key) {
+  if (!key) return;
+  const sel = key.a.startsWith('name:') ? `#sheet [name="${key.a.slice(5)}"]` : `#sheet [data-action="${key.a}"]${key.i != null ? `[data-i="${key.i}"]` : ''}${key.meal ? `[data-meal="${key.meal}"]` : ''}`;
+  document.querySelector(sel)?.focus({ preventScroll: true });
+}
+
 function renderSheet() {
+  const keep = focusKey(document.activeElement);
+  try { renderSheetInner(); } finally { restoreFocus(keep); }
+}
+
+function renderSheetInner() {
   const P = S.proposal;
   const sheet = document.getElementById('sheet');
   if (!P) { sheet.hidden = true; sheet.innerHTML = ''; return; }
@@ -876,8 +897,8 @@ document.addEventListener('click', async (e) => {
     case 'recovery-done': S.me = await api('/api/me'); await enterApp(); break;
     case 'logout': await api('/api/auth/logout', { method: 'POST' }).catch(() => {}); LS.set('dd_me', ''); LS.set('dd_board', ''); S.me = null; S.authTab = 'login'; document.body.classList.remove('has-nav'); renderAuth(); break;
     case 'nav': if (S.recording) stopMic(); if (S.view !== el.dataset.view) S.find = ''; S.view = el.dataset.view; render(); await loadView(); if (S.view === 'speak') prefetchCustomers(); break;
-    case 'date': S.date = el.dataset.date; await loadView(); break;
-    case 'meal': S.meal = el.dataset.meal; renderView(); break;
+    case 'date': S.date = el.dataset.date; S.find = ''; await loadView(); break;
+    case 'meal': S.meal = el.dataset.meal; S.find = ''; renderView(); break;
     case 'pack': case 'check':
       if (!S.online) return toast(t('offline'), 'bad');
       {
@@ -981,6 +1002,17 @@ document.addEventListener('input', (e) => {
 }
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    const sh = document.getElementById('sheet');
+    if (sh && !sh.hidden) {
+      const f = [...sh.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]')].filter(x => x.offsetParent !== null);
+      if (f.length) {
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !sh.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !sh.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
+    }
+  }
   if (e.key === 'Escape') { const sh = document.getElementById('sheet'); if (sh && !sh.hidden) { e.preventDefault(); S.proposal = null; S.quick = null; sh.hidden = true; return; } }
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('form[data-form=type] textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
 });

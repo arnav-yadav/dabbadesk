@@ -193,12 +193,16 @@ export function board(db, kitchen, date) {
 
 // ---------- matching spoken names to customers ----------
 // Titles and respect words people add around a name, in Latin and Devanagari script.
-const TITLES = new Set(['ji', 'jee', 'bhaiya', 'bhai', 'didi', 'aunty', 'auntie', 'uncle', 'sir', 'madam', 'mam', 'maam',
+export const TITLES = new Set(['ji', 'jee', 'bhaiya', 'bhai', 'didi', 'aunty', 'auntie', 'uncle', 'sir', 'madam', 'mam', 'maam',
   'mr', 'mrs', 'ms', 'miss', 'dr', 'smt', 'shrimati', 'srimati', 'shri', 'shree', 'sri',
   'जी', 'भैया', 'भाई', 'दीदी', 'आंटी', 'अंकल', 'सर', 'मैडम', 'श्रीमती', 'श्री', 'डॉ', 'डॉक्टर']);
-export function normalizeName(s) {
-  const tokens = String(s ?? '').normalize('NFKC').toLowerCase()
+export function nameTokens(s) {
+  return String(s ?? '').normalize('NFKC').toLowerCase()
+    .replace(/['’]/g, '')                         // D'Souza → dsouza (same as the rule parser)
     .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+}
+export function normalizeName(s) {
+  const tokens = nameTokens(s);
   const kept = tokens.filter(w => !TITLES.has(w));
   return (kept.length ? kept : tokens).join(' ');
 }
@@ -212,32 +216,46 @@ function lev(a, b) {
   return dp[a.length][b.length];
 }
 
+// Pick a customer automatically ONLY when it is certain; otherwise return candidates for her to tap.
+// (The product's first rule: never save a change to the wrong person without asking.)
 export function matchCustomer(customers, who) {
   const q = normalizeName(who);
   if (!q) return { status: 'unknown', candidates: [] };
-  const forms = c => {
-    const full = normalizeName(c.name);
-    return { full, first: full.split(' ')[0], aliases: c.aliases.map(normalizeName) };
-  };
-  const exact = customers.filter(c => { const f = forms(c); return f.full === q || f.aliases.includes(q); });
-  if (exact.length === 1) {
-    // "Rahul" when the roster has Rahul, Rahul Jain and Rahul Mehta: she may mean any of them — ask.
-    const sameFirst = q.includes(' ') ? [] : customers.filter(c => c !== exact[0] && forms(c).first === q);
-    if (sameFirst.length) return { status: 'ambiguous', candidates: [exact[0], ...sameFirst] };
-    return { status: 'ok', customer: exact[0] };
-  }
-  const byFirst = customers.filter(c => { const f = forms(c); return f.first === q || f.aliases.some(a => a.split(' ')[0] === q) || q.startsWith(`${f.first} `); });
-  if (byFirst.length === 1) return { status: 'ok', customer: byFirst[0] };
-  if (byFirst.length > 1) return { status: 'ambiguous', candidates: byFirst };
-  // every spoken word is part of the name ("Bhattacharya", "Kamla Devi" for "Smt Kamla Devi")
   const qWords = q.split(' ');
-  const byWords = customers.filter(c => { const words = forms(c).full.split(' '); return qWords.every(w => words.includes(w)); });
-  if (byWords.length === 1) return { status: 'ok', customer: byWords[0] };
-  if (byWords.length > 1) return { status: 'ambiguous', candidates: byWords };
-  const fuzzy = customers.filter(c => { const f = forms(c); return q.length >= 4 && (lev(q, f.full) <= 1 || lev(q, f.first) <= 1); });
-  if (fuzzy.length === 1) return { status: 'ok', customer: fuzzy[0] };
-  if (fuzzy.length > 1) return { status: 'ambiguous', candidates: fuzzy };
-  return { status: 'unknown', candidates: [] };
+  const info = customers.map(c => {
+    const names = [normalizeName(c.name), ...(c.aliases || []).map(normalizeName)].filter(Boolean);
+    return { c, names, firsts: names.map(n => n.split(' ')[0]), words: new Set(names.flatMap(n => n.split(' '))) };
+  });
+  const ask = (list) => (list.length ? { status: 'ambiguous', candidates: list.map(x => x.c) } : null);
+
+  // 1. exact full name or alias
+  const exact = info.filter(x => x.names.includes(q));
+  if (exact.length > 1) return ask(exact);
+  if (exact.length === 1) {
+    if (qWords.length > 1) return { status: 'ok', customer: exact[0].c };
+    // one word ("Rahul", "Sharma"): anyone else with that word anywhere in their name could be meant
+    const others = info.filter(x => x !== exact[0] && x.words.has(q));
+    return others.length ? ask([exact[0], ...others]) : { status: 'ok', customer: exact[0].c };
+  }
+  if (qWords.length === 1) {
+    // 2. a first name only one customer has, and nobody has as a later name word
+    const byFirst = info.filter(x => x.firsts.includes(q));
+    const byWord = info.filter(x => x.words.has(q));
+    if (byFirst.length === 1 && byWord.length === 1) return { status: 'ok', customer: byFirst[0].c };
+    // surname only, or shared: ask (one chip is still a question, never a silent pick)
+    if (byWord.length) return ask(byWord);
+  } else {
+    // 3. several words, all part of exactly one customer's name ("Kamla Devi" for "Smt Kamla Devi")
+    const all = info.filter(x => qWords.every(w => x.words.has(w)));
+    if (all.length === 1) return { status: 'ok', customer: all[0].c };
+    if (all.length > 1) return ask(all);
+    // a full name we don't have ("Neha Kapoor" with only "Neha"): offer, don't assume
+    const partial = info.filter(x => qWords.some(w => x.words.has(w)));
+    if (partial.length) return ask(partial);
+  }
+  // 4. one-letter slips ("Sita" vs "Gita") are always a question
+  const fuzzy = q.length >= 4 ? info.filter(x => x.names.some(n => lev(q, n) <= 1 || lev(q, n.split(' ')[0]) <= 1)) : [];
+  return ask(fuzzy) || { status: 'unknown', candidates: [] };
 }
 
 // ---------- proposals ----------
@@ -254,7 +272,9 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     const nc = raw.new_customer ?? {};
     const issues = [];
     if (!String(nc.name ?? '').trim()) issues.push('name');
-    if (customers.some(c => normalizeName(c.name) === normalizeName(nc.name))) issues.push('duplicate');
+    // exact same written name only: "Sharma Aunty" and "Sharma Uncle" are different people
+    const lower = (x) => String(x ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (customers.some(c => lower(c.name) === lower(nc.name))) issues.push('duplicate');
     out.new_customer = {
       name: String(nc.name ?? '').trim(), lunch: clampInt(nc.lunch, 1, 10), dinner: clampInt(nc.dinner, 1, 10),
       extra: clampInt(nc.extra, 0, 20), price: clampInt(nc.price, 0, 5000), price_missing: nc.price == null, issues,

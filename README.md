@@ -50,20 +50,27 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 41 logic, AI-mock and regression tests
+npm test           # 50 logic, AI-mock and regression tests
 node test/browser.mjs                 # 21 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
+node eval/check-audio.js --fix        # check recordings in eval/audio: names, missing IDs, length ≤ 30 s
 node eval/run.js                      # score the recorded voice notes in eval/audio (needs SARVAM_API_KEY)
 ```
 
 ### Deploy (live link)
 
-Any host that runs a Dockerfile works (Railway, Render, Fly.io, a VPS):
+Any host that runs a Dockerfile works. Ready-made configs are included:
 
-1. Point the host at this repo; it builds the `Dockerfile` and serves port `3000`.
-2. Add a persistent volume at `/data` (customers and changes live in `/data/dabbadesk.db`).
-3. Add whichever keys you have as environment variables (`SARVAM_API_KEY`, `GEMINI_API_KEY` …), plus `TRUST_PROXY=1` so rate limits see real client IPs behind the host's proxy.
-4. Serve over HTTPS (all these hosts do). HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. Login cookies become `Secure` automatically behind an HTTPS proxy.
+| Host | Steps |
+|---|---|
+| **Fly.io** (`fly.toml`, Mumbai region) | `fly launch --copy-config --no-deploy` → `fly volumes create dabbadesk_data --size 1 --region bom` → `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…` → `fly deploy` |
+| **Render** (`render.yaml`) | New → Blueprint → this repo; enter keys when asked. The disk needs a paid instance; on the free plan delete the `disk:` block (data resets on restart). |
+| **Railway** (`railway.json`) | New project → this repo; add a volume at `/data`; variables: keys + `CLIENT_IP_HEADER=x-real-ip`. |
+
+Notes:
+- Data lives in `/data/dabbadesk.db`, so mount a persistent volume at `/data`. The container fixes the volume's ownership at start, then runs as the unprivileged `node` user. It honours the host's `PORT` and stops cleanly on SIGTERM.
+- **Real client IP for rate limits:** set `CLIENT_IP_HEADER` to a header your host always overwrites (`fly-client-ip`, `x-real-ip`), or `TRUST_PROXY=1` for proxies that append to `X-Forwarded-For`. To check, deploy once with `SHOW_CLIENT_IP=1`: `/api/health` then shows the IP the app sees. It should be your phone's IP, not the host's proxy. Then remove the setting.
+- HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. All these hosts provide it. Login cookies become `Secure` automatically behind an HTTPS proxy.
 
 Public-link safety: demo kitchens are rate-limited per IP and deleted after 24 h; speech, AI and read-aloud calls are rate-limited per kitchen so a public link cannot drain API credits. Locally, `HOST_PORT=3010 docker compose up` changes the host port.
 

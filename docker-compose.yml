@@ -12,6 +12,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       PARSER: ${PARSER:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
     volumes:
       - dabbadesk-data:/data
     restart: unless-stopped
