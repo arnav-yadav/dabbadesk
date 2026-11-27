@@ -268,3 +268,15 @@ test('voice notes: chit-chat negations, "kar do", same-as-usual, two days, quest
   assert.deepEqual(rows('Priya bol rahi hoon kal lunch nahi chahiye lekin dinner zaroor bhejna'), [['Priya', '2026-11-29', 'lunch', 0, null]]);
   assert.equal(parse('Vivek here no change for tomorrow, thank you aunty', ctx.customers).intent, 'no_change');
 });
+
+test('voice notes round 4: unlisted items are notes, "sirf N roti extra", fragments never silently dropped, "lunch rakhna"', () => {
+  const ctx = setup();
+  const asks = (t) => { const p = prep(ctx, t); return p.intent === 'unclear' || !p.ready; };
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null, c.note?.value ?? null]);
+  assert.deepEqual(rows('meera bol rahi hu kal dinner mein bhindi mat bhejna allergy hai'), [['Meera', '2026-11-29', '2026-11-29', 'dinner', null, null, 'bhindi nahi']]);
+  assert.deepEqual(rows('vivek bol raha hu kal lunch mein sirf ek roti extra aur parson dinner cancel'), [['Vivek', '2026-11-29', '2026-11-29', 'lunch', null, 1, null], ['Vivek', '2026-11-30', '2026-11-30', 'dinner', 0, null, null]]);
+  assert.deepEqual(rows('neha hu toh aunty kal aur parson ka dinner bhi nahi chahiye lunch rakhna'), [['Neha', '2026-11-29', '2026-11-30', 'dinner', 0, null, null]]);
+  assert.deepEqual(rows('Sana ka parso dinner rehne do'), [['Sana', '2026-11-30', '2026-11-30', 'dinner', 0, null, null]]);
+  for (const t of ['dev bol raha hu aaj dinner cancel aur kal lunch aur parson dinner bhi cancel', 'isha here kal se do din ka off hai toh lunch cancel parson bhi',
+    'main neha sorry aunty kal dinner cancel kar do lunch rehne do']) assert.ok(asks(t), t);
+});

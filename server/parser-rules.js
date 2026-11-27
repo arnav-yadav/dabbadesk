@@ -99,7 +99,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const changes = [];
   let carry = { who: null, start: null, end: null, meals: null };
   let pending = [];   // names said before the instruction: "Rahul aur Neha dono ka kal lunch cancel", each with its own date/meal
-  let unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null;
+  let unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null, oplessSet = false, oplessFrag = null;
   const ask = (question) => ({ intent: 'unclear', changes: [], question });
   for (const { text: clause, sentenceStart } of clauses) {
     const whoList = findAllWho(clause, names).filter(w => !new RegExp(`(?:^|\\s)${escape(normalizeName(w).split(' ')[0])}\\s+(?:\\S+\\s+)?(?:ke|ki|ka)?\\s*(?:saath|sath|ghar|shaadi|shadi|birthday|party|yahan|paas)(?=\\s|$)|(?:^|\\s)with\\s+${escape(normalizeName(w).split(' ')[0])}(?=\\s|$)`, 'u').test(clause));
@@ -114,7 +114,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
     // "kal dinner cancel kar do lunch theek hai": the meal that's fine is not part of the change
-    const okMeal = clause.match(/(?:^|\s)(lunch|dinner)\s+(?:theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna)(?=\s|$)/u);
+    const okMeal = clause.match(/(?:^|\s)(lunch|dinner)\s+(?:theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|chalu rakhna|bhejte rehna)(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
     const meals = findMeals(okMeal ? clause.replace(okMeal[0], ' ') : clause);
     let ops = findOps(clause);
     // a reason in the past ("tabiyat theek nahi thi") is not an instruction; but a past/question clause with a date or meal is → ask
@@ -123,6 +123,11 @@ export function parseRules(text, customers, { today, contextDate = null, context
       ops = null; if (who) carry = { ...carry, who }; if (dates) reasonDate = true; continue;   // a reason: skip it (it may name the person)
     }
     if (ops === 'conflict') return ask('quantity');
+    // "dinner cancel kar do lunch rehne do": "rehne do" can mean "skip it" or "leave it as is" → with both meals named, ask
+    if (/(?:^|\s)(?:rehne|rahne)\s+do(?=\s|$)/u.test(clause) && LUNCH.test(clause) && DINNER.test(clause)) return ask('not_understood');
+    // a day/meal said in a fragment with no instruction ("… aur kal lunch aur parson dinner bhi cancel") and then a
+    // different day/meal with the instruction: the first would be silently dropped → ask
+    if (oplessFrag && ((dates && oplessFrag.start && dates.start !== oplessFrag.start) || (meals && oplessFrag.meals && meals.join() !== oplessFrag.meals.join()))) return ask('not_understood');
     // the only day was said in a past-tense reason ("aaj lunch pack ho gaya, dinner cancel"): kal/aaj there may not mean the same → ask
     if (ops && !dates && reasonDate && !carry.start) return ask('date');
     // "sabzi mat bhejna, sirf dal chawal": "only X" may mean no roti / no sabzi — ask
@@ -141,11 +146,14 @@ export function parseRules(text, customers, { today, contextDate = null, context
       if (OK_WORDS.test(clause)) { carry = { ...carry, who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end }; continue; }   // "lunch theek hai": nothing to change (its day still counts)
       if (who && who !== carry.who) { pending.push({ who, meals: meals ?? null, start: dates?.start ?? null, end: dates?.end ?? null }); if (sentenceStart) carry = { ...carry, meals: null }; }
       else if (dates && opDateSeen && dates.start !== opDateSeen) dangling = true;   // a second date with no instruction
+      // "kal lunch aur parson dinner bhi cancel": two op-less fragments, one would silently overwrite the other → ask
+      if (!who && oplessSet && ((dates && carry.start && dates.start !== carry.start) || (meals && carry.meals && meals.join() !== carry.meals.join()))) return ask('not_understood');
+      if (dates || meals) { oplessSet = true; if (!who) oplessFrag = { start: dates?.start ?? null, meals: meals ?? null }; }
       carry = { who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end, meals: meals ?? carry.meals };
       dangling = dangling || Boolean(changes.length);   // said after the last instruction: nothing applies it → ask
       continue;
     }
-    dangling = false;
+    dangling = false; oplessSet = false; oplessFrag = null;
     if (ops === 'vague') return { intent: 'unclear', changes: [], question: 'quantity' };
     if (ops === 'unclear_item') { unclearItem = true; continue; }
     if (sentenceStart && who && who !== carry.who && !meals) carry = { ...carry, meals: null };
@@ -228,7 +236,7 @@ const REL = 'wife|husband|pati|patni|beta|beti|bete|mummy|mammi|papa|bhai sahab|
 const RELATION = new RegExp(`(?:^|\\s)(?:ki|ka|ke|uski|uska|unki|unka|uske|unke|meri|mera)\\s+(?:${REL})(?!\\s+(?:ke|ki|ka)?\\s*(?:ghar|saath|sath|yahan|paas|shaadi|birthday|party))(?=\\s|$)|(?:^|\\s)(?:${REL})\\s+(?:ka|ki|ke|ko)(?!\\s+(?:ghar|saath|sath|yahan|paas|shaadi|birthday|party))(?=\\s|$)`, 'u');
 // all different customers named in a clause; a first name followed by an unknown word ("Isha Gupta") is passed whole,
 // so the matcher offers instead of assuming
-const NAME_STOP = new Set(['i', 'im', 'its', 'just', 'this', 'side', 'my', 'so', 'from', 'by', 'hoon', 'hu', 'hun', 'said', 'says', 'told', 'asked', 'wrote', 'messaged', 'called', 'bola', 'boli', 'boli', 'da', 'di', 'de', 'nu', 'needs', 'need', 'will', 'wants', 'want', 'has', 'have', 'isnt', 'doesnt', 'would', 'should', 'can', 'cant', 'wont', 'won', 'did', 'does', 'was', 'and', 'ka', 'ki', 'ke', 'ko', 'ne', 'se', 'ji', 'here', 'bol', 'boli', 'bola', 'ki', 'mummy', 'papa', 'ka', 'ko', 'the', 'is', 'for', 'tomorrow', 'today', 'na', 'nai', 'nahin', 'ko', 'kal', 'ka', 'jee', 'didi', 'bhaiya', 'bhai', 'aunty', 'auntie', 'madam', 'mam', 'sir', 'uncle', 'bhi',
+const NAME_STOP = new Set(['speaking', 'sorry', 'tabiyat', 'tabiyet', 'hu', 'i', 'im', 'its', 'just', 'this', 'side', 'my', 'so', 'from', 'by', 'hoon', 'hu', 'hun', 'said', 'says', 'told', 'asked', 'wrote', 'messaged', 'called', 'bola', 'boli', 'boli', 'da', 'di', 'de', 'nu', 'needs', 'need', 'will', 'wants', 'want', 'has', 'have', 'isnt', 'doesnt', 'would', 'should', 'can', 'cant', 'wont', 'won', 'did', 'does', 'was', 'and', 'ka', 'ki', 'ke', 'ko', 'ne', 'se', 'ji', 'here', 'bol', 'boli', 'bola', 'ki', 'mummy', 'papa', 'ka', 'ko', 'the', 'is', 'for', 'tomorrow', 'today', 'na', 'nai', 'nahin', 'ko', 'kal', 'ka', 'jee', 'didi', 'bhaiya', 'bhai', 'aunty', 'auntie', 'madam', 'mam', 'sir', 'uncle', 'bhi',
   'aur', 'and', 'dono', 'both', 'please', 'pls', 'bol', 'here', 'ka', 'kal', 'aaj', 'parson', 'lunch', 'dinner', 'khana', 'tiffin', 'dabba', 'ko', 'ne',
   'mein', 'me', 'ke', 'liye', 'wala', 'wali', 'hai', 'hain', 'ho', 'toh', 'to', 'is', 'ka', ',', 'roti', 'extra', 'double', 'cancel', 'band', 'mat', 'nahi', 'skip',
   'की', 'का', 'के', 'को', 'ने', 'जी', 'भी', 'और']);
@@ -331,6 +339,9 @@ function findNotes(c) {
   take(/(?:^|\s)(?:kam|less|halka|halki)\s+(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)(?=\s|$)/gu, () => 'kam teekha');
   take(/(?:^|\s)(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)\s+(?:kam|less|halka|mat|nahi|कम)(?=\s|$)/gu, () => 'kam teekha');
   take(/(?:^|\s)jain\s+(?:khana|khaana|food|wala|wali|style)(?=\s|$)/gu, () => 'Jain');   // bare "Jain" is a surname
+  // an item we don't list ("lunch mein bhindi mat bhejna", "karela nahi dalna"): still a note, never a cancel
+  take(/(?:^|\s)(?:lunch|dinner|khane|khana|sabzi)\s+(?:mein|me|main)\s+(\p{L}{3,})\s+(?:mat|na|nahi|nahin)\s+(?:bhejna|bhejo|bhejiye|dalna|daalna|dena|dijiye|chahiye)(?=\s|$)/gu,
+    m => (/^(roti|rotiyan|dabba|dabbe|tiffin|khana|kuch|bhi|kal|aaj|parson|lunch|dinner|koi|ek|do)$/u.test(m[1]) ? null : `${m[1]} nahi`));
   return { notes: [...new Set(notes)], rest };
 }
 
@@ -355,7 +366,7 @@ function findCountOps(c) {
   // "total 3 roti extra" / "total 3 extra roti" = 3 extra in all; "total 6 roti" / "sirf 2 roti" = roti in the whole dabba
   if ((m = c.match(new RegExp(`(total|kul|कुल)\\s*${NUM_RE}\\s*(?:${roti}\\s*(?:extra|एक्स्ट्रा)|(?:extra|एक्स्ट्रा)\\s*${roti})`, 'u'))))
     ops.extra = { op: 'set', value: num(m[2]) };
-  else if ((m = c.match(new RegExp(`(total|kul|sirf|only|bas|कुल|सिर्फ)\\s*${NUM_RE}\\s*${roti}`, 'u'))))
+  else if ((m = c.match(new RegExp(`(total|kul|sirf|only|bas|कुल|सिर्फ)\\s*${NUM_RE}\\s*${roti}(?!\\s*(?:extra|zyada|jyada|more|एक्स्ट्रा))`, 'u'))))
     ops.extra = { op: 'total', value: num(m[2]) };
   else if ((m = c.match(new RegExp(`${roti}\\s*${NUM_RE}\\s*(kam|less|minus|कम)`, 'u')))) ops.extra = { op: 'add', value: -num(m[2]) };
   else if ((m = c.match(new RegExp(`${roti}\\s*${NUM_RE}\\s*(extra|zyada|jyada|more|एक्स्ट्रा|ज्यादा)`, 'u')))) ops.extra = { op: 'add', value: num(m[2]) };

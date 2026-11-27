@@ -84,7 +84,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 66 logic, AI-mock, regression and fuzz tests
+npm test           # 67 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 23 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -176,6 +176,7 @@ The scorer reports two numbers:
 | Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser (`node eval/adversarial/round1.mjs`) | 210 right, 38 asked, 0 instructions flipped or wrong person (4 borderline readings) |
 | Adversarial test 2: 200 new messages, a generalisation check (`node eval/adversarial/round2.mjs all`) | everyday: 99/100 right, 1 asked; tricky: 40 right, 60 asked, **0 saved wrong** |
 | Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 116 right, 44 asked, 10 over-asked, **0 saved wrong** (1 "launch" read as lunch) |
+| Adversarial test 4: 120 new voice-note transcripts, a generalisation check (`node eval/adversarial/round4.mjs`) | 72 right, 21 asked, 26 over-asked, **0 saved wrong** (the 1 flagged saves +1 roti and "raita nahi", which is what the note asked) |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
