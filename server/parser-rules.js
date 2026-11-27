@@ -26,7 +26,7 @@ const DOW = [
 const LUNCH = wb('lunch|lunches|लंच|dopahar|दोपहर');
 const DINNER = wb('dinner|dinners|डिनर|raat|रात|shaam|शाम');
 const BOTH = wb('dono|both|khana|khaana|खाना|meals|food|tiffin|टिफिन');
-const CANCEL = wb("cancel|cancelled|skip|skipping|mat|matt|nahi|nahin|nai|na|band|bandh|no|not|don't|dont|won't|wont|rehne|rahne|मत|नहीं|नही|बंद|रहने|कैंसल");
+const CANCEL = wb("cancel|cancelled|skip|skipping|mat|matt|nahi|nahin|nai|band|bandh|no|not|don't|dont|won't|wont|rehne|rahne|मत|नहीं|नही|बंद|रहने|कैंसल");
 const RESUME = wb('start|shuru|chalu|chaalu|resume|wapas|vapas|फिर|शुरू|चालू|वापस');
 const NO_CHANGE = /(no change|koi change nahi|kuch change nahi|koi badlav nahi|same as usual|कोई बदलाव नहीं)/u;
 const VAGUE = wb('thoda|thodi|kuch|little|some|zyada|jyada|थोड़ा|थोड़ी');
@@ -49,21 +49,43 @@ export function parseRules(text, customers, { today, contextDate = null, context
     .replace(/lunch\s*(aur|and|or|\+|&|,)\s*dinner/g, ' both_meals ')
     .replace(/dinner\s*(aur|and|or|\+|&|,)\s*lunch/g, ' both_meals ')
     .replace(/(tomorrow|kal)\s*(and|aur)\s*(the\s*)?(day after( tomorrow)?|parson|parso)/g, ' range_kal_parson ');
-  const clauses = protectedText.split(/[;.\n]+|\s(?:aur|and|also|plus|or phir|फिर|और)\s/u).map(s => s.trim()).filter(Boolean);
+  // commas split too ("Rohit ka kal lunch cancel, Neha ko do roti extra"); shared who/date/meal carry over between clauses
+  // sentences first; a new person in a NEW sentence doesn't inherit the last person's meals ("Kal Neha ka lunch nahi. Aman ko chawal nahi")
+  const clauses = protectedText.split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और)\s/u)
+    .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
 
   const names = buildNameIndex(customers);
   const changes = [];
   let carry = { who: null, start: null, end: null, meals: null };
-  for (const clause of clauses) {
+  let pending = [];   // names said before the instruction: "Rahul aur Neha dono ka kal lunch cancel"
+  let unclearItem = false;
+  for (const { text: clause, sentenceStart } of clauses) {
     const who = findWho(clause, names);
     const dates = findDates(clause, today);
     const meals = findMeals(clause);
     const ops = findOps(clause);
+    if (!ops && new RegExp(`(?:^|\\s)(?:${ITEM_ALT})(?=\\s|$)`, 'u').test(clause)) unclearItem = true;   // an item with no clear instruction
     if (!ops && !who && !dates) continue;           // filler clause ("haan toh sunno")
-    if (!ops) { carry = { who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end, meals: meals ?? carry.meals }; continue; }
+    if (!ops) {
+      // "… aur Aman ka bhi": same change for another person
+      if (who && /(?:^|\s)(?:bhi|too|also|भी)(?=\s|$)/u.test(clause) && changes.length) {
+        changes.push({ ...changes[changes.length - 1], who, ...(dates ? { start: dates.start, end: dates.end ?? dates.start } : {}) });
+        continue;
+      }
+      if (who && who !== carry.who) { pending.push(who); if (sentenceStart) carry = { ...carry, meals: null }; }
+      carry = { who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end, meals: meals ?? carry.meals };
+      continue;
+    }
     if (ops === 'vague') return { intent: 'unclear', changes: [], question: 'quantity' };
+    if (ops === 'unclear_item') { unclearItem = true; continue; }
+    if (sentenceStart && who && who !== carry.who && !meals) carry = { ...carry, meals: null };
+    const people = [...new Set([...pending, ...(who ? [who] : [])])];
+    pending = [];
+    if (!people.length) people.push(carry.who);
+    for (const person of people.slice(0, -1)) changes.push({ who: person, _shared: true });   // filled in below
+    const buildChangeWho = people[people.length - 1];
     const change = {
-      who: who ?? carry.who,
+      who: buildChangeWho,
       start: dates?.start ?? carry.start ?? contextDate,
       end: dates?.end ?? (dates ? dates.start : null) ?? carry.end ?? carry.start ?? contextDate,
       // a full-day cancel or a note with no meal named covers both meals (prepare skips meals she doesn't get)
@@ -73,9 +95,12 @@ export function parseRules(text, customers, { today, contextDate = null, context
       note: ops.note ?? null,
     };
     if (change.end && change.start && change.end < change.start) change.end = change.start;
+    for (const c of changes) if (c._shared) { Object.assign(c, { ...change, who: c.who }); delete c._shared; }
     changes.push(change);
     carry = { who: change.who, start: change.start, end: change.end, meals: change.meals };
   }
+  // an item was mentioned but we couldn't tell what to do with it: ask rather than save half of it
+  if (unclearItem) return { intent: 'unclear', changes: [], question: 'item' };
   if (!changes.length) return { intent: 'unclear', changes: [], question: 'not_understood' };
   return { intent: 'changes', changes };
 }
@@ -129,11 +154,12 @@ function findDates(c, today) {
 }
 
 function findMeals(c) {
-  if (/both_meals/.test(c) || BOTH.test(c)) return ['lunch', 'dinner'];
+  if (/both_meals/.test(c)) return ['lunch', 'dinner'];
   const l = LUNCH.test(c), d = DINNER.test(c);
   if (l && d) return ['lunch', 'dinner'];
-  if (l) return ['lunch'];
+  if (l) return ['lunch'];           // a named meal wins over "khana" ("lunch ka khana mat bhejna" = lunch only)
   if (d) return ['dinner'];
+  if (BOTH.test(c)) return ['lunch', 'dinner'];
   return null;
 }
 
@@ -156,9 +182,10 @@ function findNotes(c) {
   // label() may return null to leave the words alone
   const take = (re, label) => { rest = rest.replace(re, (...m) => { const l = label(m); if (!l) return m[0]; notes.push(l); return ' '; }); };
   const putVerb = /^\s*(dena|de|do|dijiye|dalna|daalna|dal|daal)\b/u;   // "roti extra daal dena": daal = put, not lentils
-  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) ? null : `extra ${ITEM_NAME(m[1])}`);
+  // "do roti extra daal dena": daal = put (only when roti were just mentioned); "extra dal dena" = give extra dal
+  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) && /(roti|rotiyan|chapati|phulka|रोटी)\s+(extra|zyada)\s*$/u.test(m.at(-1).slice(0, m.at(-2) + m[0].length).replace(/(?:daal|dal)\s*$/u, '').trim() + ' ') ? null : `extra ${ITEM_NAME(m[1])}`);
   take(new RegExp(`(?:^|\\s)(?:${NEG})\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
-  take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:(?:ko|ka|ki|bhi|wala|wali)\\s+)?(?:${NEG})(?:\\s+(?:dena|daalna|dalna|bhejna|bhejo|chahiye|karna|rakhna))?(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
+  take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:(?:ko|ka|ki|bhi|wala|wali|bilkul|ekdum|toh|to|bhi|mein|me|ke|saath|बिल्कुल|तो)\\s+)*(?:${NEG})(?:\\s+(?:dena|daalna|dalna|bhejna|bhejo|chahiye|karna|rakhna))?(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
   take(new RegExp(`(?:^|\\s)(?:extra|zyada|jyada|double|एक्स्ट्रा|ज्यादा)\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), extraItem);
   take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:extra|zyada|jyada|double|एक्स्ट्रा|ज्यादा)(?=\\s|$)`, 'gu'), extraItem);
   take(/(?:^|\s)(?:kam|less|halka|halki)\s+(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)(?=\s|$)/gu, () => 'kam teekha');
@@ -173,6 +200,8 @@ function findOps(c) {
   if (CLEAR_NOTE.test(c)) return { note: { op: 'clear' } };
   const { notes, rest } = findNotes(c);
   const ops = findCountOps(rest);
+  // "chawal ... nahi" phrased in a way we didn't catch: an item word next to a cancel is never a whole-dabba cancel
+  if (ops && ops !== 'vague' && ops.dabbas?.value === 0 && new RegExp(`(?:^|\\s)(?:${ITEM_ALT})(?=\\s|$)`, 'u').test(rest)) return 'unclear_item';
   if (ops === 'vague') return notes.length ? { note: { op: 'add', value: notes.join(' · ') } } : 'vague';
   if (!notes.length) return ops;
   return { ...(ops || {}), note: { op: 'add', value: notes.join(' · ') } };
@@ -196,7 +225,8 @@ function findCountOps(c) {
   if (/double/.test(c)) ops.dabbas = { op: 'set', value: 2 };
   else if ((m = c.match(new RegExp(`${NUM_RE}\\s*${dabba}`, 'u')))) ops.dabbas = { op: 'set', value: num(m[1]) };
   else if (RESUME.test(c) && !CANCEL.test(c.replace(/phir se/g, ''))) ops.dabbas = { op: 'default' };
-  else if (CANCEL.test(c) && !ops.extra) ops.dabbas = { op: 'set', value: 0 };
+  // bare "na" is filler ("dena na"); only "na bhejna / na dena" cancels
+  else if ((CANCEL.test(c) || /(?:^|\s)na\s+(?:bhej|bhejna|bhejo|dena|chahiye|aaye|aayega|आए|भेजना)/u.test(c)) && !ops.extra) ops.dabbas = { op: 'set', value: 0 };
 
   if (!ops.dabbas && !ops.extra) {
     if (VAGUE.test(c) && /(kam|less|zyada|more|कम|ज्यादा)/u.test(c)) return 'vague';

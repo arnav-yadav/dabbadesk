@@ -146,16 +146,14 @@ const routes = {
     if (body.lang) db.prepare('UPDATE kitchens SET lang = ? WHERE id = ?').run(A.safeLang(body.lang), s.kitchen_id);
     if (body.name) db.prepare('UPDATE kitchens SET name = ? WHERE id = ?').run(String(body.name).trim().slice(0, 60), s.kitchen_id);
     // roti in a normal dabba (all meals, or lunch / dinner separately) and price per extra roti
-    const setInt = (key, column, max, label) => {
-      if (body[key] === undefined) return;
-      const n = Number(body[key]);
-      if (!Number.isInteger(n) || n < 0 || n > max) throw new D.DomainError('invalid', `${label} must be 0–${max}.`);
-      db.prepare(`UPDATE kitchens SET ${column} = ? WHERE id = ?`).run(n, s.kitchen_id);
-    };
-    setInt('roti_per_dabba', 'roti_per_dabba', 20, 'Roti per dabba');
-    setInt('roti_lunch', 'roti_lunch', 20, 'Lunch roti per dabba');
-    setInt('roti_dinner', 'roti_dinner', 20, 'Dinner roti per dabba');
-    setInt('roti_price', 'roti_price', 200, 'Price per extra roti');
+    // validate everything first, then write: a bad value never leaves half the settings saved
+    const ints = [['roti_per_dabba', 20, 'Roti per dabba'], ['roti_lunch', 20, 'Lunch roti per dabba'], ['roti_dinner', 20, 'Dinner roti per dabba'], ['roti_price', 200, 'Price per extra roti']]
+      .filter(([key]) => body[key] !== undefined).map(([key, max, label]) => {
+        const n = Number(body[key]);
+        if (!Number.isInteger(n) || n < 0 || n > max) throw new D.DomainError('invalid', `${label} must be 0–${max}.`);
+        return [key, n];
+      });
+    for (const [key, n] of ints) db.prepare(`UPDATE kitchens SET ${key} = ? WHERE id = ?`).run(n, s.kitchen_id);
     if (['roti_per_dabba', 'roti_lunch', 'roti_dinner', 'roti_price'].some(k => body[k] !== undefined)) bumpVersion(db, s.kitchen_id); // other phones refresh counts
     return me(s);
   },

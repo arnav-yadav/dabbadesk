@@ -116,6 +116,7 @@ export function openDb(file = process.env.DB_PATH || './data/dabbadesk.db') {
     'ALTER TABLE kitchens ADD COLUMN roti_lunch INTEGER',
     'ALTER TABLE kitchens ADD COLUMN roti_dinner INTEGER',
     'ALTER TABLE kitchens ADD COLUMN roti_price INTEGER NOT NULL DEFAULT 10',
+    'ALTER TABLE orders ADD COLUMN follows_plan INTEGER NOT NULL DEFAULT 0',   // counts equal the plan: keep following later plan edits
   ]) { try { db.exec(sql); } catch { /* already there */ } }
   return db;
 }

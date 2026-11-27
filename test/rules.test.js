@@ -120,7 +120,7 @@ test('notes: skipping an item never cancels the dabba; notes join, clear, and fl
   assert.equal(p.ready, true);
   assert.deepEqual(p.changes[0].rows.map(r => [r.meal, r.after.dabbas, r.after.note]), [['lunch', 1, 'chawal nahi'], ['dinner', 1, 'chawal nahi']]);
   assert.deepEqual(prep(ctx, 'Meera ko kal sabzi nahi chahiye').changes[0].rows.map(r => r.meal), ['dinner'], 'only meals she gets');
-  assert.equal(prep(ctx, 'Priya ka kal jain khana, pyaaz nahi').changes[0].rows[0].after.note, 'pyaaz nahi · Jain');
+  assert.deepEqual(prep(ctx, 'Priya ka kal jain khana, pyaaz nahi').changes.map(c => c.rows[0].after.note), ['Jain', 'pyaaz nahi']);
   assert.equal(parse('Dev ko kal do roti extra daal dena', ctx.customers).changes[0].note, null, 'daal = put');
   assert.equal(parse('Rahul Jain ka kal lunch cancel', ctx.customers).changes[0].note, null, 'Jain surname');
   const day = '2026-11-29';
@@ -158,4 +158,59 @@ test('past dates rejected', () => {
   const ctx = setup();
   const raw = { intent: 'changes', changes: [{ who: 'Neha', start: '2026-11-01', end: '2026-11-01', meals: ['lunch'], dabbas: { op: 'set', value: 0 } }] };
   assert.equal(prepareProposal(ctx.db, ctx.kitchen, raw, TODAY).ready, false);
+});
+
+// ---------- third review (28 Nov night) ----------
+test('review: the headline sentence with a comma gives two changes, same meal for both', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'Rohit Sharma ka kal lunch cancel, Neha ko do roti extra');
+  assert.deepEqual(p.changes.map(c => [c.customer?.name, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null]), [['Rohit Sharma', 'lunch', 0, null], ['Neha', 'lunch', null, 2]]);
+  assert.equal(p.ready, true);
+});
+
+test('review: item phrasing never cancels a whole dabba; "na" filler, "extra dal dena", lunch wins over khana', () => {
+  const ctx = setup();
+  const notes = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas?.value ?? null, c.note?.value ?? null]);
+  assert.deepEqual(notes('Neha ka kal chawal bilkul nahi'), [['Neha', 'lunch+dinner', null, 'chawal nahi']]);
+  assert.deepEqual(notes('Neha ko kal extra dal dena na'), [['Neha', 'lunch+dinner', null, 'extra dal']]);
+  assert.equal(parse('Dev ko kal do roti extra daal dena', ctx.customers).changes[0].note, null);
+  assert.deepEqual(notes('Neha ka kal lunch ka khana mat bhejna'), [['Neha', 'lunch', 0, null]]);
+  assert.equal(parse('Neha ko kal dinner nahi, dal chawal lunch mein extra', ctx.customers).intent, 'unclear', 'item without a clear instruction → ask');
+});
+
+test('review: "aur Aman ka bhi" and "Neha aur Aman dono" apply to both; a new sentence resets the meal', () => {
+  const ctx = setup();
+  const who = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.meals.join('+')]);
+  assert.deepEqual(who('Neha ka kal lunch mat bhejna aur Aman ka bhi'), [['Neha', 'lunch'], ['Aman', 'lunch']]);
+  assert.deepEqual(who('Neha aur Aman dono ka kal lunch cancel'), [['Neha', 'lunch'], ['Aman', 'lunch']]);
+  assert.deepEqual(who('Kal Neha ka lunch nahi. Aman ko chawal nahi'), [['Neha', 'lunch'], ['Aman', 'lunch+dinner']]);
+});
+
+test('review: quick-edit "set −1 roti" is kept; a note-only dabba follows later plan edits; roti total clamps per dabba', async () => {
+  const ctx = setup();
+  const { updateCustomer } = await import('../server/domain.js');
+  const neha = ctx.customers.find(c => c.name === 'Neha');
+  const day = '2026-11-29';
+  const p = prepareProposal(ctx.db, ctx.kitchen, { intent: 'changes', changes: [{ customer_id: neha.id, start: day, end: day, meals: ['lunch'], dabbas: { op: 'set', value: 1 }, extra: { op: 'set', value: -1 }, note: { op: 'set', value: 'kam teekha' } }] }, TODAY);
+  assert.equal(p.changes[0].rows[0].after.extra, -1);
+  // note-only row then plan edit: the day follows the new plan
+  const vivek = ctx.customers.find(c => c.name === 'Vivek');
+  applyProposal(ctx.db, ctx.kitchen, parse('Vivek ka kal chawal nahi', ctx.customers), { today: TODAY });
+  updateCustomer(ctx.db, ctx.kitchen.id, vivek.id, { extra_lunch: 0, extra_dinner: 0 });
+  const row = board(ctx.db, ctx.kitchen, day).meals.lunch.rows.find(r => r.name === 'Vivek');
+  assert.deepEqual([row.extra, row.note], [0, 'chawal nahi']);
+  // per-dabba clamp
+  applyProposal(ctx.db, ctx.kitchen, parse('Neha ka kal lunch sirf 0 roti', ctx.customers), { today: TODAY });
+  ctx.db.prepare('UPDATE kitchens SET roti_lunch = 2 WHERE id = ?').run(ctx.kitchen.id);
+  const k = ctx.db.prepare('SELECT * FROM kitchens WHERE id = ?').get(ctx.kitchen.id);
+  const rows = board(ctx.db, k, day).meals.lunch.rows.filter(r => r.dabbas > 0);
+  const expected = rows.reduce((s, r) => s + Math.max(0, r.dabbas * 2 + r.extra), 0);
+  assert.equal(board(ctx.db, k, day).meals.lunch.totals.roti, expected);
+});
+
+test('review: a note for a meal she does not get is blocked, not a silent no-op', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'Meera ka kal lunch chawal nahi');
+  assert.ok(p.changes[0].issues.includes('no_dabba'));
+  assert.equal(p.ready, false);
 });

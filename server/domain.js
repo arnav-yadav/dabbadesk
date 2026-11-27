@@ -154,18 +154,19 @@ function defaultsAt(db, customer, date, meal) {
 
 export function getOrder(db, kitchenId, customer, date, meal) {
   const row = db.prepare('SELECT * FROM orders WHERE kitchen_id = ? AND customer_id = ? AND date = ? AND meal = ?').get(kitchenId, customer.id, date, meal);
-  if (row) return row;
+  // a row whose counts matched the plan when written (e.g. it only holds a note) keeps following later plan edits
+  if (row) return row.follows_plan ? { ...row, ...defaultsAt(db, customer, date, meal) } : row;
   return { ...defaultsAt(db, customer, date, meal), note: null, packed_note: null, roti_price: null, revision: 0, packed_dabbas: null, packed_extra: null, packed_at: null, needs_check: 0, checked_at: null };
 }
 
 function writeOrder(db, kitchenId, customerId, date, meal, values) {
-  db.prepare(`INSERT INTO orders (kitchen_id, customer_id, date, meal, dabbas, extra, note, roti_price, revision, packed_dabbas, packed_extra, packed_note, packed_at, needs_check, checked_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO orders (kitchen_id, customer_id, date, meal, dabbas, extra, note, roti_price, follows_plan, revision, packed_dabbas, packed_extra, packed_note, packed_at, needs_check, checked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(kitchen_id, customer_id, date, meal) DO UPDATE SET
-      dabbas = excluded.dabbas, extra = excluded.extra, note = excluded.note, roti_price = excluded.roti_price, revision = excluded.revision,
+      dabbas = excluded.dabbas, extra = excluded.extra, note = excluded.note, roti_price = excluded.roti_price, follows_plan = excluded.follows_plan, revision = excluded.revision,
       packed_dabbas = excluded.packed_dabbas, packed_extra = excluded.packed_extra, packed_note = excluded.packed_note, packed_at = excluded.packed_at,
       needs_check = excluded.needs_check, checked_at = excluded.checked_at`)
-    .run(kitchenId, customerId, date, meal, values.dabbas, values.extra, values.note ?? null, values.roti_price ?? null, values.revision,
+    .run(kitchenId, customerId, date, meal, values.dabbas, values.extra, values.note ?? null, values.roti_price ?? null, values.follows_plan ? 1 : 0, values.revision,
       values.packed_dabbas ?? null, values.packed_extra ?? null, values.packed_note ?? null, values.packed_at ?? null, values.needs_check ? 1 : 0, values.checked_at ?? null);
 }
 
@@ -186,9 +187,11 @@ export function board(db, kitchen, date) {
     }).filter(r => r.dabbas > 0 || r.default_dabbas > 0 || r.needs_check || r.packed);
     const dabbas = rows.reduce((s, r) => s + r.dabbas, 0);
     const extra = rows.reduce((s, r) => s + (r.dabbas > 0 ? r.extra : 0), 0);
+    const per = rotiPer(kitchen, meal);
+    const rotiTotal = rows.reduce((s, r) => s + (r.dabbas > 0 ? Math.max(0, r.dabbas * per + r.extra) : 0), 0);   // clamp each dabba, not the meal
     meals[meal] = {
       rows,
-      totals: { dabbas, extra_roti: extra, roti_per_dabba: rotiPer(kitchen, meal), roti: Math.max(0, dabbas * rotiPer(kitchen, meal) + extra),
+      totals: { dabbas, extra_roti: extra, roti_per_dabba: rotiPer(kitchen, meal), roti: rotiTotal,
         notes: rows.filter(r => r.dabbas > 0 && (r.note || r.standing_note)).length,
         packed: rows.filter(r => r.packed && !r.needs_check && r.dabbas > 0).length,
         to_pack: rows.filter(r => r.dabbas > 0 && !r.packed).length,
@@ -315,7 +318,7 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     const dabbas = ch.dabbas && ['set', 'default'].includes(ch.dabbas.op) ? { op: ch.dabbas.op, value: ch.dabbas.op === 'set' ? clampInt(ch.dabbas.value, null, 10) : null } : null;
     // extra: add ±N, set N extra, or total N roti in the dabba
     const extra = ch.extra && ['set', 'add', 'total'].includes(ch.extra.op)
-      ? { op: ch.extra.op, value: clampInt(ch.extra.value, null, ch.extra.op === 'total' ? 40 : 20, ch.extra.op === 'add' ? -20 : 0) } : null;
+      ? { op: ch.extra.op, value: clampInt(ch.extra.value, null, ch.extra.op === 'total' ? 40 : 20, ch.extra.op === 'total' ? 0 : -20) } : null;
     // note: add (append) / set (replace) / clear — for items that are not counted ("chawal nahi", "kam teekha")
     const note = ch.note && ['add', 'set', 'clear'].includes(ch.note.op)
       ? { op: ch.note.op, value: ch.note.op === 'clear' ? null : cleanNote(ch.note.value) } : null;
@@ -337,13 +340,15 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
           packed: Boolean(before.packed_at), not_in_plan: customer[meal] === 0 && before.dabbas === 0 && (dabbas?.op !== 'set' || dabbas.value === 0) });
       }
     }
+    // a note for a meal she doesn't get would save nothing: say so instead of a silent "nothing changed"
+    if (customer && note && !dabbas && !extra && !rows.length && !issues.length) issues.push('no_dabba');
     out.changes.push({
       who: ch.who ?? null, customer: customer ? { id: customer.id, name: customer.name } : null,
       candidates: candidates.map(c => ({ id: c.id, name: c.name })), start, end, meals, dabbas, extra, note,
       issues: [...new Set(issues)], rows,
     });
   }
-  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'note', 'too_many']);
+  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'note', 'no_dabba', 'too_many']);
   out.ready = out.changes.length > 0 && out.changes.every(c => !c.issues.some(i => blocking.has(i)));
   return out;
 }
@@ -387,13 +392,15 @@ export function applyProposal(db, kitchen, raw, { actor = 'owner', source = 'voi
       for (const r of ch.rows) {
         const customer = getCustomer(db, kitchen.id, ch.customer.id);
         const current = getOrder(db, kitchen.id, customer, r.date, r.meal);
-        const after = applyOps(current, ch.dabbas, ch.extra, defaultsAt(db, customer, r.date, r.meal), ch.note, rotiPer(kitchen, r.meal));
+        const plan = defaultsAt(db, customer, r.date, r.meal);
+        const after = applyOps(current, ch.dabbas, ch.extra, plan, ch.note, rotiPer(kitchen, r.meal));
         const curNote = current.note ?? null;
         if (after.dabbas === current.dabbas && after.extra === current.extra && after.note === curNote) continue;
         const packed = Boolean(current.packed_at);
         const differsFromPacked = packed && (after.dabbas !== current.packed_dabbas || after.extra !== current.packed_extra || (after.note ?? null) !== (current.packed_note ?? null));
         writeOrder(db, kitchen.id, customer.id, r.date, r.meal, {
           ...current, dabbas: after.dabbas, extra: after.extra, note: after.note, revision: current.revision + 1,
+          follows_plan: after.dabbas === plan.dabbas && after.extra === plan.extra,
           // the extra-roti price is fixed when the roti change is made, so later price changes don't rewrite old months
           roti_price: after.extra !== current.extra || current.roti_price == null ? (kitchen.roti_price ?? 10) : current.roti_price,
           needs_check: differsFromPacked, checked_at: differsFromPacked ? null : current.checked_at,
