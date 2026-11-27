@@ -26,6 +26,11 @@ try {
   await c.click('[data-action=demo]');
   await c.wait('Boolean(document.querySelector(".hero .big"))');
   check('demo kitchen opens to board', true);
+  // fresh demo from Settings (used between video takes)
+  await c.evaluate('window.confirm = () => true; document.querySelector("header .lid").click()'); await sleep(700);
+  await c.evaluate('document.querySelector("[data-action=demo-reset]").click()');
+  await c.wait('Boolean(document.querySelector(".hero .big")) && !document.querySelector("[data-action=demo-reset]")');
+  check('fresh demo from settings returns to the list', true);
   await c.evaluate('document.querySelectorAll("[data-action=date]")[1].click()');
   await c.wait('document.querySelector(".date-words")?.textContent.startsWith("Kal")');
   await c.click('[data-meal=lunch]');

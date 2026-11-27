@@ -149,6 +149,8 @@ const T = {
   next_month: ['अगला महीना', 'Agla mahina', 'Next month'],
   find_name: ['नाम ढूँढिए', 'Naam dhoondhiye', 'Find a name'],
   find_none: ['इस नाम का कोई नहीं मिला', 'Is naam ka koi nahi mila', 'No one with that name'],
+  demo_reset: ['नया डेमो शुरू करें', 'Naya demo shuru karo', 'Start a fresh demo'],
+  demo_reset_q: ['सारे बदलाव मिटाकर नया डेमो शुरू करें?', 'Saare badlav mita ke naya demo shuru karein?', 'Clear all changes and start a fresh demo?'],
   changes_word: ['बदलाव', 'badlav', 'changes'],
   extra_word: ['एक्स्ट्रा', 'extra', 'extra'],
   no_packers: ['अभी कोई पैकर नहीं। नीचे नाम लिखकर कोड बनाइए।', 'Abhi koi packer nahi. Neeche naam likh ke code banaiye.', 'No packers yet. Type a name below to make a code.'],

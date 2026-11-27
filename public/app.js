@@ -473,7 +473,8 @@ function viewMore() {
   const inv = S.invite;
   return `
   <section class="settings">
-    ${S.me.kitchen.is_demo ? `<div class="banner info" style="margin:0">${icon('info')}<span>${t('demo_note')}</span></div>` : ''}
+    ${S.me.kitchen.is_demo ? `<div class="banner info" style="margin:0">${icon('info')}<span>${t('demo_note')}</span></div>
+    <button class="btn" data-action="demo-reset">${icon('arrow-counter-clockwise', 'regular')}<span>${t('demo_reset')}</span></button>` : ''}
     <div class="card"><h3>${icon('translate', 'regular')}${t('language')}</h3>
       <div class="seg wide">${LANGS.map(l => `<button class="${lang() === l.id ? 'on' : ''}" data-action="set-lang" data-lang="${l.id}">${l.label}</button>`).join('')}</div>
       <p class="muted small" style="margin-top:10px">${t('pick_lang_note')}</p></div>
@@ -893,6 +894,9 @@ document.addEventListener('click', async (e) => {
     case 'change-lang': renderLangPicker(); break;
     case 'set-lang': LS.set('dd_lang', el.dataset.lang); setLang(el.dataset.lang); await api('/api/settings', { method: 'POST', body: { lang: el.dataset.lang } }).catch(() => {}); render(); break;
     case 'auth-tab': S.authTab = el.dataset.tab; renderAuth(); break;
+    case 'demo-reset': if (!confirm(t('demo_reset_q'))) break; // then falls through to a fresh demo kitchen
+      S.view = 'board'; S.board = null; S.ledger = null; S.customers = null; S.find = ''; S.proposal = null;
+    // eslint-disable-next-line no-fallthrough
     case 'demo': try { await api('/api/auth/demo', { method: 'POST', body: { lang: lang() } }); S.me = await api('/api/me'); S.date = S.me.today; await enterApp(); } catch (err) { toast(err.message, 'bad'); } break;
     case 'recovery-done': S.me = await api('/api/me'); await enterApp(); break;
     case 'logout': await api('/api/auth/logout', { method: 'POST' }).catch(() => {}); LS.set('dd_me', ''); LS.set('dd_board', ''); S.me = null; S.authTab = 'login'; document.body.classList.remove('has-nav'); renderAuth(); break;

@@ -51,8 +51,9 @@ You need Node 22.13+. There are no npm dependencies.
 ```bash
 npm start          # http://localhost:3000
 npm test           # 50 logic, AI-mock and regression tests
-node test/browser.mjs                 # 21 end-to-end browser checks (needs a running server + Chrome)
+node test/browser.mjs                 # 22 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
+node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
 node eval/check-audio.js --fix        # check recordings in eval/audio: names, missing IDs, length ≤ 30 s
 node eval/run.js                      # score the recorded voice notes in eval/audio (needs SARVAM_API_KEY)
 ```
