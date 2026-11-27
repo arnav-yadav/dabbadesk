@@ -80,6 +80,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const clauses = protectedText.split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और)\s/u)
     .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
 
+  if (clauses.length > 30) return { intent: 'unclear', changes: [], question: 'not_understood' };   // a message, not an essay
   const names = buildNameIndex(customers);
   const changes = [];
   let carry = { who: null, start: null, end: null, meals: null };

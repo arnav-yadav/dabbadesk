@@ -27,6 +27,7 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
 // ---------- rate limiting (in memory; fine for one server process) ----------
 const fails = new Map();
+setInterval(() => { const t = Date.now(); for (const [k, f] of fails) if (f.until < t && f.count === 0) fails.delete(k); if (fails.size > 50000) fails.clear(); }, 10 * 60 * 1000).unref();
 function checkLock(key) {
   const f = fails.get(key);
   if (f && f.until > Date.now()) throw new DomainError('locked', 'Too many wrong tries. Please wait 15 minutes.', 429);
@@ -40,7 +41,10 @@ function recordFail(key, max = MAX_FAILS) {
 // Lock a target per device/IP (5 tries) so a stranger can't lock the real owner out,
 // plus a high per-target ceiling (30 tries / 15 min from anywhere) against distributed guessing.
 const GLOBAL_FAILS = 30;
-function guard(target, ip) { checkLock(`${target}|${ip}`); checkLock(`${target}|*`); checkLock(`ip:${ip}`); }
+// The per-device and per-IP locks are checked first. The shared all-devices lock only blocks WRONG answers,
+// so a stranger guessing from many IPs can't lock the real owner (or a packer with a valid code) out.
+function guard(target, ip) { checkLock(`${target}|${ip}`); checkLock(`ip:${ip}`); }
+function guardShared(target) { checkLock(`${target}|*`); }
 function fail(target, ip) { recordFail(`${target}|${ip}`); recordFail(`${target}|*`, GLOBAL_FAILS); recordFail(`ip:${ip}`, 20); }
 function ok(target, ip) { clearFails(`${target}|${ip}`); }
 const clearFails = (key) => fails.delete(key);
@@ -100,6 +104,7 @@ export function login(db, { phone, pin }, ip) {
   guard(key, ip);
   const k = db.prepare('SELECT * FROM kitchens WHERE phone = ?').get(p);
   if (!k || !verifySecret(String(pin ?? ''), k.pin_hash)) {
+    guardShared(key);
     fail(key, ip);
     throw new DomainError('bad_login', 'Phone number or PIN is wrong.', 401);
   }
@@ -115,6 +120,7 @@ export function recover(db, { phone, recovery, pin }, ip) {
   const k = db.prepare('SELECT * FROM kitchens WHERE phone = ?').get(p);
   const code = String(recovery ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(.{4})(.{4})/, '$1-$2-$3');
   if (!k || !verifySecret(code, k.recovery_hash)) {
+    guardShared(key);
     fail(key, ip);
     throw new DomainError('bad_recovery', 'Recovery code does not match.', 401);
   }
@@ -152,6 +158,7 @@ export function joinAsPacker(db, { kitchen, phone, code }, ip) {
   guard(key, ip);
   const inv = kitchenId && db.prepare('SELECT * FROM invites WHERE code_hash = ?').get(sha(`${kitchenId}:${String(code ?? '').replace(/\D/g, '')}`));
   if (!inv || inv.used_at || inv.expires_at < nowIso()) {
+    guardShared(key);
     fail(key, ip);
     throw new DomainError('bad_invite', 'This code is wrong or has expired. Ask for a new one.', 401);
   }

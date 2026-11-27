@@ -30,6 +30,7 @@ function limit(key, max, windowMs) {
 setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k); }, 10 * 60 * 1000).unref();
 const HOUR = 60 * 60 * 1000;
 // recently applied note ids → result, so a double tap or network retry never applies a change twice
+const ledgerCache = new Map();
 const applied = new Map();
 setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [k, v] of applied) if (v.at < cut) applied.delete(k); }, 5 * 60 * 1000).unref();
 
@@ -50,12 +51,17 @@ function send(res, status, body, headers = {}) {
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     const chunks = []; let size = 0;
-    req.on('data', c => { size += c.length; if (size > limit) { reject(new D.DomainError('too_large', 'Request too large.', 413)); req.destroy(); } else chunks.push(c); });
+    let over = false;
+    req.on('data', c => { if (over) return; size += c.length; if (size > limit) { over = true; reject(new D.DomainError('too_large', 'Request too large.', 413)); req.resume(); } else chunks.push(c); });
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
 async function json(req) {
+  // JSON only (a cross-site form or text/plain post is refused), and same-origin when the browser says where it came from
+  if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) throw new D.DomainError('content_type', 'Send JSON.', 415);
+  const origin = req.headers.origin;
+  if (origin) { try { if (new URL(origin).host !== req.headers.host) throw new Error(); } catch { throw new D.DomainError('origin', 'Cross-site request refused.', 403); } }
   const buf = await readBody(req, 64 * 1024);
   if (!buf.length) return {};
   let v;
@@ -122,7 +128,7 @@ const routes = {
     return { recovery };
   },
   'POST /api/auth/demo': async (req, res) => {
-    limit(`demo:${ip(req)}`, 20, HOUR); limit('demo:all', 400, HOUR);
+    limit(`demo:${ip(req)}`, 20, HOUR); limit('demo:all', 1500, HOUR);
     const body = await json(req);
     setCookie(req, res, A.createSession(db, A.createDemoKitchen(db, body.lang), 'owner'));
     return { ok: true };
@@ -167,16 +173,27 @@ const routes = {
   'GET /api/customers': (req) => ({ customers: D.listCustomers(db, requireSession(req, 'owner').kitchen_id) }),
   'POST /api/customers': async (req) => {
     const s = requireSession(req, 'owner');
+    limit(`cust:${s.kitchen_id}`, 300, HOUR);
     return { id: D.addCustomer(db, s.kitchen_id, await json(req)) };
   },
   'POST /api/customers/import': async (req) => {
     const s = requireSession(req, 'owner');
+    limit(`import:${s.kitchen_id}`, 20, HOUR);
     return D.importContacts(db, s.kitchen_id, (await json(req)).contacts);
   },
   'GET /api/history': (req) => ({ events: D.history(db, requireSession(req, 'owner').kitchen_id) }),
   'GET /api/ledger': (req, res, url) => {
     const s = requireSession(req, 'owner');
-    return D.ledger(db, kitchenOf(s), url.searchParams.get('month') || todayIST().slice(0, 7));
+    limit(`ledger:${s.kitchen_id}`, 240, HOUR);
+    // cached per kitchen version: the ledger only changes when something is saved
+    const month = url.searchParams.get('month') || todayIST().slice(0, 7);
+    const key = `${s.kitchen_id}:${month}:${getVersion(db, s.kitchen_id)}`;
+    const hit = ledgerCache.get(key);
+    if (hit) return hit;
+    const L = D.ledger(db, kitchenOf(s), month);
+    if (ledgerCache.size > 500) ledgerCache.clear();
+    ledgerCache.set(key, L);
+    return L;
   },
 
   'POST /api/stt': async (req) => {
@@ -196,7 +213,8 @@ const routes = {
     const customers = D.listCustomers(db, s.kitchen_id);
     const contextDate = isDate(body.date) && body.date >= today ? body.date : addDays(today, 1);
     const { raw, parser, fallback_reason } = await interpret(text, customers, { today, contextDate, contextMeal: body.meal });
-    return { ...D.prepareProposal(db, kitchenOf(s), raw, today), raw, parser, fallback_reason, text };
+    if (fallback_reason) console.warn('parser fallback:', fallback_reason);   // details stay in the server log
+    return { ...D.prepareProposal(db, kitchenOf(s), raw, today), raw, parser, fallback_reason: fallback_reason ? 'AI unavailable; used the built-in parser' : undefined, text };
   },
   'POST /api/prepare': async (req) => {
     const s = requireSession(req, 'owner');
@@ -205,6 +223,7 @@ const routes = {
   },
   'POST /api/apply': async (req) => {
     const s = requireSession(req, 'owner');
+    limit(`apply:${s.kitchen_id}`, 600, HOUR);
     const body = await json(req);
     const source = ['voice', 'voice_note', 'typed', 'browser_mic'].includes(body.source) ? body.source : 'typed';
     const noteKey = body.note_id ? `${s.kitchen_id}:${String(body.note_id).slice(0, 64)}` : null;
@@ -215,19 +234,21 @@ const routes = {
   },
   'POST /api/pack': async (req) => {
     const s = requireSession(req);
+    limit(`pack:${s.kitchen_id}`, 2000, HOUR);
     const b = await json(req);
     D.markPacked(db, kitchenOf(s), String(b.customer_id ?? ''), b.date, b.meal, actorOf(s), b.revision);
     return { ok: true };
   },
   'POST /api/check': async (req) => {
     const s = requireSession(req);
+    limit(`check:${s.kitchen_id}`, 2000, HOUR);
     const b = await json(req);
     D.confirmCheck(db, kitchenOf(s), String(b.customer_id ?? ''), b.date, b.meal, actorOf(s));
     return { ok: true };
   },
   'POST /api/tts': async (req) => {
     const s = requireSession(req);
-    limit(`tts:${s.kitchen_id}`, 60, HOUR);
+    limit(`tts:${s.kitchen_id}`, 60, HOUR); limit(`tts-ip:${ip(req)}`, 150, HOUR);
     const b = await json(req);
     const audio = await speak(String(b.text ?? ''), b.lang === 'en' ? 'en-IN' : 'hi-IN');
     return { __audio: audio };
@@ -269,6 +290,8 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('referrer-policy', 'same-origin');
   res.setHeader('permissions-policy', 'microphone=(self), contacts=(self)');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('content-security-policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
   if (!url.pathname.startsWith('/api/')) {
     try { return serveStatic(req, res, url.pathname); } catch { return send(res, 500, { error: 'server_error' }); }
   }

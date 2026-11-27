@@ -1,5 +1,5 @@
 // DabbaDesk service worker: app shell cache + WhatsApp voice-note share target.
-const SHELL = 'dd-shell-v16';
+const SHELL = 'dd-shell-v17';
 const ASSETS = ['/', '/index.html', '/app.js', '/i18n.js', '/style.css', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/vendor/phosphor/regular.css', '/vendor/phosphor/bold.css', '/vendor/phosphor/fill.css', '/vendor/phosphor/Phosphor.woff2', '/vendor/phosphor/Phosphor-Bold.woff2', '/vendor/phosphor/Phosphor-Fill.woff2'];
 
 self.addEventListener('install', (e) => {

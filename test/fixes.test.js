@@ -174,3 +174,30 @@ test('review #6/#7: a contact saved as just "Aunty" is not matched from speech; 
 test("apostrophes match: D'Souza", async () => {
   assert.equal(names((await whoOf(roster(["Neil D'Souza"]), "D'Souza ka kal lunch cancel"))[0]).join(), "Neil D'Souza");
 });
+
+// ---------- security review (29 Nov) ----------
+test('security: wrong PINs from many devices lock guessing, but the owner\'s correct PIN still works', async () => {
+  const { login, signup } = await import('../server/auth.js');
+  const db = openDb(':memory:');
+  signup(db, { phone: '9000000002', pin: '482916', name: 'Z' });
+  for (let i = 0; i < 35; i++) { try { login(db, { phone: '9000000002', pin: '000001' }, `10.0.0.${i}`); } catch { /* expected */ } }
+  assert.throws(() => login(db, { phone: '9000000002', pin: '111222' }, '10.9.9.9'), (e) => e.code === 'locked', 'wrong guesses from a new device are still blocked');
+  assert.ok(login(db, { phone: '9000000002', pin: '482916' }, '10.9.9.8'), 'the real owner gets in');
+});
+
+test('security: aliases capped, customers per kitchen capped, malformed changes ignored', () => {
+  const { db, k } = kitchen(true);
+  const id = addCustomer(db, k.id, { name: 'Long', aliases: ['a'.repeat(5000), 7], price: 10 });
+  assert.equal(JSON.parse(db.prepare('SELECT aliases FROM customers WHERE id = ?').get(id).aliases)[0].length, 60);
+  assert.doesNotThrow(() => addCustomer(db, k.id, { name: 'Str', aliases: 'not-an-array' }));
+  for (let i = 0; i < 78; i++) addCustomer(db, k.id, { name: `C${i}` });
+  assert.throws(() => addCustomer(db, k.id, { name: 'One too many' }), (e) => e.code === 'too_many');
+  assert.doesNotThrow(() => prepareProposal(db, k, { intent: 'changes', changes: [null, 5, 'x'] }));
+});
+
+test('security: JSON only and same-origin for API writes', async () => {
+  assert.equal((await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' })).status, 415);
+  assert.equal((await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: '{}' })).status, 403);
+  const h = await fetch(`${base}/`);
+  assert.match(h.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+});

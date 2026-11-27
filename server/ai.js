@@ -84,7 +84,11 @@ export function buildPrompt(text, customers, today) {
     const d = addDays(today, i);
     return `${d} = ${DAYS[weekday(d)]}${i === 0 ? ' (today / aaj)' : i === 1 ? ' (tomorrow / kal)' : i === 2 ? ' (day after / parson)' : ''}`;
   }).join('\n');
-  const roster = customers.map(c => `- ${c.name}${c.aliases?.length ? ` (also: ${c.aliases.join(', ')})` : ''}: lunch ${c.lunch} dabba, dinner ${c.dinner} dabba, extra roti lunch ${c.extra_lunch} / dinner ${c.extra_dinner}${c.note ? `, always: ${c.note}` : ''}`).join('\n');
+  // at most 120 customers in the prompt: the ones named in the message first (keeps cost and size bounded)
+  const lower = String(text).toLowerCase();
+  const named = customers.filter(c => [c.name, ...(c.aliases || [])].some(n => lower.includes(String(n).toLowerCase().split(' ')[0])));
+  const shortlist = [...new Set([...named, ...customers])].slice(0, 120);
+  const roster = shortlist.map(c => `- ${c.name}${c.aliases?.length ? ` (also: ${c.aliases.join(', ')})` : ''}: lunch ${c.lunch} dabba, dinner ${c.dinner} dabba, extra roti lunch ${c.extra_lunch} / dinner ${c.extra_dinner}${c.note ? `, always: ${c.note}` : ''}`).join('\n');
   return `You convert a home tiffin kitchen's spoken message (Hindi, Hinglish, English or another Indian language) into structured meal changes. The message is either the kitchen owner (aunty) speaking, or a customer's WhatsApp voice note forwarded by her.
 
 Calendar (India time):

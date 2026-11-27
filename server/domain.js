@@ -55,13 +55,17 @@ function cleanCount(v, max, label) {
 export function addCustomer(db, kitchenId, input, { log = true, actor = 'owner', source = 'form', transcript = null, fromDate = todayIST() } = {}) {
   const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
   if (!name || name.length > 60) throw new DomainError('invalid', 'Customer name is required (max 60 characters).');
+  // a kitchen has at most 400 customers (a demo 80): keeps one account from filling the disk or slowing everyone
+  const k = db.prepare('SELECT is_demo FROM kitchens WHERE id = ?').get(kitchenId);
+  const count = db.prepare('SELECT COUNT(*) AS n FROM customers WHERE kitchen_id = ? AND active = 1').get(kitchenId).n;
+  if (count >= (k?.is_demo ? 80 : 400)) throw new DomainError('too_many', 'Customer limit reached for this kitchen.', 409);
   const dupe = db.prepare('SELECT id FROM customers WHERE kitchen_id = ? AND active = 1 AND lower(name) = lower(?)').get(kitchenId, name);
   if (dupe) throw new DomainError('duplicate', `${name} is already a customer.`);
   const extra = cleanCount(input.extra ?? 0, 20, 'Extra roti');
   const row = {
     id: newId('c'), name,
     phone: input.phone ? String(input.phone).replace(/[^\d+]/g, '').slice(0, 16) : null,
-    aliases: JSON.stringify((input.aliases ?? []).map(String).slice(0, 5)),
+    aliases: JSON.stringify((Array.isArray(input.aliases) ? input.aliases : []).map(a => String(a).slice(0, 60)).slice(0, 5)),
     lunch: cleanCount(input.lunch ?? 1, 10, 'Lunch dabbas'),
     dinner: cleanCount(input.dinner ?? 1, 10, 'Dinner dabbas'),
     price: cleanCount(input.price ?? 0, 5000, 'Price'),
@@ -298,6 +302,7 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
   if (!rawChanges.length) { out.intent = 'unclear'; return out; }
   let rowBudget = 120;
   for (const ch of rawChanges) {
+    if (!ch || typeof ch !== 'object') continue;   // malformed entries are ignored, never a 500
     const issues = [];
     let customer = null, candidates = [];
     if (ch.customer_id) {
