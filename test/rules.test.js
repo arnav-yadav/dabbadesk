@@ -250,3 +250,21 @@ test('generalisation round: the instruction\'s own meal/date win; plan changes, 
   assert.deepEqual(rows('Isha said she doesnt want lunch tomorrow'), [['Isha', '2026-11-29', 'lunch', 0, null]]);
   assert.deepEqual(rows('Kunal ko kal lunch mein roti 2 kam'), [['Kunal', '2026-11-29', 'lunch', null, -2]]);
 });
+
+test('voice notes: chit-chat negations, "kar do", same-as-usual, two days, questions, friends in reasons, "mera aur X"', () => {
+  const ctx = setup();
+  const asks = (t) => { const p = prep(ctx, t); return p.intent === 'unclear' || !p.ready; };
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null]);
+  assert.deepEqual(rows('Isha bol rahi hoon please cancel kar do lunch kal ka'), [['Isha', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Neha bol rahi hoon kal dinner cancel kar do lunch theek hai'), [['Neha', '2026-11-29', 'dinner', 0, null]]);
+  assert.deepEqual(rows('Neha here kal lunch cancel, dinner same as usual'), [['Neha', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Neha bol rahi hoon kal lunch mein do roti extra dena aur aunty tension mat lena'), [['Neha', '2026-11-29', 'lunch', null, 2]]);
+  assert.deepEqual(rows('Neha here aaj aur kal dinner cancel').map(r => [r[1], r[2], r[3]]), [['2026-11-28', 'dinner', 0]]);
+  assert.equal(parse('Neha here aaj aur kal dinner cancel', ctx.customers).changes[0].end, '2026-11-29');
+  assert.deepEqual(rows('main Aman bol raha hoon mera aur Neha ka kal dinner cancel kar dena').map(r => r[0]).sort(), ['Aman', 'Neha']);
+  assert.deepEqual(rows('aunty Sana here kal lunch cancel kar do Rohit Verma ke saath movie ja rahi hoon').map(r => r[0]), ['Sana']);
+  for (const t of ['Vivek here kal lunch bhej dena main ghar pe nahi hoon to guard ko de dena', 'aunty Neha here my lunch did not come today',
+    'aunty kal lunch cancel kar do sana ke saath movie ja rahi hoon', 'Priya bol rahi hoon kal lunch nahi chahiye lekin dinner zaroor bhejna kal se roz']) assert.ok(asks(t), t);
+  assert.deepEqual(rows('Priya bol rahi hoon kal lunch nahi chahiye lekin dinner zaroor bhejna'), [['Priya', '2026-11-29', 'lunch', 0, null]]);
+  assert.equal(parse('Vivek here no change for tomorrow, thank you aunty', ctx.customers).intent, 'no_change');
+});

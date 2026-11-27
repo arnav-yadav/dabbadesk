@@ -23,7 +23,7 @@ const DOW = [
   ['thursday|thu|guruvar|guruwar|brihaspativar|गुरुवार', 4], ['friday|fri|shukravar|shukrawar|शुक्रवार|फ्राइडे', 5],
   ['saturday|sat|shanivar|shaniwar|शनिवार|सैटरडे', 6],
 ];
-const LUNCH = wb('lunch|lunches|लंच|dopahar|दोपहर|subah|subha|सुबह|morning|afternoon');
+const LUNCH = wb('lunch|lunches|launch|lanch|लंच|dopahar|दोपहर|subah|subha|सुबह|morning|afternoon');
 const DINNER = wb('dinner|dinners|डिनर|raat|रात|shaam|sham|शाम|night|evening|tonight');
 const BOTH = wb('dono|both|khana|khaana|खाना|meals|food|tiffin|टिफिन');
 const CANCEL_ALTS = "cancel|cancelled|skip|skipping|mat|matt|nahi|nahin|nai|band|bandh|no|not|don't|dont|won't|wont|doesnt|does not|isnt|rehne|rahne|मत|नहीं|नही|बंद|रहने|कैंसल";
@@ -36,6 +36,17 @@ const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|�
 export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
+    // chit-chat that contains "mat/nahi/no" but isn't about food: "tension mat lena", "bhoolna mat", "no problem", greetings, "late bata rahi"
+    .replace(/(?:^|\s)(?:tension|chinta|fikar|fikr|bura|pareshan|worry|takleef)\s+(?:mat|na|nahi|nahin|not)(?:\s+(?:lena|lijiye|karna|kariye|karo|kijiye|maniye|maano|manna|maaniye))?(?=\s|[,.!?]|$)/gu, ' ')
+    .replace(/(?:^|\s)(?:koi\s+baat\s+nahi|koi\s+dikkat\s+nahi|agar\s+late\s+ho\s+jaye|late\s+ho\s+jaye\s+toh\s+bhi\s+chalega)(?=\s|[,.!?]|$)/gu, ' ')
+    // polite requests phrased as questions: "cancel ho sakta hai kya?", "kya main 2 roti extra le sakti hoon?"
+    .replace(/(?:^|\s)(?:ho\s+sakta\s+hai|ho\s+sakti\s+hai|kar\s+sakti\s+ho|kar\s+sakte\s+ho|kar\s+sakti\s+hain|le\s+sakti\s+hoon|le\s+sakta\s+hoon|mil\s+sakta\s+hai|mil\s+sakti\s+hai)\s+(?:kya)?\s*\??(?=\s|$)/gu, ' please ')
+    .replace(/(?:^|\s)kya\s+(?:main|mai|hum|aap)\s+(?=\S)/gu, ' please ')
+    .replace(/(?:^|\s)(?:bhool\w*\s+(?:mat|na|nahi)(?:\s+\w+)?|(?:mat|na)\s+bhool\w*)(?=\s|[,.!?]|$)/gu, ' ')
+    .replace(/(?:^|\s)no\s+(?:problem|worries|worry|issue|tension)(?=\s|[,.!?]|$)/gu, ' ')
+    .replace(/(?:^|\s)good\s+(?:morning|night|evening|afternoon)(?=\s|[,.!?]|$)/gu, ' ')
+    .replace(/(?:^|\s)(?:sorry\s+for\s+(?:the\s+)?late\w*|itna\s+late|late\s+(?:message|msg|reply|bata\w*|bol\w*|ho\s+gaya|hua)|sorry\s+late)(?=\s|[,.!?]|$)/gu, ' sorry ')
+    .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
@@ -43,16 +54,16 @@ export function normalizeText(text) {
 
 // Guards: when a sentence corrects itself, negates an instruction, asks a question, talks about the past, hedges,
 // or names a date we can't read, the rule parser asks instead of guessing. (Asking is always safe; a wrong save is not.)
-const CORRECTION = /(?:^|\s)(nahi nahi|nahin nahin|no no|actually|galti se|galat bola|i mean|wait|ruko|arre nahi)(?=\s|$)|(?:^|\s)(?:ka|ki|ke)\s+nahi\s*[,.]|[,.]\s*(?:nahi|nahin|no)\s+(?!chahiye|bhejna|bhejo|dena)\S|(?:^|[,.]\s*)(?:nahi|no)\s+(?:rehne do|rahne do|chhodo|chodo)/u;
+const CORRECTION = /(?:^|\s)(nahi nahi|nahin nahin|no no|galti se|galat bola|i mean|wait|ruko|arre nahi|ignore karna|ignore kar do|ignore kijiye)(?=\s|$)|(?:cancel|band|mat|nahi|extra|double|lunch|dinner)\b.*\sactually\s+(?:\S+\s+){0,2}(?:lunch|dinner|kal|aaj|parson|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+)(?=\s|$)|(?:^|\s)(?:ka|ki|ke)\s+nahi\s*[,.]|[,.]\s*(?:nahi|nahin|no)\s+(?!chahiye|bhejna|bhejo|dena|lunch|dinner|khana|roti|chawal|dal|sabzi|tiffin|dabba|meal|change|badlav)\S|(?:^|[,.]\s*)(?:nahi|no)\s+(?:rehne do|rahne do|chhodo|chodo)/u;
 // "sorry" is an apology ("sorry last minute") unless a name, meal, day or number follows it ("lunch, sorry dinner")
 const SORRY_FIX = /(?:^|\s)(?:sorry|matlab)\s*,?\s+(?:lunch|dinner|kal|aaj|parson|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+|ek|do|teen|char|chaar)(?=\s|$)/u;
 // reported speech is not a past event: "Neha bol rahi thi kal lunch nahi" = Neha said …
-const REPORTED = /(?:^|\s)(bol rahi thi|bol raha tha|bol rahe the|keh rahi thi|keh raha tha|bola tha|boli thi|kaha tha|kahi thi|phone aaya tha|phone aayi thi|message aaya tha|call aaya tha)(?=\s|$)/gu;
+const REPORTED = /(?<!(?:maine|mene|maine pehle|i)\s(?:\S+\s){0,2})(?:^|\s)(bol rahi thi|bol raha tha|bol rahe the|keh rahi thi|keh raha tha|bola tha|boli thi|kaha tha|kahi thi|phone aaya tha|phone aayi thi|message aaya tha|call aaya tha)(?=\s|$)/gu;
 const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band)\s+(?:mat|nahi|nahin|na|not|mt)|(?:don'?t|dont|do not|mat|na)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
 const HEDGE = /(?:^|\s)(shayad|shaayad|agar|maybe|ho sakta|pata nahi|poochna|puchna|confirm karke|baad mein bata\w*|bataungi|bataunga|dekhte hain|sochke|soch ke|jab woh|jab wo)(?=\s|$)/u;
-const QUESTION_WORD = /(?:^|\s)(kya|kyun|kab|kaise)(?=\s|$)/u;
-const PAST = /(?:^|\s)(tha|thi|the|hua|hui|ho gaya|ho gayi|kiya|kiye|aaya|aayi|aaye|khaya|khayi|mila|mili|gaya|gayi|bheja|accha tha|achha tha)(?=\s|$)/u;
-const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same rahega|chalega|ok hai)(?=\s|$)/u;
+const QUESTION_WORD = /(?:^|\s)(kya|kyun|kab|kaise|kaisa|kaisi|why|is my|are you|will there|is there|will you|do you|क्या|कैसा|कैसी|क्यों|कब)(?=\s|$)/u;
+const PAST = /(?:^|\s)(did not|didnt|not come|not coming|was|था|थी|थे|आया|आई|हुआ|गया|गई|tha|thi|hua|hui|ho gaya|ho gayi|kiya|kiye|aaya|aayi|aaye|khaya|khayi|mila|mili|gaya|gayi|bheja|accha tha|achha tha)(?=\s|$)/u;
+const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same rahega|wahi rahega|chalega|ok hai|zaroor bhejna|bhejna zaroor)(?=\s|$)|^(?:just|sirf|only|bas)\s+(?:lunch|dinner)(?:\s+(?:bhejna|bhejo|chahiye|dena))?$/u;
 // plan changes ("ab se sirf lunch", "from now only dinner") are not one-day changes → ask
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
@@ -63,21 +74,24 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const t = normalizeText(text);
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
   if (NEW_CUSTOMER.test(t)) return parseNewCustomer(t);
-  if (NO_CHANGE.test(t)) return { intent: 'no_change', changes: [] };
+  const saidNoChange = NO_CHANGE.test(t);   // "dinner same as usual" next to a real request must not wipe it
   if (CORRECTION.test(t) || DONT.test(t) || SORRY_FIX.test(t)) return { intent: 'unclear', changes: [], question: 'correction' };
   { const at = t.search(/(?:^|\s)(?:sorry|matlab)(?=\s|$)/u); if (at >= 0 && findAllWho(t.slice(at), buildNameIndex(customers)).length) return { intent: 'unclear', changes: [], question: 'correction' }; }
   if (HEDGE.test(t) || TIMING.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   if (/(?:^|\s)(?:ki|ya)\s+(?:nahi|nahin|na)\s*\.?\s*$/u.test(t)) return { intent: 'unclear', changes: [], question: 'question' };   // "cancel hua ki nahi"
-  if (/\?/.test(String(text))) return { intent: 'unclear', changes: [], question: 'question' };
+  if (/\?/.test(String(text)) && !(/(?:^|\s)(can you|could you|please|pls|plz)(?=\s)/u.test(t) && !PAST.test(t))) return { intent: 'unclear', changes: [], question: 'question' };
 
   const protectedText = t
     .replace(/lunch\s*(aur|and|or|\+|&|,)\s*dinner/g, ' both_meals ')
     .replace(/dinner\s*(aur|and|or|\+|&|,)\s*lunch/g, ' both_meals ')
-    .replace(/(tomorrow|kal)\s*(and|aur)\s*(the\s*)?(day after( tomorrow)?|parson|parso)/g, ' range_kal_parson ');
+    .replace(/(tomorrow|kal)\s*(and|aur)\s*(the\s*)?(day after( tomorrow)?|parson|parso)/g, ' range_kal_parson ')
+    .replace(/(today|aaj)\s*(and|aur)\s*(tomorrow|kal)/g, ' range_aaj_kal ')
+    // a speaker phrase ends a clause: "main Aman bol raha hoon mera aur Neha ka …"
+    .replace(/((?:bol|bolra|bolri)\s+(?:raha|rahi|rahe)\s+(?:hoon|hu|hun|hain|hai)|(?:\s|^)(?:here|speaking|this side))(?=\s)/gu, '$1 ,');
   // commas split too ("Rohit ka kal lunch cancel, Neha ko do roti extra"); shared who/date/meal carry over between clauses
   // sentences first; a new person in a NEW sentence doesn't inherit the last person's meals ("Kal Neha ka lunch nahi. Aman ko chawal nahi")
-  const clauses = protectedText.split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और)\s/u)
+  const clauses = protectedText.split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और|lekin|but|magar|just|anyway|toh)\s/u)
     .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
 
   if (clauses.length > 30) return { intent: 'unclear', changes: [], question: 'not_understood' };   // a message, not an essay
@@ -85,10 +99,12 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const changes = [];
   let carry = { who: null, start: null, end: null, meals: null };
   let pending = [];   // names said before the instruction: "Rahul aur Neha dono ka kal lunch cancel", each with its own date/meal
-  let unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false;
+  let unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null;
   const ask = (question) => ({ intent: 'unclear', changes: [], question });
   for (const { text: clause, sentenceStart } of clauses) {
-    const whoList = findAllWho(clause, names);
+    const whoList = findAllWho(clause, names).filter(w => !new RegExp(`(?:^|\\s)${escape(normalizeName(w).split(' ')[0])}\\s+(?:\\S+\\s+)?(?:ke|ki|ka)?\\s*(?:saath|sath|ghar|shaadi|shadi|birthday|party|yahan|paas)(?=\\s|$)|(?:^|\\s)with\\s+${escape(normalizeName(w).split(' ')[0])}(?=\\s|$)`, 'u').test(clause));
+    // "main Aman bol raha hoon, mera aur Neha ka …": "mera" = the speaker
+    if (!whoList.length && carry.who && /^(?:mera|meri|mere|my|apna|apni|mine)$/u.test(clause.trim())) { pending.push({ who: carry.who, meals: null, start: null, end: null }); continue; }
     // two people in one clause with no "aur"/comma ("Isha Sana kal lunch cancel", "Kunal ne bola Neha ka…") → ask
     const speaker = SPEAKER.test(clause);
     if (whoList.length > 1 && /(?:^|\s)(dono|both|दोनों|teeno|sab)(?=\s|$)/u.test(clause)) { for (const w of whoList.slice(0, -1)) pending.push({ who: w, meals: null, start: null, end: null }); whoList.splice(0, whoList.length - 1); }
@@ -97,7 +113,9 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const who = whoList[0] ?? null;
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
-    const meals = findMeals(clause);
+    // "kal dinner cancel kar do lunch theek hai": the meal that's fine is not part of the change
+    const okMeal = clause.match(/(?:^|\s)(lunch|dinner)\s+(?:theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna)(?=\s|$)/u);
+    const meals = findMeals(okMeal ? clause.replace(okMeal[0], ' ') : clause);
     let ops = findOps(clause);
     // a reason in the past ("tabiyat theek nahi thi") is not an instruction; but a past/question clause with a date or meal is → ask
     if (PAST.test(clause.replace(REPORTED, ' ')) || QUESTION_WORD.test(clause)) {
@@ -119,7 +137,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
         changes.push({ ...prev, ...(who ? { who } : {}), ...(dates ? { start: dates.start, end: dates.end ?? dates.start } : {}), ...(meals ? { meals } : {}) });
         continue;
       }
-      if (who && speaker) { carry = { ...carry, who }; continue; }      // "Neha bol rahi hoon": the default person, not an extra one
+      if (who && speaker) { carry = { ...carry, who }; speakerWho = who; continue; }      // "Neha bol rahi hoon": the default person, not an extra one
       if (OK_WORDS.test(clause)) { carry = { ...carry, who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end }; continue; }   // "lunch theek hai": nothing to change (its day still counts)
       if (who && who !== carry.who) { pending.push({ who, meals: meals ?? null, start: dates?.start ?? null, end: dates?.end ?? null }); if (sentenceStart) carry = { ...carry, meals: null }; }
       else if (dates && opDateSeen && dates.start !== opDateSeen) dangling = true;   // a second date with no instruction
@@ -134,6 +152,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
     // "Neha ka kal lunch, Aman ka parson lunch, dono cancel": "dono" = both people, not both meals
     const donoPeople = pending.length && !who && /(?:^|\s)(dono|both|दोनों)(?=\s|$)/u.test(clause) && !LUNCH.test(clause) && !DINNER.test(clause);
     const people = [...pending.map(x => x.who), ...(who ? [who] : [])].filter((x, k, arr) => arr.indexOf(x) === k);
+    // "Dev aur main … dono ka dinner cancel", "Isha ka bhi … hum dono kal lunch nahi lenge": the speaker is one of them
+    if (speakerWho && people.length && !people.includes(speakerWho) && /(?:^|\s)(main|mai|hum|hum dono|we|we both|mera|meri)(?=\s|$)/u.test(clause)) people.unshift(speakerWho);
     const own = new Map(pending.map(x => [x.who, x]));
     pending = [];
     if (!people.length) people.push(carry.who);
@@ -172,7 +192,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (unclearItem) return { intent: 'unclear', changes: [], question: 'item' };
   // a person or day said after the last instruction, with nothing applying to it → ask
   if (pending.length || dangling) return { intent: 'unclear', changes: [], question: 'not_understood' };
-  if (!changes.length) return { intent: 'unclear', changes: [], question: 'not_understood' };
+  if (!changes.length) return saidNoChange ? { intent: 'no_change', changes: [] } : { intent: 'unclear', changes: [], question: 'not_understood' };
   return { intent: 'changes', changes };
 }
 
@@ -193,7 +213,7 @@ function buildNameIndex(customers) {
     for (const a of c.aliases ?? []) entries.push({ form: normalizeName(a), who: c.name, kind: 'full' });
     const first = full.split(' ')[0];
     if (first !== full) entries.push({ form: first, who: first, kind: 'first' });
-    for (const a of c.aliases ?? []) { const f = normalizeName(a).split(' ')[0]; if (f) entries.push({ form: f, who: f, kind: 'first' }); }
+    for (const a of c.aliases ?? []) { const f = normalizeName(a).split(' ')[0]; if (f && f !== normalizeName(a)) entries.push({ form: f, who: f, kind: 'first' }); }
     // later words of the name ("Bhattacharya"): tried only when no full or first name is heard; the matcher then asks to confirm
     for (const w of full.split(' ').slice(1)) if (w.length >= 4 && !/^\d+$/.test(w) && !COMMAND_WORDS.has(w)) entries.push({ form: w, who: w, kind: 'part' });
   }
@@ -202,13 +222,13 @@ function buildNameIndex(customers) {
     .sort((a, b) => rank(a) - rank(b) || b.form.length - a.form.length);
 }
 
-const SPEAKER = /(?:^|\s)(ne bola|ne kaha|ne bataya|ki taraf se|ke taraf se|bol raha|bol rahi|bol rahe|here|speaking|ka message|ki message|ka msg)(?=\s|$)/u;
+const SPEAKER = /(?:^|\s)(ne bola|ne kaha|ne bataya|ki taraf se|ke taraf se|bol raha|bol rahi|bol rahe|here|speaking|this side|ka message|ki message|ka msg)(?=\s|$)|(?:^|\s)(?:ki|ka|ke)\s+(?:mummy|mammi|papa|mother|father|mom|dad|bhai|didi|roommate)\s+(?:hoon|hu|hun|hai)(?=\s|$)/u;
 // a relative as the TARGET ("Kunal ki wife ka lunch", "uski roommate ka") → ask; "dost aa raha hai" (a reason) is fine
 const REL = 'wife|husband|pati|patni|beta|beti|bete|mummy|mammi|papa|bhai sahab|behen|bahen|roommate|room mate|dost|friend|saas|sasur|devar|nanad|bachche|bacche';
-const RELATION = new RegExp(`(?:^|\\s)(?:ki|ka|ke|uski|uska|unki|unka|uske|unke|meri|mera)\\s+(?:${REL})(?=\\s|$)|(?:^|\\s)(?:${REL})\\s+(?:ka|ki|ke|ko)(?=\\s|$)`, 'u');
+const RELATION = new RegExp(`(?:^|\\s)(?:ki|ka|ke|uski|uska|unki|unka|uske|unke|meri|mera)\\s+(?:${REL})(?!\\s+(?:ke|ki|ka)?\\s*(?:ghar|saath|sath|yahan|paas|shaadi|birthday|party))(?=\\s|$)|(?:^|\\s)(?:${REL})\\s+(?:ka|ki|ke|ko)(?!\\s+(?:ghar|saath|sath|yahan|paas|shaadi|birthday|party))(?=\\s|$)`, 'u');
 // all different customers named in a clause; a first name followed by an unknown word ("Isha Gupta") is passed whole,
 // so the matcher offers instead of assuming
-const NAME_STOP = new Set(['said', 'says', 'told', 'asked', 'wrote', 'messaged', 'called', 'bola', 'boli', 'boli', 'da', 'di', 'de', 'nu', 'needs', 'need', 'will', 'wants', 'want', 'has', 'have', 'isnt', 'doesnt', 'would', 'should', 'can', 'cant', 'wont', 'won', 'did', 'does', 'was', 'and', 'ka', 'ki', 'ke', 'ko', 'ne', 'se', 'ji', 'here', 'bol', 'boli', 'bola', 'ki', 'mummy', 'papa', 'ka', 'ko', 'the', 'is', 'for', 'tomorrow', 'today', 'na', 'nai', 'nahin', 'ko', 'kal', 'ka', 'jee', 'didi', 'bhaiya', 'bhai', 'aunty', 'auntie', 'madam', 'mam', 'sir', 'uncle', 'bhi',
+const NAME_STOP = new Set(['i', 'im', 'its', 'just', 'this', 'side', 'my', 'so', 'from', 'by', 'hoon', 'hu', 'hun', 'said', 'says', 'told', 'asked', 'wrote', 'messaged', 'called', 'bola', 'boli', 'boli', 'da', 'di', 'de', 'nu', 'needs', 'need', 'will', 'wants', 'want', 'has', 'have', 'isnt', 'doesnt', 'would', 'should', 'can', 'cant', 'wont', 'won', 'did', 'does', 'was', 'and', 'ka', 'ki', 'ke', 'ko', 'ne', 'se', 'ji', 'here', 'bol', 'boli', 'bola', 'ki', 'mummy', 'papa', 'ka', 'ko', 'the', 'is', 'for', 'tomorrow', 'today', 'na', 'nai', 'nahin', 'ko', 'kal', 'ka', 'jee', 'didi', 'bhaiya', 'bhai', 'aunty', 'auntie', 'madam', 'mam', 'sir', 'uncle', 'bhi',
   'aur', 'and', 'dono', 'both', 'please', 'pls', 'bol', 'here', 'ka', 'kal', 'aaj', 'parson', 'lunch', 'dinner', 'khana', 'tiffin', 'dabba', 'ko', 'ne',
   'mein', 'me', 'ke', 'liye', 'wala', 'wali', 'hai', 'hain', 'ho', 'toh', 'to', 'is', 'ka', ',', 'roti', 'extra', 'double', 'cancel', 'band', 'mat', 'nahi', 'skip',
   'की', 'का', 'के', 'को', 'ने', 'जी', 'भी', 'और']);
@@ -237,6 +257,14 @@ function findWho(clause, names) {
 
 function findDates(c, today) {
   if (/range_kal_parson/.test(c)) return { start: addDays(today, 1), end: addDays(today, 2) };
+  if (/range_aaj_kal/.test(c)) return { start: today, end: addDays(today, 1) };
+  // two different day words in one breath ("aaj dinner nahi kal bhi nahi"), we don't merge or pick → ask
+  const dayWords = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(c)).length;
+  if (dayWords > 1) return 'unread';
+  // open-ended "kal se" / "from Monday" (no "tak", no duration) is a plan change, not a day → ask (resuming is fine)
+  if (/(?:^|\s)(?:se|from)(?=\s)/u.test(c) && !/(?:^|\s)(?:normal|wapas|vapas|chalu|as usual)(?=\s|$)/u.test(c) && !/(?:^|\s)(?:tak|till|until|to)(?=\s|$)/u.test(c) && !new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)`, 'u').test(c) && !/(hafte|hafta|week)/u.test(c) && !RESUME.test(c)) {
+    if (/(?:^|\s)(?:kal|aaj|parson|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar)\s+se(?=\s|$)|(?:^|\s)from\s+(?:tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/u.test(c)) return 'unread';
+  }
   if (DATE_UNREAD.test(c) || /(?:^|\s)\d{1,2}\s*(?:se|to|-)\s*\d{1,2}(?=\s|$)/u.test(c)) return 'unread';
   // two weekdays: "Monday se Friday tak" is a range; any other pair we can't read safely
   const days = DOW.map(([alts, dow]) => { const m = c.match(wb(alts)); return m ? { dow, at: m.index } : null; }).filter(Boolean).sort((a, b) => a.at - b.at);
@@ -250,7 +278,7 @@ function findDates(c, today) {
   const iso = c.match(/\d{4}-\d{2}-\d{2}/);
   let start = null;
   if (iso && isDate(iso[0])) start = iso[0];
-  else if (wb('parson|parso|parsoon|परसों|परसो').test(c) || /day after tomorrow/.test(c)) start = addDays(today, 2);
+  else if (wb('parson|parso|parsoon|परसों|परसो').test(c) || /day after( tomorrow)?/.test(c)) start = addDays(today, 2);
   else if (wb('kal|kl|tomorrow|tmrw|कल').test(c)) start = addDays(today, 1);
   else if (wb('aaj|aj|today|tonight|आज').test(c)) start = today;
   else for (const [alts, dow] of DOW) if (wb(alts).test(c)) { start = nextWeekday(today, dow); break; }
@@ -341,11 +369,20 @@ function findCountOps(c) {
   if (new RegExp(`(extra|aur|zyada|more|एक्स्ट्रा)\\s*${dabba}|${dabba}\\s*(extra|zyada)`, 'u').test(c)) return 'conflict';
   if (/(?:^|\s)double(?=\s|$)/u.test(c) && (CANCEL.test(c.replace(/(?:^|\s)double(?=\s|$)/gu, ' ')))) return 'conflict';
   if (/(?:^|\s)double(?=\s|$)/u.test(c)) ops.dabbas = { op: 'set', value: 2 };
-  else if ((m = c.match(new RegExp(`${NUM_RE}\\s*${dabba}`, 'u')))) ops.dabbas = { op: 'set', value: num(m[1]) };
-  else if ((m = c.match(new RegExp(`${NUM_RE}\\s*(lunches|dinners|lunch|dinner)(?=\\s|$)`, 'u'))) && num(m[1]) >= 2 && num(m[1]) <= 10) ops.dabbas = { op: 'set', value: num(m[1]) };
+  // "cancel kar do lunch": "do" here is the verb, not 2
+  else if ((m = c.match(new RegExp(`(?<!(?:kar|kr|de|bhej|rakh|kardo)\\s)${NUM_RE}\\s*${dabba}`, 'u')))) { if (CANCEL.test(c)) return 'conflict'; ops.dabbas = { op: 'set', value: num(m[1]) }; }
+  else if ((m = c.match(new RegExp(`(?<!(?:kar|kr|de|bhej|rakh|kardo)\\s)${NUM_RE}\\s*(lunches|dinners|lunch|dinner)(?=\\s|$)`, 'u'))) && num(m[1]) >= 2 && num(m[1]) <= 10 && !CANCEL.test(c)) ops.dabbas = { op: 'set', value: num(m[1]) };
   else if (RESUME.test(c) && !CANCEL.test(c.replace(/phir se/g, ''))) ops.dabbas = { op: 'default' };
   // bare "na" is filler ("dena na"); only "na bhejna / na dena" cancels
-  else if ((CANCEL.test(c) || /(?:^|\s)na\s+(?:bhej|bhejna|bhejo|dena|chahiye|aaye|aayega|आए|भेजना)/u.test(c)) && !ops.extra) ops.dabbas = { op: 'set', value: 0 };
+  else if ((CANCEL.test(c) || /(?:^|\s)na\s+(?:bhej|bhejna|bhejo|dena|chahiye|aaye|aayega|आए|भेजना)/u.test(c)) && !ops.extra) {
+    // "main ghar pe nahi hoon" (a reason) vs "lunch nahi chahiye": a plain "nahi/not" with no food or send words is chit-chat
+    const strong = /(?:^|\s)(cancel\w*|band|bandh|skip\w*|mat|matt|rehne|rahne|don'?t|dont|won'?t|wont|मत|बंद|रहने|कैंसल|bhej\w*|chahiye|chaiye|bhejiye)(?=\s|$)/u.test(c);
+    const food = /(?:^|\s)(lunch|launch|dinner|khana|khaana|tiffin|dabba|dabbe|meal|food|subah|dopahar|raat|shaam|sham|लंच|डिनर|खाना|टिफिन)(?=\s|$)/u.test(c);
+    if (!strong && !food) return null;
+    // a positive "bhej dena / chahiye" next to a cancel word ("kal lunch bhej dena main ghar pe nahi hoon") → ask
+    if (/(?<!(?:mat|na|nahi|nahin|मत)\s)(?:^|\s)(bhej dena|bhej do|bhejna hai|bhej dijiye|zaroor bhejna|bhejte rehna|chahiye hai)(?=\s|$)/u.test(c) && !/(?:^|\s)(mat|na|nahi|nahin|मत)\s+(bhej|chahiye)/u.test(c)) return 'conflict';
+    ops.dabbas = { op: 'set', value: 0 };
+  }
 
   if (!ops.dabbas && !ops.extra) {
     if (VAGUE.test(c) && /(kam|less|zyada|more|कम|ज्यादा)/u.test(c)) return 'vague';
