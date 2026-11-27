@@ -335,7 +335,7 @@ function viewBoard() {
   </section>
   <div class="duo">
     <button class="card" data-action="meal" data-meal="${other}"><small>${icon(other === 'dinner' ? 'moon' : 'sun', 'regular')}${mealName(other)}</small><b>${o.dabbas}</b><em>${t('hero_dabbe')}</em></button>
-    <div class="card ${m.totals.needs_check ? 'alert' : ''}"><small>${icon('circle-dashed', 'regular')}${t('roti_banani')}</small><b>${m.totals.roti}</b><em>${m.totals.dabbas} × ${m.totals.roti_per_dabba ?? S.board.roti_per_dabba}${m.totals.extra_roti ? ` ${m.totals.extra_roti > 0 ? '+' : '−'} ${Math.abs(m.totals.extra_roti)} ${t('extra_word')}` : ''}</em></div>
+    <div class="card ${m.totals.needs_check ? 'alert' : ''}"><small>${icon('circle-dashed', 'regular')}${t('roti_banani')}</small><b>${m.totals.roti}</b><em>${m.totals.dabbas} ${t('dabbe')} × ${m.totals.roti_per_dabba ?? S.board.roti_per_dabba}${m.totals.extra_roti ? ` ${m.totals.extra_roti > 0 ? '+' : '−'} ${Math.abs(m.totals.extra_roti)} ${t('extra_word')}` : ''}</em></div>
   </div>
   <h2 class="sec-title">${t('day_dabbe')}<small>${m.totals.needs_check ? `<span class="c-check">${m.totals.needs_check} ${t('needs_check')}</span> · ` : ''}${m.totals.to_pack} ${t('to_pack').toLowerCase()}</small></h2>
   ${findBox(m.rows.length)}
@@ -386,12 +386,12 @@ function viewSpeak() {
     <p class="mic-label">${phase === 'listening' ? `${t('tap_to_stop')}<b id="mic-timer">${rec.seconds ?? 0}s</b>` : phase === 'working' ? t('transcribing') : t('tap_speak_long')}</p>
     <p class="live">${esc(rec?.live || '')}</p>` : `<div class="banner warn" style="margin:18px 0 0">${icon('microphone-slash')}<span>${t('no_mic')}</span></div>`}
     <div class="speak-alt">
-      <label class="alt-row ${keys.sarvam ? '' : 'disabled'}"><span class="ico">${icon('whatsapp-logo', 'fill')}</span><div><b>${t('voice_note')}</b><small>${keys.sarvam ? t('voice_note_hint') : t('key_not_set_stt')}</small></div>
-        <input type="file" accept="audio/*,.ogg,.opus,.m4a,.mp3,.aac,.amr,.wav" data-action="upload" hidden ${keys.sarvam ? '' : 'disabled'}></label>
-      ${S.me.kitchen.is_demo ? sampleNotes() : ''}
       <form class="type-form" data-form="type">
         <div class="row-in"><textarea name="text" rows="1" maxlength="1500" placeholder="${esc(t('type_instead'))}…" aria-label="${t('type_instead')}"></textarea><button class="send" type="submit" aria-label="${t('understand')}">${icon('arrow-up')}</button></div>
       </form>
+      <label class="alt-row ${keys.sarvam ? '' : 'disabled'}"><span class="ico">${icon('whatsapp-logo', 'fill')}</span><div><b>${t('voice_note')}</b><small>${keys.sarvam ? t('voice_note_hint') : t('voice_note_needs_key')}</small></div>
+        <input type="file" accept="audio/*,.ogg,.opus,.m4a,.mp3,.aac,.amr,.wav" data-action="upload" hidden ${keys.sarvam ? '' : 'disabled'}></label>
+      ${S.me.kitchen.is_demo ? sampleNotes() : ''}
     </div>
   </section>
   ${S.history?.length ? `<h2 class="sec-title">${t('recent')}</h2><ul class="history">${S.history.map(historyItem).join('')}</ul>` : ''}`;

@@ -21,7 +21,16 @@ docker compose up --build
 
 1. Open **http://localhost:3000**.
 2. Pick a language.
-3. Tap **"Try demo kitchen"**. You get your own kitchen with 11 sample customers, and no sign-up.
+3. Tap **"Demo rasoi dekhiye"** (*"Try demo kitchen"* in English mode). You get your own kitchen with 11 sample customers (Meera only takes dinner, so the lunch list shows 10), and no sign-up.
+
+**Words you'll see:**
+- **dabba**: one tiffin box (one meal for one person)
+- **kal / aaj / parson**: tomorrow / today / day after
+- **roti**: flatbread, counted per dabba
+- **aunty**: the kitchen owner
+- **Hinglish**: Hindi written in English letters
+
+Pick **English** on the first screen if you don't read Hindi. The words "aunty" and "dabba" stay on purpose.
 
 Without any keys the full app works:
 - typing, plus the browser's own mic where the browser supports it;
@@ -34,7 +43,7 @@ Features that need a key say "key not set".
 
 In the demo kitchen, tap the flame mic in the middle of the bottom bar, then say or type these and watch the card:
 
-1. *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"*: two changes, the date in words, before → after. Tap **Haan, pakka** and tomorrow's count drops from 10 to 9.
+1. First tap **Kal** (tomorrow) and **Lunch** on the List screen: 10 dabbas. Then, on the speak screen, type *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"* in the box under the mic: two changes, the date in words, before → after. Tap **Haan, pakka** (*Yes, confirm*) and tomorrow's count drops from 10 to 9.
 2. *"Rohit ka kal dinner cancel"*: there are two Rohits, so it asks **"Kaun sa?"** and confirm stays off until you pick one.
 3. *"Neha ko kal chawal mat bhejna"*: a **note** ("chawal nahi") on her dabba, not a cancel.
 4. Tap a **"Namoona voice note"**: a forwarded customer note. One has no name, and the app asks **"Kiska message hai?"**.
@@ -67,7 +76,7 @@ docker compose up --build
 | `SARVAM_API_KEY` | Sarvam **saaras:v4** speech-to-text, in code-mix mode with customer names as hint words. Also WhatsApp voice notes and natural **Bulbul** Hindi read-aloud. |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | An AI model to understand messy messages. Sarvam's own model (`PARSER=sarvam`) can do this too. |
 
-**The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Pakka karo**. Unclear names, dates or quantities are asked about, never guessed.
+**The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Haan, pakka** (*Yes, confirm*). Unclear names, dates or quantities are asked about, never guessed.
 
 ### Without Docker
 
@@ -83,28 +92,6 @@ node test/two-phones.mjs              # owner + packer on two separate phones: c
 node eval/check-audio.js --fix        # check recordings in eval/audio: names, missing IDs, length ≤ 30 s
 node eval/run.js                      # score the recorded voice notes in eval/audio (needs SARVAM_API_KEY)
 ```
-
-### Deploy (live link)
-
-Any host that runs a Dockerfile works. Ready-made configs are included:
-
-| Host | Steps |
-|---|---|
-| **Fly.io** (`fly.toml`, Mumbai region) | `fly launch --copy-config --no-deploy` → `fly volumes create dabbadesk_data --size 1 --region bom` → `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…` → `fly deploy` |
-| **Render** (`render.yaml`) | New → Blueprint → this repo; enter keys when asked. The disk needs a paid instance; on the free plan delete the `disk:` block (data resets on restart). |
-| **Railway** (`railway.json`) | New project → this repo; add a volume at `/data`; variables: keys + `CLIENT_IP_HEADER=x-real-ip`. |
-
-Notes:
-- Data lives in `/data/dabbadesk.db`, so mount a persistent volume at `/data`. The container fixes the volume's ownership at start, then runs as the unprivileged `node` user. It honours the host's `PORT` and stops cleanly on SIGTERM.
-- **Real client IP for rate limits:** set `CLIENT_IP_HEADER` to a header your host always overwrites (`fly-client-ip`, `x-real-ip`), or `TRUST_PROXY=1` for proxies that append to `X-Forwarded-For`. To check, deploy once with `SHOW_CLIENT_IP=1`: `/api/health` then shows the IP the app sees. It should be your phone's IP, not the host's proxy. Then remove the setting.
-- HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. All these hosts provide it. Login cookies become `Secure` automatically behind an HTTPS proxy.
-
-Public-link safety:
-- **Demo kitchens:** rate-limited per IP, capped at 80 customers (400 for a real kitchen), and deleted after 24 h.
-- **Paid calls:** speech, AI and read-aloud are rate-limited per kitchen and per IP, and the AI prompt carries at most 120 customers, so a public link can't drain API credits.
-- **Request checks:** API writes must be JSON from the same site. Pages send a strict Content-Security-Policy, and can't be framed.
-- **Owner lockout:** wrong PINs lock guessing, but never lock the real owner out.
-- **Audit:** an independent security review checked access between kitchens, packer permissions, sessions, XSS on every screen and SQL. Its findings are fixed with tests. Locally, `HOST_PORT=3010 docker compose up` changes the host port.
 
 ## What it does
 
@@ -145,6 +132,28 @@ Node server (standard library only, built-in SQLite)
 - `public/`: the phone-first app, three display languages, service worker and manifest.
 - `eval/`: 24 recorded-note scenarios with expected results, and a scorer.
 
+## Deploy (live link)
+
+Any host that runs a Dockerfile works. Ready-made configs are included:
+
+| Host | Steps |
+|---|---|
+| **Fly.io** (`fly.toml`, Mumbai region) | `fly launch --copy-config --no-deploy` → `fly volumes create dabbadesk_data --size 1 --region bom` → `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…` → `fly deploy` |
+| **Render** (`render.yaml`) | New → Blueprint → this repo; enter keys when asked. The disk needs a paid instance; on the free plan delete the `disk:` block (data resets on restart). |
+| **Railway** (`railway.json`) | New project → this repo; add a volume at `/data`; variables: keys + `CLIENT_IP_HEADER=x-real-ip`. |
+
+Notes:
+- Data lives in `/data/dabbadesk.db`, so mount a persistent volume at `/data`. The container fixes the volume's ownership at start, then runs as the unprivileged `node` user. It honours the host's `PORT` and stops cleanly on SIGTERM.
+- **Real client IP for rate limits:** set `CLIENT_IP_HEADER` to a header your host always overwrites (`fly-client-ip`, `x-real-ip`), or `TRUST_PROXY=1` for proxies that append to `X-Forwarded-For`. To check, deploy once with `SHOW_CLIENT_IP=1`: `/api/health` then shows the IP the app sees. It should be your phone's IP, not the host's proxy. Then remove the setting.
+- HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. All these hosts provide it. Login cookies become `Secure` automatically behind an HTTPS proxy.
+
+Public-link safety:
+- **Demo kitchens:** rate-limited per IP, capped at 80 customers (400 for a real kitchen), and deleted after 24 h.
+- **Paid calls:** speech, AI and read-aloud are rate-limited per kitchen and per IP, and the AI prompt carries at most 120 customers, so a public link can't drain API credits.
+- **Request checks:** API writes must be JSON from the same site. Pages send a strict Content-Security-Policy, and can't be framed.
+- **Owner lockout:** wrong PINs lock guessing, but never lock the real owner out.
+- **Audit:** an independent security review checked access between kitchens, packer permissions, sessions, XSS on every screen and SQL. Its findings are fixed with tests. Locally, `HOST_PORT=3010 docker compose up` changes the host port.
+
 ## Evaluation
 
 `eval/expected.csv` lists 24 scenarios:
@@ -162,11 +171,12 @@ The scorer reports two numbers:
 | Run | Result |
 |---|---|
 | Written scripts, keyless rule parser | 24/24, 0 unsafe |
-| Parse + re-check time, rule parser (local, 40 runs) | median 0.9 ms, p95 3.5 ms per sentence |
-| Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser | 210 right, 38 asked, 0 instructions flipped or wrong person (4 borderline readings) |
-| Adversarial test 2: 200 new messages (generalisation check) | everyday: 99/100 right, 1 asked; tricky: 40 right, 60 asked, **0 saved wrong** |
-| Adversarial test 3: 171 long customer voice-note transcripts (greetings, reasons, several requests) | 116 right, 44 asked, 10 over-asked, **0 saved wrong** (1 "launch" read as lunch) |
-| Recorded voice notes, Sarvam + AI parser | *(to be filled after recordings)* |
+| Parse + re-check time over HTTP, rule parser (local, 40 runs) | median 0.9 ms, p95 3.5 ms per sentence |
+| Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
+| Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser (`node eval/adversarial/round1.mjs`) | 210 right, 38 asked, 0 instructions flipped or wrong person (4 borderline readings) |
+| Adversarial test 2: 200 new messages, a generalisation check (`node eval/adversarial/round2.mjs all`) | everyday: 99/100 right, 1 asked; tricky: 40 right, 60 asked, **0 saved wrong** |
+| Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 116 right, 44 asked, 10 over-asked, **0 saved wrong** (1 "launch" read as lunch) |
+| Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
 
