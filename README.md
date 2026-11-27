@@ -30,6 +30,30 @@ Without any keys the full app works:
 
 Features that need a key say "key not set".
 
+### Try it in 60 seconds
+
+Type these into **Bolo** (or say them with the mic) in the demo kitchen and watch the card:
+
+1. *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"*: two changes, the date in words, before → after. Tap **Haan, pakka** and tomorrow's count drops from 10 to 9.
+2. *"Rohit ka kal dinner cancel"*: there are two Rohits, so it asks **"Kaun sa?"** and confirm stays off until you pick one.
+3. *"Neha ko kal chawal mat bhejna"*: a **note** ("chawal nahi") on her dabba, not a cancel.
+4. Tap a **"Namoona voice note"**: a forwarded customer note. One has no name, and the app asks **"Kiska message hai?"**.
+5. Open **Packing**, tick a dabba, then cancel it by voice: the packer's screen shows **"Neha ka dabba nikaalo"**.
+
+### When something goes wrong
+
+| Situation | What DabbaDesk does |
+|---|---|
+| Two customers share the name said ("Rohit") | Asks which one; nothing is saved until she taps a name |
+| Voice note doesn't say who sent it | Asks "Kiska message hai?" with a customer picker |
+| Vague amount ("thoda kam bhejna") | Says it didn't understand; nothing is saved |
+| An item phrase it can't pin down ("dal chawal lunch mein extra") | Asks again rather than saving half of it |
+| A dabba already packed is changed | Packer sees "Check karo" until someone re-checks it |
+| AI parser key missing, out of credit or down | Falls back to the built-in rule parser (same card, same checks) |
+| Speech key missing | Phone's own mic recognition, sample notes, or typing |
+| Phone offline | Shows the last list read-only with an offline banner |
+| Double tap on confirm | Applied once (each card has an id) |
+
 ### Optional keys (better voice)
 
 ```bash
@@ -131,6 +155,7 @@ The scorer reports two numbers:
 | Run | Result |
 |---|---|
 | Written scripts, keyless rule parser | 24/24, 0 unsafe |
+| Parse + re-check time, rule parser (local, 40 runs) | median 0.9 ms, p95 3.5 ms per sentence |
 | Recorded voice notes, Sarvam + AI parser | *(to be filled after recordings)* |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
