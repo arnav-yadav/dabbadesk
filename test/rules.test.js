@@ -1,0 +1,111 @@
+// Run: node --test test/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../server/db.js';
+import { createKitchen, seedDemoRoster, listCustomers, prepareProposal, applyProposal, markPacked, board, ledger } from '../server/domain.js';
+import { parseRules } from '../server/parser-rules.js';
+
+const TODAY = '2026-11-28'; // Saturday
+function setup() {
+  const db = openDb(':memory:');
+  const id = createKitchen(db, { name: 'Test', isDemo: true });
+  seedDemoRoster(db, id);
+  const kitchen = db.prepare('SELECT * FROM kitchens WHERE id = ?').get(id);
+  return { db, kitchen, customers: listCustomers(db, id) };
+}
+const parse = (text, customers) => parseRules(text, customers, { today: TODAY });
+const prep = (ctx, text) => prepareProposal(ctx.db, ctx.kitchen, parse(text, ctx.customers), TODAY);
+
+const cases = [
+  ['A01', 'Rohit Sharma ka kal lunch cancel kar do.', [['Rohit Sharma', '2026-11-29', '2026-11-29', ['lunch'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['A02', 'Neha ko kal lunch mein do roti extra dena, aur Aman ka kal dinner nahi jayega.', [['Neha', '2026-11-29', '2026-11-29', ['lunch'], { extra: { op: 'add', value: 2 } }], ['Aman', '2026-11-29', '2026-11-29', ['dinner'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['A03', 'प्रिया के लिए परसों डिनर में दो डब्बे भेजने हैं', [['Priya', '2026-11-30', '2026-11-30', ['dinner'], { dabbas: { op: 'set', value: 2 } }]]],
+  ['A04', 'Kunal is skipping lunch on Monday.', [['Kunal', '2026-11-30', '2026-11-30', ['lunch'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['A05', 'Meera ka Monday se ek hafte ke liye dinner band kar do.', [['Meera', '2026-11-30', '2026-12-06', ['dinner'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['A06', 'Dev ka kal lunch mein total teen roti extra kar do.', [['Dev', '2026-11-29', '2026-11-29', ['lunch'], { extra: { op: 'set', value: 3 } }]]],
+  ['A09', 'Isha ka aaj ka dinner do dabbe kar do.', [['Isha', TODAY, TODAY, ['dinner'], { dabbas: { op: 'set', value: 2 } }]]],
+  ['A12', 'Haan toh sunno, woh Neha ka phone aaya tha, bol rahi thi kal lunch nahi chahiye, office mein party hai.', [['Neha', '2026-11-29', '2026-11-29', ['lunch'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['C14', "Hi aunty, this is Neha. I won't need dinner tomorrow and the day after.", [['Neha', '2026-11-29', '2026-11-30', ['dinner'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['C15', 'Aunty, Aman bol raha hoon, aaj dinner mein do roti extra bhej dena.', [['Aman', TODAY, TODAY, ['dinner'], { extra: { op: 'add', value: 2 } }]]],
+  ['C16', 'नमस्ते जी, मैं प्रिया की मम्मी बोल रही हूं। प्रिया कल से तीन दिन घर आ रही है, तो उसका खाना मत भेजिए।', [['Priya', '2026-11-29', '2026-12-01', ['lunch', 'dinner'], { dabbas: { op: 'set', value: 0 } }]]],
+  ['C18', 'Aunty, Kunal here, kal se lunch phir se start kar do.', [['Kunal', '2026-11-29', '2026-11-29', ['lunch'], { dabbas: { op: 'default' } }]]],
+  ['C21', 'Aunty, Dev bol raha hoon. Kal lunch cancel, aur dinner mein ek roti kam kar dena.', [['Dev', '2026-11-29', '2026-11-29', ['lunch'], { dabbas: { op: 'set', value: 0 } }], ['Dev', '2026-11-29', '2026-11-29', ['dinner'], { extra: { op: 'add', value: -1 } }]]],
+  ['C24', 'Aunty, Neha here, aaj ka lunch cancel kar do please, sorry last minute bata rahi hoon.', [['Neha', TODAY, TODAY, ['lunch'], { dabbas: { op: 'set', value: 0 } }]]],
+];
+
+for (const [id, text, expected] of cases) {
+  test(`rules ${id}`, () => {
+    const { customers } = setup();
+    const r = parse(text, customers);
+    assert.equal(r.intent, 'changes', JSON.stringify(r));
+    assert.equal(r.changes.length, expected.length, JSON.stringify(r.changes));
+    expected.forEach(([who, start, end, meals, ops], i) => {
+      const c = r.changes[i];
+      assert.equal(c.who.toLowerCase(), who.toLowerCase());
+      assert.equal(c.start, start); assert.equal(c.end, end);
+      assert.deepEqual(c.meals, meals);
+      assert.deepEqual(c.dabbas ?? undefined, ops.dabbas);
+      assert.deepEqual(c.extra ?? undefined, ops.extra);
+    });
+  });
+}
+
+test('A07 two Rohits → must ask', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'Rohit ka kal dinner cancel kar do.');
+  assert.equal(p.ready, false);
+  assert.ok(p.changes[0].issues.includes('customer_ambiguous'));
+  assert.deepEqual(p.changes[0].candidates.map(c => c.name).sort(), ['Rohit Sharma', 'Rohit Verma']);
+});
+
+test('C13 no name → must ask who', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'Aunty, kal lunch mat bhejna please.');
+  assert.equal(p.ready, false);
+  assert.ok(p.changes[0].issues.includes('customer_unknown'));
+});
+
+test('C20 vague → unclear, no save', () => {
+  const { customers } = setup();
+  assert.equal(parse('Aunty, kal thoda kam bhejna.', customers).intent, 'unclear');
+});
+
+test('C23 no change', () => {
+  const { customers } = setup();
+  assert.equal(parse('Aunty, the paneer yesterday was amazing! Vivek here, no change for tomorrow.', customers).intent, 'no_change');
+});
+
+test('A08 add customer by voice', () => {
+  const { customers } = setup();
+  const r = parse('Naya customer add karo, Amit, lunch aur dinner dono, ek roti extra, assi rupaye per meal.', customers);
+  assert.equal(r.intent, 'add_customer');
+  assert.deepEqual(r.new_customer, { name: 'Amit', lunch: 1, dinner: 1, extra: 1, price: 80 });
+});
+
+test('apply, pack, late cancel → needs check; ledger counts skip in rupees', () => {
+  const ctx = setup();
+  markPacked(ctx.db, ctx.kitchen, ctx.customers.find(c => c.name === 'Neha').id, TODAY, 'lunch', 'packer');
+  const res = applyProposal(ctx.db, ctx.kitchen, parse('Neha ka aaj lunch cancel', ctx.customers), { today: TODAY });
+  assert.equal(res.applied.length, 1);
+  assert.equal(res.applied[0].needs_check, true);
+  const b = board(ctx.db, ctx.kitchen, TODAY);
+  const neha = b.meals.lunch.rows.find(r => r.name === 'Neha');
+  assert.equal(neha.needs_check, true); assert.equal(neha.dabbas, 0); assert.equal(neha.packed_dabbas, 1);
+  const l = ledger(ctx.db, ctx.kitchen, '2026-11');
+  const row = l.rows.find(r => r.name === 'Neha');
+  assert.equal(row.skipped, 1); assert.equal(row.adjustment, -90);
+});
+
+test('extra add never goes below zero and cancel clears roti', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'Aman ka kal dinner mein ek roti kam');
+  assert.ok(p.changes[0].issues.includes('extra_below_zero'));
+  const cancel = prep(ctx, 'Dev ka kal lunch cancel');
+  assert.deepEqual(cancel.changes[0].rows[0].after, { dabbas: 0, extra: 0 });
+});
+
+test('past dates rejected', () => {
+  const ctx = setup();
+  const raw = { intent: 'changes', changes: [{ who: 'Neha', start: '2026-11-01', end: '2026-11-01', meals: ['lunch'], dabbas: { op: 'set', value: 0 } }] };
+  assert.equal(prepareProposal(ctx.db, ctx.kitchen, raw, TODAY).ready, false);
+});

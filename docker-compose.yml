@@ -1,0 +1,19 @@
+services:
+  dabbadesk:
+    build: .
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      # All optional. Without keys the app runs: browser mic / typing + built-in rule parser.
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      PARSER: ${PARSER:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    volumes:
+      - dabbadesk-data:/data
+    restart: unless-stopped
+volumes:
+  dabbadesk-data:

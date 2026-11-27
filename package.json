@@ -1,0 +1,13 @@
+{
+  "name": "dabbadesk",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Voice-first meal-change board for home tiffin kitchens",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "eval": "node --disable-warning=ExperimentalWarning eval/run.js"
+  }
+}

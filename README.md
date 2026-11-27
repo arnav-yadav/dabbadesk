@@ -1,0 +1,131 @@
+# DabbaDesk — *bas boliye, hisaab ho gaya*
+
+**A voice-first app for home tiffin kitchens in India.** The aunty who runs the kitchen speaks a meal change in Hindi, Hinglish, English or her own language, or forwards a customer's WhatsApp voice note. DabbaDesk turns it into a reviewed change. That change updates:
+- tomorrow's **cooking count** (dabbas and roti),
+- the **packer's list**,
+- the **monthly skipped-meals ledger in ₹**.
+
+Built for the Scaler × Wispr Flow *Build for Bharat* hackathon, Round 2. Theme: **Livelihoods and small business**.
+
+| Tomorrow's count | Speak → confirm | "Which Rohit?" | Packer | Month ledger |
+|---|---|---|---|---|
+| <img src="docs/screens/light-02-home.png" width="170"> | <img src="docs/screens/light-04-change-card.png" width="170"> | <img src="docs/screens/light-05-which-rohit.png" width="170"> | <img src="docs/screens/light-06-packing.png" width="170"> | <img src="docs/screens/light-07-ledger.png" width="170"> |
+
+Light by default for bright kitchens and older eyes; dark mode follows the phone setting (<a href="docs/screens/dark-02-home.png">dark home</a>).
+
+## Run it: one command, no keys needed
+
+```bash
+docker compose up --build
+```
+
+1. Open **http://localhost:3000**.
+2. Pick a language.
+3. Tap **"Try demo kitchen"**. You get your own kitchen with 11 sample customers, and no sign-up.
+
+Without any keys the full app works:
+- typing, plus the browser's own mic where the browser supports it;
+- a built-in Hinglish/Hindi/English rule parser;
+- the phone's own voice for read-aloud.
+
+Features that need a key say "key not set".
+
+### Optional keys (better voice)
+
+```bash
+cp .env.example .env   # fill in what you have, then
+docker compose up --build
+```
+
+| Key | Turns on |
+|---|---|
+| `SARVAM_API_KEY` | Sarvam **saaras:v4** speech-to-text, in code-mix mode with customer names as hint words. Also WhatsApp voice notes and natural **Bulbul** Hindi read-aloud. |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` | An AI model to understand messy messages. Sarvam's own model (`PARSER=sarvam`) can do this too. |
+
+**The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Pakka karo**. Unclear names, dates or quantities are asked about, never guessed.
+
+### Without Docker
+
+You need Node 22.13+. There are no npm dependencies.
+
+```bash
+npm start          # http://localhost:3000
+npm test           # 41 logic, AI-mock and regression tests
+node test/browser.mjs                 # 21 end-to-end browser checks (needs a running server + Chrome)
+node eval/run.js --text               # score the 24 eval scenarios (written scripts)
+node eval/run.js                      # score the recorded voice notes in eval/audio (needs SARVAM_API_KEY)
+```
+
+### Deploy (live link)
+
+Any host that runs a Dockerfile works (Railway, Render, Fly.io, a VPS):
+
+1. Point the host at this repo; it builds the `Dockerfile` and serves port `3000`.
+2. Add a persistent volume at `/data` (customers and changes live in `/data/dabbadesk.db`).
+3. Add whichever keys you have as environment variables (`SARVAM_API_KEY`, `GEMINI_API_KEY` …), plus `TRUST_PROXY=1` so rate limits see real client IPs behind the host's proxy.
+4. Serve over HTTPS (all these hosts do). HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. Login cookies become `Secure` automatically behind an HTTPS proxy.
+
+Public-link safety: demo kitchens are rate-limited per IP and deleted after 24 h; speech, AI and read-aloud calls are rate-limited per kitchen so a public link cannot drain API credits. Locally, `HOST_PORT=3010 docker compose up` changes the host port.
+
+## What it does
+
+- **Speak a change.** Example: *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"*. A card shows each change with the date in words ("Kal · Ravivaar 29 Nov") and the effect.
+- **Forward a WhatsApp voice note.** Long-press the note → Share → DabbaDesk (installed app on Android), or upload it. If the note doesn't say who sent it, the app asks *"Kiska message hai?"*.
+- **Ask instead of guess.** With two Rohits it asks "which one?". A vague "thoda kam bhejna" is never saved.
+- **What to cook.** Dabbas and total roti for any day and meal.
+- **Packer screen.** The aunty creates a one-time invite code and sends it on WhatsApp. The packer sees only the packing list: big rows, *Pack kiya*, and **Sunao** (read the list aloud in Hindi). A change after a dabba was packed shows **"Check karo"** until it is checked.
+- **Month ledger.** Skipped and extra meals per customer, with the ₹ adjustment and bill. It's a record only; no payments.
+- **Add customers** by voice ("Naya customer Amit, lunch aur dinner, assi rupaye"), by form, or from phone contacts (Android Chrome).
+- **Display language** हिंदी / Hinglish / English. You can always speak in any language.
+- **Accounts:**
+  - The owner logs in with phone + 6-digit PIN (scrypt-hashed) and gets a one-time recovery code.
+  - Packers join with a single-use code that expires in 15 minutes, and the owner can remove them.
+  - 5 wrong tries lock for 15 minutes.
+  - Demo kitchens are deleted after 24 hours.
+- **Privacy:** audio is transcribed and discarded, never stored.
+
+## How it's built
+
+```
+Phone (installable PWA: mic, WhatsApp share target, offline last list)
+   │  audio / text
+   ▼
+Node server (standard library only, built-in SQLite)
+   ├─ /api/stt    → Sarvam saaras:v4 (codemix, roster key-terms)       [fallback: browser mic / typing]
+   ├─ /api/parse  → Gemini | OpenAI | Sarvam-105b → JSON proposal      [fallback: rule parser]
+   ├─ prepare     → deterministic validation: customer match, dates, quantities, packed-state preview
+   ├─ /api/apply  → transactional write, history, version bump → other phones refresh within ~3 s
+   └─ /api/tts    → Sarvam Bulbul Hindi voice                          [fallback: browser speechSynthesis]
+```
+
+- `server/domain.js`: customers, dated orders, proposal checks, packing, month ledger.
+- `server/parser-rules.js`: keyless Hinglish/Hindi/English parser.
+- `server/ai.js`: Sarvam speech-to-text and text-to-speech, plus the AI parser with prompt and fallbacks.
+- `server/auth.js`: PIN, recovery code, invites, sessions, rate limits.
+- `public/`: the phone-first app, three display languages, service worker and manifest.
+- `eval/`: 24 recorded-note scenarios with expected results, and a scorer.
+
+## Evaluation
+
+`eval/expected.csv` lists 24 scenarios:
+- 12 spoken by the kitchen owner and 12 customer voice notes;
+- Hinglish, Hindi, English and one regional language;
+- 4 with real kitchen or street noise;
+- at least 4 speakers.
+
+They include traps: two customers named Rohit, a note with no name, a vague quantity, and a change after packing.
+
+The scorer reports two numbers:
+- **correct before any edit:** the share of notes the app got fully right before the aunty changed anything;
+- **ready-but-wrong:** cases where the app would have let a wrong change be confirmed without a warning. The target is zero.
+
+| Run | Result |
+|---|---|
+| Written scripts, keyless rule parser | 24/24, 0 unsafe |
+| Recorded voice notes, Sarvam + AI parser | *(to be filled after recordings)* |
+
+The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
+
+## Cost
+
+Based on Sarvam's published prices: speech-to-text is about ₹29/hour, so a 10-second note costs about ₹0.08. Parsing is a fraction of a paisa. A 40-customer kitchen with about 10 changes a day costs a few rupees a day. Every paid service has a free fallback, so the app keeps working if a key runs out.

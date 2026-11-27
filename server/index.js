@@ -1,0 +1,282 @@
+// DabbaDesk HTTP server. Node standard library only.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openDb, getVersion } from './db.js';
+import { todayIST, isDate, addDays } from './dates.js';
+import * as D from './domain.js';
+import * as A from './auth.js';
+import { keyStatus, transcribe, speak, interpret, AiError } from './ai.js';
+
+loadDotEnv();
+const PORT = Number(process.env.PORT || 3000);
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const db = openDb();
+A.cleanupDemoKitchens(db);
+setInterval(() => A.cleanupDemoKitchens(db), 60 * 60 * 1000).unref();
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+
+// ---------- simple in-memory rate limits (protect paid API credits on a public link) ----------
+const buckets = new Map();
+function limit(key, max, windowMs) {
+  const now = Date.now();
+  const b = buckets.get(key);
+  if (!b || b.reset < now) { buckets.set(key, { n: 1, reset: now + windowMs }); return; }
+  if (++b.n > max) throw new D.DomainError('rate_limited', 'Too many requests. Please wait a few minutes and try again.', 429);
+}
+setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k); }, 10 * 60 * 1000).unref();
+const HOUR = 60 * 60 * 1000;
+// recently applied note ids → result, so a double tap or network retry never applies a change twice
+const applied = new Map();
+setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [k, v] of applied) if (v.at < cut) applied.delete(k); }, 5 * 60 * 1000).unref();
+
+// ---------- helpers ----------
+function loadDotEnv() {
+  try {
+    for (const line of fs.readFileSync('.env', 'utf8').split('\n')) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
+  } catch { /* no .env: keyless mode */ }
+}
+function send(res, status, body, headers = {}) {
+  const isBuf = Buffer.isBuffer(body);
+  res.writeHead(status, { 'content-type': isBuf ? 'application/octet-stream' : 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  res.end(isBuf ? body : JSON.stringify(body));
+}
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > limit) { reject(new D.DomainError('too_large', 'Request too large.', 413)); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+async function json(req) {
+  const buf = await readBody(req, 64 * 1024);
+  if (!buf.length) return {};
+  let v;
+  try { v = JSON.parse(buf.toString('utf8')); } catch { throw new D.DomainError('bad_json', 'Invalid JSON body.'); }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new D.DomainError('bad_json', 'Expected a JSON object.');
+  return v;
+}
+function cookies(req) {
+  const safe = (v) => { try { return decodeURIComponent(v); } catch { return ''; } };
+  return Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(p => p[0]).map(([k, ...v]) => [k, safe(v.join('='))]));
+}
+function setCookie(req, res, token) {
+  const secure = process.env.COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https';
+  res.setHeader('set-cookie', `${A.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? 60 * 60 * 24 * 180 : 0}${secure ? '; Secure' : ''}`);
+}
+// Behind a hosting proxy set TRUST_PROXY=1: the proxy appends the real client IP as the right-most hop.
+const ip = (req) => {
+  if (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',').pop().trim();
+  return String(req.socket.remoteAddress || '');
+};
+function kitchenOf(session) { return db.prepare('SELECT * FROM kitchens WHERE id = ?').get(session.kitchen_id); }
+function requireSession(req, role) {
+  const s = A.readSession(db, cookies(req)[A.COOKIE]);
+  if (!s) throw new D.DomainError('auth', 'Please log in.', 401);
+  if (role === 'owner' && s.role !== 'owner') throw new D.DomainError('forbidden', 'Only the kitchen owner can do this.', 403);
+  return s;
+}
+const actorOf = (s) => (s.role === 'owner' ? 'owner' : s.packer_name || 'packer');
+function me(s) {
+  const k = kitchenOf(s);
+  return { role: s.role, kitchen: { id: k.id, name: k.name, lang: k.lang, is_demo: Boolean(k.is_demo), roti_per_dabba: k.roti_per_dabba, phone_last4: k.phone ? k.phone.slice(-4) : null },
+    packer: s.packer_name ?? null, today: todayIST(), keys: keyStatus() };
+}
+
+// ---------- routes ----------
+const routes = {
+  'GET /api/health': () => ({ ok: true, today: todayIST(), keys: keyStatus() }),
+
+  'POST /api/auth/signup': async (req, res) => {
+    limit(`signup:${ip(req)}`, 10, HOUR); limit('signup:all', 300, HOUR);
+    const body = await json(req);
+    const { kitchenId, recovery } = A.signup(db, body);
+    setCookie(req, res, A.createSession(db, kitchenId, 'owner'));
+    return { recovery };
+  },
+  'POST /api/auth/login': async (req, res) => {
+    limit(`login:${ip(req)}`, 40, HOUR);
+    const id = A.login(db, await json(req), ip(req));
+    setCookie(req, res, A.createSession(db, id, 'owner'));
+    return { ok: true };
+  },
+  'POST /api/auth/recover': async (req, res) => {
+    limit(`recover:${ip(req)}`, 10, HOUR);
+    const { kitchenId, recovery } = A.recover(db, await json(req), ip(req));
+    setCookie(req, res, A.createSession(db, kitchenId, 'owner'));
+    return { recovery };
+  },
+  'POST /api/auth/demo': async (req, res) => {
+    limit(`demo:${ip(req)}`, 20, HOUR); limit('demo:all', 400, HOUR);
+    const body = await json(req);
+    setCookie(req, res, A.createSession(db, A.createDemoKitchen(db, body.lang), 'owner'));
+    return { ok: true };
+  },
+  'POST /api/auth/join': async (req, res) => {
+    limit(`join:${ip(req)}`, 20, HOUR);
+    const { kitchenId, packerId } = A.joinAsPacker(db, await json(req), ip(req));
+    setCookie(req, res, A.createSession(db, kitchenId, 'packer', packerId));
+    return { ok: true };
+  },
+  'POST /api/auth/logout': async (req, res) => {
+    A.destroySession(db, cookies(req)[A.COOKIE]);
+    setCookie(req, res, '');
+    return { ok: true };
+  },
+  'GET /api/me': (req) => me(requireSession(req)),
+
+  'POST /api/settings': async (req) => {
+    const s = requireSession(req, 'owner');
+    const body = await json(req);
+    if (body.lang) db.prepare('UPDATE kitchens SET lang = ? WHERE id = ?').run(A.safeLang(body.lang), s.kitchen_id);
+    if (body.name) db.prepare('UPDATE kitchens SET name = ? WHERE id = ?').run(String(body.name).trim().slice(0, 60), s.kitchen_id);
+    if (body.roti_per_dabba !== undefined) {
+      const n = Number(body.roti_per_dabba);
+      if (!Number.isInteger(n) || n < 0 || n > 20) throw new D.DomainError('invalid', 'Roti per dabba must be 0–20.');
+      db.prepare('UPDATE kitchens SET roti_per_dabba = ? WHERE id = ?').run(n, s.kitchen_id);
+    }
+    return me(s);
+  },
+
+  'GET /api/version': (req) => ({ version: getVersion(db, requireSession(req).kitchen_id), today: todayIST() }),
+  'GET /api/board': (req, res, url) => {
+    const s = requireSession(req);
+    const date = url.searchParams.get('date') || todayIST();
+    return { ...D.board(db, kitchenOf(s), date), version: getVersion(db, s.kitchen_id) };
+  },
+  'GET /api/customers': (req) => ({ customers: D.listCustomers(db, requireSession(req, 'owner').kitchen_id) }),
+  'POST /api/customers': async (req) => {
+    const s = requireSession(req, 'owner');
+    return { id: D.addCustomer(db, s.kitchen_id, await json(req)) };
+  },
+  'POST /api/customers/import': async (req) => {
+    const s = requireSession(req, 'owner');
+    return D.importContacts(db, s.kitchen_id, (await json(req)).contacts);
+  },
+  'GET /api/history': (req) => ({ events: D.history(db, requireSession(req, 'owner').kitchen_id) }),
+  'GET /api/ledger': (req, res, url) => {
+    const s = requireSession(req, 'owner');
+    return D.ledger(db, kitchenOf(s), url.searchParams.get('month') || todayIST().slice(0, 7));
+  },
+
+  'POST /api/stt': async (req) => {
+    const s = requireSession(req, 'owner');
+    limit(`stt:${s.kitchen_id}`, 60, HOUR); limit(`stt-ip:${ip(req)}`, 150, HOUR);
+    const audio = await readBody(req, 8 * 1024 * 1024);
+    return transcribe(audio, String(req.headers['content-type'] || 'audio/webm'), D.listCustomers(db, s.kitchen_id));
+  },
+  'POST /api/parse': async (req) => {
+    const s = requireSession(req, 'owner');
+    limit(`parse:${s.kitchen_id}`, 150, HOUR); limit(`parse-ip:${ip(req)}`, 400, HOUR);
+    const body = await json(req);
+    const text = String(body.text ?? '').trim();
+    if (!text) throw new D.DomainError('empty', 'Say or type a change first.');
+    if (text.length > 1500) throw new D.DomainError('too_long', 'Please keep it to a short message.');
+    const today = todayIST();
+    const customers = D.listCustomers(db, s.kitchen_id);
+    const contextDate = isDate(body.date) && body.date >= today ? body.date : addDays(today, 1);
+    const { raw, parser, fallback_reason } = await interpret(text, customers, { today, contextDate, contextMeal: body.meal });
+    return { ...D.prepareProposal(db, kitchenOf(s), raw, today), raw, parser, fallback_reason, text };
+  },
+  'POST /api/prepare': async (req) => {
+    const s = requireSession(req, 'owner');
+    const body = await json(req);
+    return D.prepareProposal(db, kitchenOf(s), body.raw, todayIST());
+  },
+  'POST /api/apply': async (req) => {
+    const s = requireSession(req, 'owner');
+    const body = await json(req);
+    const source = ['voice', 'voice_note', 'typed', 'browser_mic'].includes(body.source) ? body.source : 'typed';
+    const noteKey = body.note_id ? `${s.kitchen_id}:${String(body.note_id).slice(0, 64)}` : null;
+    if (noteKey && applied.has(noteKey)) return { ...applied.get(noteKey).result, repeated: true };
+    const result = D.applyProposal(db, kitchenOf(s), body.raw, { actor: 'owner', source, transcript: typeof body.text === 'string' ? body.text : null });
+    if (noteKey) applied.set(noteKey, { result, at: Date.now() });
+    return result;
+  },
+  'POST /api/pack': async (req) => {
+    const s = requireSession(req);
+    const b = await json(req);
+    D.markPacked(db, kitchenOf(s), String(b.customer_id ?? ''), b.date, b.meal, actorOf(s), b.revision);
+    return { ok: true };
+  },
+  'POST /api/check': async (req) => {
+    const s = requireSession(req);
+    const b = await json(req);
+    D.confirmCheck(db, kitchenOf(s), String(b.customer_id ?? ''), b.date, b.meal, actorOf(s));
+    return { ok: true };
+  },
+  'POST /api/tts': async (req) => {
+    const s = requireSession(req);
+    limit(`tts:${s.kitchen_id}`, 60, HOUR);
+    const b = await json(req);
+    const audio = await speak(String(b.text ?? ''), b.lang === 'en' ? 'en-IN' : 'hi-IN');
+    return { __audio: audio };
+  },
+  'GET /api/packers': (req) => ({ packers: A.listPackers(db, requireSession(req, 'owner').kitchen_id) }),
+  'POST /api/packers/invite': async (req) => {
+    const s = requireSession(req, 'owner');
+    const inv = A.createInvite(db, s.kitchen_id, (await json(req)).name);
+    return { ...inv, kitchen: s.kitchen_id };
+  },
+};
+
+function routeFor(method, pathname) {
+  const key = `${method} ${pathname}`;
+  if (routes[key]) return { handler: routes[key] };
+  let m;
+  if ((m = pathname.match(/^\/api\/customers\/([\w-]+)$/))) {
+    if (method === 'PATCH') return { handler: async (req) => { const s = requireSession(req, 'owner'); D.updateCustomer(db, s.kitchen_id, m[1], await json(req)); return { ok: true }; } };
+    if (method === 'DELETE') return { handler: (req) => { const s = requireSession(req, 'owner'); D.removeCustomer(db, s.kitchen_id, m[1]); return { ok: true }; } };
+  }
+  if ((m = pathname.match(/^\/api\/packers\/([\w-]+)$/)) && method === 'DELETE')
+    return { handler: (req) => { const s = requireSession(req, 'owner'); A.revokePacker(db, s.kitchen_id, m[1]); return { ok: true }; } };
+  return null;
+}
+
+function serveStatic(req, res, pathname) {
+  let decoded;
+  try { decoded = decodeURIComponent(pathname); } catch { return send(res, 400, { error: 'bad_path' }); }
+  let file = path.normalize(path.join(PUBLIC, decoded));
+  if (!file.startsWith(PUBLIC)) return send(res, 403, { error: 'forbidden' });
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html'); // SPA routes like /join
+  const ext = path.extname(file);
+  res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300' });
+  fs.createReadStream(file).pipe(res);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('referrer-policy', 'same-origin');
+  res.setHeader('permissions-policy', 'microphone=(self), contacts=(self)');
+  if (!url.pathname.startsWith('/api/')) {
+    try { return serveStatic(req, res, url.pathname); } catch { return send(res, 500, { error: 'server_error' }); }
+  }
+  const route = routeFor(req.method, url.pathname);
+  if (!route) return send(res, 404, { error: 'not_found', message: 'Unknown endpoint.' });
+  try {
+    const result = await route.handler(req, res, url);
+    if (result?.__audio) return send(res, 200, result.__audio, { 'content-type': 'audio/wav' });
+    send(res, 200, result ?? { ok: true });
+  } catch (err) {
+    const status = err.status || 500;
+    if (status >= 500 && !(err instanceof AiError)) console.error(err);
+    send(res, status, { error: err.code || 'server_error', message: status === 500 ? 'Something went wrong. Please try again.' : err.message });
+  }
+});
+
+process.on('unhandledRejection', (e) => console.error('unhandled', e));
+process.on('uncaughtException', (e) => console.error('uncaught', e));
+
+server.listen(PORT, () => {
+  const k = keyStatus();
+  console.log(`DabbaDesk running on http://localhost:${PORT}`);
+  console.log(`Speech (Sarvam): ${k.sarvam ? 'on' : 'key not set → browser mic / typing'} · Parser: ${k.parser}`);
+});

@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+test/screens/
+docs/screens/index.html
+eval/audio/*
+!eval/audio/.gitkeep
+eval/results/
+.DS_Store

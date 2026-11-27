@@ -1,0 +1,110 @@
+// AI layer behaviour with mocked network calls (no real keys needed).
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { interpret, transcribe, keyStatus, parserProvider } from '../server/ai.js';
+
+const customers = [
+  { id: 'c1', name: 'Rohit Sharma', aliases: [], lunch: 1, dinner: 1, extra_lunch: 0, extra_dinner: 0 },
+  { id: 'c2', name: 'Neha', aliases: ['नेहा'], lunch: 1, dinner: 1, extra_lunch: 0, extra_dinner: 0 },
+];
+const TODAY = '2026-11-28';
+const realFetch = globalThis.fetch;
+const saved = {};
+const KEYS = ['SARVAM_API_KEY', 'GEMINI_API_KEY', 'OPENAI_API_KEY', 'PARSER'];
+beforeEach(() => { for (const k of KEYS) { saved[k] = process.env[k]; delete process.env[k]; } });
+afterEach(() => { globalThis.fetch = realFetch; for (const k of KEYS) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+
+const jsonRes = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
+
+test('no keys → rules parser, nothing sent over the network', async () => {
+  globalThis.fetch = () => { throw new Error('network must not be used'); };
+  assert.equal(parserProvider(), 'rules');
+  const r = await interpret('Neha ka kal lunch cancel', customers, { today: TODAY });
+  assert.equal(r.parser, 'rules');
+  assert.equal(r.raw.changes[0].who, 'Neha');
+});
+
+test('gemini key → gemini used, JSON parsed (even inside code fences)', async () => {
+  process.env.GEMINI_API_KEY = 'test';
+  let called = null;
+  globalThis.fetch = async (url, opts) => {
+    called = { url: String(url), headers: opts.headers, body: JSON.parse(opts.body) };
+    return jsonRes({ candidates: [{ content: { parts: [{ text: '```json\n{"intent":"changes","changes":[{"who":"Rohit Sharma","start":"2026-11-29","end":"2026-11-29","meals":["lunch"],"dabbas":{"op":"set","value":0},"extra":null}]}\n```' }] } }] });
+  };
+  const r = await interpret('Rohit Sharma ka kal lunch cancel', customers, { today: TODAY });
+  assert.equal(r.parser, 'gemini');
+  assert.match(called.url, /generativelanguage\.googleapis\.com/);
+  assert.equal(called.headers['x-goog-api-key'], 'test');
+  assert.match(called.body.contents[0].parts[0].text, /2026-11-29 = Sunday \(tomorrow \/ kal\)/);
+  assert.equal(r.raw.changes[0].who, 'Rohit Sharma');
+});
+
+test('retired Gemini model name (404) → retries the rolling alias', async () => {
+  process.env.GEMINI_API_KEY = 'test';
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (urls.length === 1) return new Response('model not found', { status: 404 });
+    return jsonRes({ candidates: [{ content: { parts: [{ text: '{"intent":"no_change","changes":[]}' }] } }] });
+  };
+  const r = await interpret('kuch nahi', customers, { today: TODAY });
+  assert.equal(r.parser, 'gemini');
+  assert.match(urls[0], /gemini-3\.8-flash:generateContent/);
+  assert.match(urls[1], /gemini-flash-latest:generateContent/);
+});
+
+test('LLM error → falls back to rules with a reason', async () => {
+  process.env.OPENAI_API_KEY = 'test';
+  globalThis.fetch = async () => new Response('rate limited', { status: 429 });
+  const r = await interpret('Neha ka kal lunch cancel', customers, { today: TODAY });
+  assert.equal(r.parser, 'rules');
+  assert.match(r.fallback_reason, /429/);
+  assert.equal(r.raw.changes[0].who, 'Neha');
+});
+
+test('LLM returns junk → falls back to rules', async () => {
+  process.env.OPENAI_API_KEY = 'test';
+  globalThis.fetch = async () => jsonRes({ choices: [{ message: { content: 'Sure! Here is what I think…' } }] });
+  const r = await interpret('Neha ka kal lunch cancel', customers, { today: TODAY });
+  assert.equal(r.parser, 'rules');
+});
+
+test('PARSER=sarvam forces Sarvam chat when its key exists', async () => {
+  process.env.SARVAM_API_KEY = 's'; process.env.GEMINI_API_KEY = 'g'; process.env.PARSER = 'sarvam';
+  let url;
+  globalThis.fetch = async (u) => { url = String(u); return jsonRes({ choices: [{ message: { content: '{"intent":"no_change","changes":[]}' } }] }); };
+  const r = await interpret('Vivek here, no change', customers, { today: TODAY });
+  assert.equal(r.parser, 'sarvam');
+  assert.match(url, /api\.sarvam\.ai\/v1\/chat\/completions/);
+  assert.equal(keyStatus().parser, 'sarvam');
+});
+
+test('transcribe without key → clear "key not set" error', async () => {
+  await assert.rejects(() => transcribe(Buffer.from('x'), 'audio/webm', customers), (e) => e.code === 'key_not_set' && e.status === 503);
+});
+
+test('transcribe sends multipart with model/mode and retries without key terms on 400', async () => {
+  process.env.SARVAM_API_KEY = 'k';
+  const calls = [];
+  globalThis.fetch = async (url, opts) => {
+    calls.push({ url: String(url), form: opts.body, headers: opts.headers });
+    if (calls.length === 1) return new Response('{"error":"unknown field keyterms"}', { status: 400 });
+    return jsonRes({ transcript: 'Neha ka kal lunch cancel', language_code: 'hi-IN' });
+  };
+  const r = await transcribe(Buffer.from('fake-audio'), 'audio/ogg', customers);
+  assert.equal(r.transcript, 'Neha ka kal lunch cancel');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].headers['api-subscription-key'], 'k');
+  assert.equal(calls[0].form.get('model'), 'saaras:v4');
+  assert.equal(calls[0].form.get('mode'), 'codemix');
+  assert.ok(JSON.parse(calls[0].form.get('keyterms')).includes('Rohit Sharma'));
+  assert.equal(calls[0].form.getAll('keyterms').length, 1);
+  assert.equal(calls[1].form.getAll('keyterms').length, 0);
+  assert.equal(calls[0].form.get('file').name, 'note.ogg');
+});
+
+test('transcribe with empty transcript → friendly retry message', async () => {
+  process.env.SARVAM_API_KEY = 'k';
+  globalThis.fetch = async () => jsonRes({ transcript: '  ' });
+  await assert.rejects(() => transcribe(Buffer.from('a'), 'audio/webm', customers), (e) => e.code === 'stt_empty');
+});

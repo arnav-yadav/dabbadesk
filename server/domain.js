@@ -1,0 +1,430 @@
+// Kitchen domain: customers, dated orders, proposals from speech, packing and the month ledger.
+// AI only proposes. Everything that changes data goes through this deterministic code.
+import crypto from 'node:crypto';
+import { tx, bumpVersion } from './db.js';
+import { todayIST, isDate, addDays, dateRange, monthDays } from './dates.js';
+
+export const MEALS = ['lunch', 'dinner'];
+export const MAX_DAYS_AHEAD = 60;
+const nowIso = () => new Date().toISOString();
+export const newId = (prefix) => `${prefix}_${crypto.randomBytes(6).toString('base64url')}`;
+
+export class DomainError extends Error {
+  constructor(code, message, status = 400) { super(message); this.code = code; this.status = status; }
+}
+
+// ---------- demo roster (matches r2/recording_pack) ----------
+export const DEMO_ROSTER = [
+  { name: 'Rohit Sharma', aliases: ['रोहित शर्मा'], lunch: 1, dinner: 1, extra: 0, price: 90 },
+  { name: 'Rohit Verma', aliases: ['रोहित वर्मा'], lunch: 1, dinner: 0, extra: 0, price: 80 },
+  { name: 'Neha', aliases: ['नेहा'], lunch: 1, dinner: 1, extra: 0, price: 90 },
+  { name: 'Aman', aliases: ['अमन'], lunch: 1, dinner: 1, extra: 0, price: 90 },
+  { name: 'Priya', aliases: ['प्रिया'], lunch: 1, dinner: 1, extra: 0, price: 90 },
+  { name: 'Kunal', aliases: ['कुणाल', 'कुनाल'], lunch: 1, dinner: 1, extra: 0, price: 80 },
+  { name: 'Meera', aliases: ['मीरा'], lunch: 0, dinner: 1, extra: 0, price: 80 },
+  { name: 'Dev', aliases: ['देव'], lunch: 1, dinner: 1, extra: 2, price: 100 },
+  { name: 'Isha', aliases: ['ईशा', 'इशा'], lunch: 1, dinner: 1, extra: 0, price: 90 },
+  { name: 'Sana', aliases: ['सना'], lunch: 1, dinner: 1, extra: 0, price: 90 },
+  { name: 'Vivek', aliases: ['विवेक'], lunch: 1, dinner: 1, extra: 1, price: 90 },
+];
+
+export function createKitchen(db, { name, phone = null, pinHash = null, recoveryHash = null, lang = 'hinglish', isDemo = false }) {
+  const id = newId('k');
+  db.prepare(`INSERT INTO kitchens (id, name, phone, pin_hash, recovery_hash, lang, is_demo, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, name, phone, pinHash, recoveryHash, lang, isDemo ? 1 : 0, nowIso());
+  bumpVersion(db, id);
+  return id;
+}
+
+export function seedDemoRoster(db, kitchenId) {
+  // demo customers have "always" been customers, so the month ledger has a full history to show
+  for (const c of DEMO_ROSTER) addCustomer(db, kitchenId, c, { log: false, fromDate: '2000-01-01' });
+}
+
+// ---------- customers ----------
+function cleanCount(v, max, label) {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > max) throw new DomainError('invalid', `${label} must be a whole number from 0 to ${max}.`);
+  return n;
+}
+
+export function addCustomer(db, kitchenId, input, { log = true, actor = 'owner', source = 'form', transcript = null, fromDate = todayIST() } = {}) {
+  const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 60) throw new DomainError('invalid', 'Customer name is required (max 60 characters).');
+  const dupe = db.prepare('SELECT id FROM customers WHERE kitchen_id = ? AND active = 1 AND lower(name) = lower(?)').get(kitchenId, name);
+  if (dupe) throw new DomainError('duplicate', `${name} is already a customer.`);
+  const extra = cleanCount(input.extra ?? 0, 20, 'Extra roti');
+  const row = {
+    id: newId('c'), name,
+    phone: input.phone ? String(input.phone).replace(/[^\d+]/g, '').slice(0, 16) : null,
+    aliases: JSON.stringify((input.aliases ?? []).map(String).slice(0, 5)),
+    lunch: cleanCount(input.lunch ?? 1, 10, 'Lunch dabbas'),
+    dinner: cleanCount(input.dinner ?? 1, 10, 'Dinner dabbas'),
+    price: cleanCount(input.price ?? 0, 5000, 'Price'),
+  };
+  db.prepare(`INSERT INTO customers (id, kitchen_id, name, phone, aliases, lunch, dinner, extra_lunch, extra_dinner, price, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(row.id, kitchenId, row.name, row.phone, row.aliases,
+    row.lunch, row.dinner, row.lunch ? extra : 0, row.dinner ? extra : 0, row.price, nowIso());
+  savePlan(db, row.id, fromDate, { lunch: row.lunch, dinner: row.dinner, extra_lunch: row.lunch ? extra : 0, extra_dinner: row.dinner ? extra : 0, price: row.price });
+  if (log) logEvent(db, kitchenId, actor, 'customer_added', source, transcript, { name, lunch: row.lunch, dinner: row.dinner, extra, price: row.price });
+  bumpVersion(db, kitchenId);
+  return row.id;
+}
+
+export function updateCustomer(db, kitchenId, customerId, input) {
+  const c = getCustomer(db, kitchenId, customerId);
+  const next = {
+    name: input.name !== undefined ? String(input.name).trim().slice(0, 60) || c.name : c.name,
+    lunch: input.lunch !== undefined ? cleanCount(input.lunch, 10, 'Lunch dabbas') : c.lunch,
+    dinner: input.dinner !== undefined ? cleanCount(input.dinner, 10, 'Dinner dabbas') : c.dinner,
+    extra_lunch: input.extra_lunch !== undefined ? cleanCount(input.extra_lunch, 20, 'Extra roti') : c.extra_lunch,
+    extra_dinner: input.extra_dinner !== undefined ? cleanCount(input.extra_dinner, 20, 'Extra roti') : c.extra_dinner,
+    price: input.price !== undefined ? cleanCount(input.price, 5000, 'Price') : c.price,
+  };
+  db.prepare(`UPDATE customers SET name = ?, lunch = ?, dinner = ?, extra_lunch = ?, extra_dinner = ?, price = ? WHERE id = ? AND kitchen_id = ?`)
+    .run(next.name, next.lunch, next.dinner, next.extra_lunch, next.extra_dinner, next.price, c.id, kitchenId);
+  // new terms apply from today; earlier days keep the plan and price they had
+  if (!db.prepare('SELECT 1 FROM plan_history WHERE customer_id = ?').get(c.id)) savePlan(db, c.id, istDate(c.created_at), c);
+  savePlan(db, c.id, todayIST(), next);
+  logEvent(db, kitchenId, 'owner', 'customer_updated', 'form', null, { name: next.name });
+  bumpVersion(db, kitchenId);
+}
+
+export function removeCustomer(db, kitchenId, customerId) {
+  const c = getCustomer(db, kitchenId, customerId);
+  db.prepare('UPDATE customers SET active = 0, removed_at = ? WHERE id = ? AND kitchen_id = ?').run(todayIST(), c.id, kitchenId);
+  logEvent(db, kitchenId, 'owner', 'customer_removed', 'form', null, { name: c.name });
+  bumpVersion(db, kitchenId);
+}
+
+export function importContacts(db, kitchenId, contacts) {
+  if (!Array.isArray(contacts) || !contacts.length) throw new DomainError('invalid', 'No contacts selected.');
+  const added = [], skipped = [];
+  for (const contact of contacts.slice(0, 100)) {
+    const name = String(contact?.name ?? '').trim();
+    if (!name) continue;
+    try {
+      addCustomer(db, kitchenId, { name, phone: contact.phone, lunch: 1, dinner: 1, extra: 0, price: 0 }, { log: false });
+      added.push(name);
+    } catch { skipped.push(name); }
+  }
+  logEvent(db, kitchenId, 'owner', 'contacts_imported', 'contacts', null, { added, skipped });
+  return { added, skipped };
+}
+
+export function listCustomers(db, kitchenId) {
+  return db.prepare('SELECT * FROM customers WHERE kitchen_id = ? AND active = 1 ORDER BY name COLLATE NOCASE').all(kitchenId)
+    .map(c => ({ ...c, aliases: JSON.parse(c.aliases) }));
+}
+
+export function getCustomer(db, kitchenId, customerId) {
+  const c = db.prepare('SELECT * FROM customers WHERE id = ? AND kitchen_id = ? AND active = 1').get(String(customerId ?? ''), kitchenId);
+  if (!c) throw new DomainError('customer', 'Customer not found.', 404);
+  return { ...c, aliases: JSON.parse(c.aliases) };
+}
+
+// ---------- plans over time ----------
+const istDate = (iso) => todayIST(new Date(iso));
+function savePlan(db, customerId, fromDate, p) {
+  db.prepare(`INSERT INTO plan_history (customer_id, from_date, lunch, dinner, extra_lunch, extra_dinner, price) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(customer_id, from_date) DO UPDATE SET lunch = excluded.lunch, dinner = excluded.dinner, extra_lunch = excluded.extra_lunch, extra_dinner = excluded.extra_dinner, price = excluded.price`)
+    .run(customerId, fromDate, p.lunch, p.dinner, p.extra_lunch, p.extra_dinner, p.price);
+}
+// The plan in force for a customer on a date, or null if they were not a customer that day.
+export function planAt(db, customer, date) {
+  if (customer.removed_at && date > customer.removed_at) return null;
+  const p = db.prepare('SELECT * FROM plan_history WHERE customer_id = ? AND from_date <= ? ORDER BY from_date DESC LIMIT 1').get(customer.id, date);
+  if (p) return p;
+  const any = db.prepare('SELECT 1 FROM plan_history WHERE customer_id = ?').get(customer.id);
+  if (any) return null; // before they joined
+  return date >= istDate(customer.created_at) ? customer : null; // legacy rows without history
+}
+
+// ---------- orders ----------
+function defaultsAt(db, customer, date, meal) {
+  const p = planAt(db, customer, date) ?? { lunch: 0, dinner: 0, extra_lunch: 0, extra_dinner: 0 };
+  return { dabbas: p[meal], extra: p[`extra_${meal}`] };
+}
+
+export function getOrder(db, kitchenId, customer, date, meal) {
+  const row = db.prepare('SELECT * FROM orders WHERE kitchen_id = ? AND customer_id = ? AND date = ? AND meal = ?').get(kitchenId, customer.id, date, meal);
+  if (row) return row;
+  return { ...defaultsAt(db, customer, date, meal), revision: 0, packed_dabbas: null, packed_extra: null, packed_at: null, needs_check: 0, checked_at: null };
+}
+
+function writeOrder(db, kitchenId, customerId, date, meal, values) {
+  db.prepare(`INSERT INTO orders (kitchen_id, customer_id, date, meal, dabbas, extra, revision, packed_dabbas, packed_extra, packed_at, needs_check, checked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(kitchen_id, customer_id, date, meal) DO UPDATE SET
+      dabbas = excluded.dabbas, extra = excluded.extra, revision = excluded.revision,
+      packed_dabbas = excluded.packed_dabbas, packed_extra = excluded.packed_extra, packed_at = excluded.packed_at,
+      needs_check = excluded.needs_check, checked_at = excluded.checked_at`)
+    .run(kitchenId, customerId, date, meal, values.dabbas, values.extra, values.revision,
+      values.packed_dabbas ?? null, values.packed_extra ?? null, values.packed_at ?? null, values.needs_check ? 1 : 0, values.checked_at ?? null);
+}
+
+export function board(db, kitchen, date) {
+  if (!isDate(date)) throw new DomainError('date', 'Invalid date.');
+  const customers = listCustomers(db, kitchen.id);
+  const meals = {};
+  for (const meal of MEALS) {
+    const rows = customers.map(c => {
+      const o = getOrder(db, kitchen.id, c, date, meal);
+      const d = defaultsAt(db, c, date, meal);
+      return {
+        customer_id: c.id, name: c.name, dabbas: o.dabbas, extra: o.extra,
+        changed: o.dabbas !== d.dabbas || o.extra !== d.extra, default_dabbas: d.dabbas, default_extra: d.extra,
+        packed: Boolean(o.packed_at), packed_dabbas: o.packed_dabbas, packed_extra: o.packed_extra,
+        needs_check: Boolean(o.needs_check), revision: o.revision,
+      };
+    }).filter(r => r.dabbas > 0 || r.default_dabbas > 0 || r.needs_check || r.packed);
+    const dabbas = rows.reduce((s, r) => s + r.dabbas, 0);
+    const extra = rows.reduce((s, r) => s + (r.dabbas > 0 ? r.extra : 0), 0);
+    meals[meal] = {
+      rows,
+      totals: { dabbas, extra_roti: extra, roti: dabbas * kitchen.roti_per_dabba + extra,
+        packed: rows.filter(r => r.packed && !r.needs_check && r.dabbas > 0).length,
+        to_pack: rows.filter(r => r.dabbas > 0 && !r.packed).length,
+        needs_check: rows.filter(r => r.needs_check).length },
+    };
+  }
+  return { date, roti_per_dabba: kitchen.roti_per_dabba, meals };
+}
+
+// ---------- matching spoken names to customers ----------
+// Titles and respect words people add around a name, in Latin and Devanagari script.
+const TITLES = new Set(['ji', 'jee', 'bhaiya', 'bhai', 'didi', 'aunty', 'auntie', 'uncle', 'sir', 'madam', 'mam', 'maam',
+  'mr', 'mrs', 'ms', 'miss', 'dr', 'smt', 'shrimati', 'srimati', 'shri', 'shree', 'sri',
+  'जी', 'भैया', 'भाई', 'दीदी', 'आंटी', 'अंकल', 'सर', 'मैडम', 'श्रीमती', 'श्री', 'डॉ', 'डॉक्टर']);
+export function normalizeName(s) {
+  const tokens = String(s ?? '').normalize('NFKC').toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  const kept = tokens.filter(w => !TITLES.has(w));
+  return (kept.length ? kept : tokens).join(' ');
+}
+
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[a.length][b.length];
+}
+
+export function matchCustomer(customers, who) {
+  const q = normalizeName(who);
+  if (!q) return { status: 'unknown', candidates: [] };
+  const forms = c => {
+    const full = normalizeName(c.name);
+    return { full, first: full.split(' ')[0], aliases: c.aliases.map(normalizeName) };
+  };
+  const exact = customers.filter(c => { const f = forms(c); return f.full === q || f.aliases.includes(q); });
+  if (exact.length === 1) {
+    // "Rahul" when the roster has Rahul, Rahul Jain and Rahul Mehta: she may mean any of them — ask.
+    const sameFirst = q.includes(' ') ? [] : customers.filter(c => c !== exact[0] && forms(c).first === q);
+    if (sameFirst.length) return { status: 'ambiguous', candidates: [exact[0], ...sameFirst] };
+    return { status: 'ok', customer: exact[0] };
+  }
+  const byFirst = customers.filter(c => { const f = forms(c); return f.first === q || f.aliases.some(a => a.split(' ')[0] === q) || q.startsWith(`${f.first} `); });
+  if (byFirst.length === 1) return { status: 'ok', customer: byFirst[0] };
+  if (byFirst.length > 1) return { status: 'ambiguous', candidates: byFirst };
+  // every spoken word is part of the name ("Bhattacharya", "Kamla Devi" for "Smt Kamla Devi")
+  const qWords = q.split(' ');
+  const byWords = customers.filter(c => { const words = forms(c).full.split(' '); return qWords.every(w => words.includes(w)); });
+  if (byWords.length === 1) return { status: 'ok', customer: byWords[0] };
+  if (byWords.length > 1) return { status: 'ambiguous', candidates: byWords };
+  const fuzzy = customers.filter(c => { const f = forms(c); return q.length >= 4 && (lev(q, f.full) <= 1 || lev(q, f.first) <= 1); });
+  if (fuzzy.length === 1) return { status: 'ok', customer: fuzzy[0] };
+  if (fuzzy.length > 1) return { status: 'ambiguous', candidates: fuzzy };
+  return { status: 'unknown', candidates: [] };
+}
+
+// ---------- proposals ----------
+// Raw proposal (from any parser):
+// { intent: 'changes'|'add_customer'|'no_change'|'unclear',
+//   changes: [{ who, customer_id?, start, end, meals: [...], dabbas: {op:'set'|'default', value?}|null, extra: {op:'set'|'add', value}|null }],
+//   new_customer: { name, lunch, dinner, extra, price } | null, question }
+export function prepareProposal(db, kitchen, raw, today = todayIST()) {
+  const customers = listCustomers(db, kitchen.id);
+  const intent = ['changes', 'add_customer', 'no_change', 'unclear'].includes(raw?.intent) ? raw.intent : 'unclear';
+  const out = { intent, question: raw?.question ?? null, changes: [], new_customer: null, ready: false, today };
+
+  if (intent === 'add_customer') {
+    const nc = raw.new_customer ?? {};
+    const issues = [];
+    if (!String(nc.name ?? '').trim()) issues.push('name');
+    if (customers.some(c => normalizeName(c.name) === normalizeName(nc.name))) issues.push('duplicate');
+    out.new_customer = {
+      name: String(nc.name ?? '').trim(), lunch: clampInt(nc.lunch, 1, 10), dinner: clampInt(nc.dinner, 1, 10),
+      extra: clampInt(nc.extra, 0, 20), price: clampInt(nc.price, 0, 5000), price_missing: nc.price == null, issues,
+    };
+    out.ready = issues.length === 0;
+    return out;
+  }
+  if (intent !== 'changes') return out;
+
+  const rawChanges = Array.isArray(raw.changes) ? raw.changes.slice(0, 12) : [];
+  if (!rawChanges.length) { out.intent = 'unclear'; return out; }
+  let rowBudget = 120;
+  for (const ch of rawChanges) {
+    const issues = [];
+    let customer = null, candidates = [];
+    if (ch.customer_id) {
+      customer = customers.find(c => c.id === String(ch.customer_id)) ?? null;
+      if (!customer) issues.push('customer');
+    } else {
+      const m = matchCustomer(customers, ch.who);
+      if (m.status === 'ok') customer = m.customer;
+      else { issues.push(m.status === 'ambiguous' ? 'customer_ambiguous' : 'customer_unknown'); candidates = m.candidates; }
+    }
+    let start = isDate(ch.start) ? ch.start : null;
+    let end = isDate(ch.end) ? ch.end : start;
+    if (!start) issues.push('date');
+    else if (start < today) issues.push('date_past');
+    else if (end < start || end > addDays(today, MAX_DAYS_AHEAD)) issues.push('date_range');
+    let meals = Array.isArray(ch.meals) ? [...new Set(ch.meals.filter(m => MEALS.includes(m)))] : [];
+    if (!meals.length) issues.push('meal');
+    const dabbas = ch.dabbas && ['set', 'default'].includes(ch.dabbas.op) ? { op: ch.dabbas.op, value: ch.dabbas.op === 'set' ? clampInt(ch.dabbas.value, null, 10) : null } : null;
+    const extra = ch.extra && ['set', 'add'].includes(ch.extra.op) ? { op: ch.extra.op, value: clampInt(ch.extra.value, null, ch.extra.op === 'add' ? 20 : 20, ch.extra.op === 'add' ? -20 : 0) } : null;
+    if (dabbas?.op === 'set' && dabbas.value === null) issues.push('quantity');
+    if (extra && extra.value === null) issues.push('quantity');
+    if (!dabbas && !extra) issues.push('quantity');
+
+    const rows = [];
+    if (customer && !issues.some(i => i.startsWith('date')) && meals.length) {
+      for (const date of dateRange(start, end)) for (const meal of meals) {
+        if (rowBudget-- <= 0) { issues.push('too_many'); break; }
+        const before = getOrder(db, kitchen.id, customer, date, meal);
+        const after = applyOps(before, dabbas, extra, defaultsAt(db, customer, date, meal));
+        if (after.clamped) issues.push('extra_below_zero');
+        rows.push({ date, meal, before: { dabbas: before.dabbas, extra: before.extra }, after: { dabbas: after.dabbas, extra: after.extra },
+          packed: Boolean(before.packed_at), not_in_plan: customer[meal] === 0 && before.dabbas === 0 && (dabbas?.op !== 'set' || dabbas.value === 0) });
+      }
+    }
+    out.changes.push({
+      who: ch.who ?? null, customer: customer ? { id: customer.id, name: customer.name } : null,
+      candidates: candidates.map(c => ({ id: c.id, name: c.name })), start, end, meals, dabbas, extra,
+      issues: [...new Set(issues)], rows,
+    });
+  }
+  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'too_many']);
+  out.ready = out.changes.length > 0 && out.changes.every(c => !c.issues.some(i => blocking.has(i)));
+  return out;
+}
+
+function clampInt(v, fallback, max, min = 0) {
+  if (v === null || v === undefined || v === '') return fallback;
+  const n = Number(v);
+  if (!Number.isInteger(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function applyOps(before, dabbas, extra, def) {
+  let d = before.dabbas, e = before.extra, clamped = false;
+  if (dabbas?.op === 'set') d = dabbas.value;
+  if (dabbas?.op === 'default') { d = def.dabbas || 1; e = def.extra; }
+  if (extra?.op === 'set') e = extra.value;
+  if (extra?.op === 'add') { e = e + extra.value; if (e < 0) { e = 0; clamped = true; } }
+  if (d === 0) e = 0; // no dabba, no roti
+  return { dabbas: d, extra: e, clamped };
+}
+
+// Apply a prepared, ready proposal. Re-prepares server-side so stale or tampered input is never trusted.
+export function applyProposal(db, kitchen, raw, { actor = 'owner', source = 'voice', transcript = null, today = todayIST() } = {}) {
+  return tx(db, () => {
+    const prepared = prepareProposal(db, kitchen, raw, today);
+    if (!prepared.ready) throw new DomainError('not_ready', 'Some details are missing. Please complete the highlighted fields.');
+    if (prepared.intent === 'add_customer') {
+      const nc = prepared.new_customer;
+      const id = addCustomer(db, kitchen.id, nc, { actor, source, transcript });
+      return { added_customer: { id, name: nc.name }, applied: [] };
+    }
+    const applied = [];
+    for (const ch of prepared.changes) {
+      for (const r of ch.rows) {
+        const customer = getCustomer(db, kitchen.id, ch.customer.id);
+        const current = getOrder(db, kitchen.id, customer, r.date, r.meal);
+        const after = applyOps(current, ch.dabbas, ch.extra, defaultsAt(db, customer, r.date, r.meal));
+        if (after.dabbas === current.dabbas && after.extra === current.extra) continue;
+        const packed = Boolean(current.packed_at);
+        const differsFromPacked = packed && (after.dabbas !== current.packed_dabbas || after.extra !== current.packed_extra);
+        writeOrder(db, kitchen.id, customer.id, r.date, r.meal, {
+          ...current, dabbas: after.dabbas, extra: after.extra, revision: current.revision + 1,
+          needs_check: differsFromPacked, checked_at: differsFromPacked ? null : current.checked_at,
+        });
+        applied.push({ name: customer.name, customer_id: customer.id, date: r.date, meal: r.meal,
+          before: { dabbas: current.dabbas, extra: current.extra }, after: { dabbas: after.dabbas, extra: after.extra }, needs_check: differsFromPacked });
+      }
+    }
+    logEvent(db, kitchen.id, actor, 'changes_applied', source, transcript, { applied });
+    bumpVersion(db, kitchen.id);
+    return { applied };
+  });
+}
+
+// ---------- packing ----------
+export function markPacked(db, kitchen, customerId, date, meal, actor, expectedRevision) {
+  if (!MEALS.includes(meal) || !isDate(date)) throw new DomainError('invalid', 'Invalid date or meal.');
+  return tx(db, () => {
+    const c = getCustomer(db, kitchen.id, customerId);
+    const o = getOrder(db, kitchen.id, c, date, meal);
+    // the packer must be packing what they saw; if the order changed meanwhile, make them look again
+    if (expectedRevision !== undefined && expectedRevision !== null && Number(expectedRevision) !== Number(o.revision || 0))
+      throw new DomainError('stale', 'This dabba just changed. Please look at the updated list.', 409);
+    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, revision: o.revision || 0, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_at: nowIso(), needs_check: false, checked_at: null });
+    logEvent(db, kitchen.id, actor, 'packed', 'tap', null, { name: c.name, date, meal, dabbas: o.dabbas, extra: o.extra });
+    bumpVersion(db, kitchen.id);
+  });
+}
+
+export function confirmCheck(db, kitchen, customerId, date, meal, actor) {
+  return tx(db, () => {
+    const c = getCustomer(db, kitchen.id, customerId);
+    const o = getOrder(db, kitchen.id, c, date, meal);
+    if (!o.needs_check) throw new DomainError('no_check', 'Nothing to check for this dabba.');
+    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_at: o.dabbas > 0 ? nowIso() : o.packed_at, needs_check: false, checked_at: nowIso() });
+    logEvent(db, kitchen.id, actor, 'checked', 'tap', null, { name: c.name, date, meal, dabbas: o.dabbas, extra: o.extra });
+    bumpVersion(db, kitchen.id);
+  });
+}
+
+// ---------- month ledger ----------
+export function ledger(db, kitchen, month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new DomainError('invalid', 'Month must be YYYY-MM.');
+  const days = monthDays(month);
+  // everyone who was a customer at any point in the month, including people removed during it
+  const customers = db.prepare(`SELECT * FROM customers WHERE kitchen_id = ? AND (active = 1 OR (removed_at IS NOT NULL AND removed_at >= ?)) ORDER BY name COLLATE NOCASE`)
+    .all(kitchen.id, days[0]).map(c => ({ ...c, aliases: JSON.parse(c.aliases) }));
+  const rows = customers.map(c => {
+    let planned = 0, skipped = 0, added = 0, bill = 0, adjustment = 0, price = c.price;
+    const skipDates = [];
+    for (const date of days) {
+      const plan = planAt(db, c, date);
+      if (!plan) continue;
+      price = plan.price;
+      for (const meal of MEALS) {
+        const def = plan[meal];
+        const o = getOrder(db, kitchen.id, c, date, meal);
+        planned += def;
+        bill += o.dabbas * plan.price;
+        adjustment += (o.dabbas - def) * plan.price;
+        if (o.dabbas < def) { skipped += def - o.dabbas; skipDates.push(`${date} ${meal}`); }
+        if (o.dabbas > def) added += o.dabbas - def;
+      }
+    }
+    return { customer_id: c.id, name: c.name, price, planned, skipped, added, removed: !c.active, adjustment, bill, skip_dates: skipDates.slice(0, 40) };
+  }).filter(r => r.planned || r.added || r.skipped);
+  return { month, rows, total_adjustment: rows.reduce((s, r) => s + r.adjustment, 0), total_bill: rows.reduce((s, r) => s + r.bill, 0) };
+}
+
+// ---------- history ----------
+export function logEvent(db, kitchenId, actor, kind, source, transcript, detail) {
+  db.prepare('INSERT INTO events (kitchen_id, at, actor, kind, source, transcript, detail) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(kitchenId, nowIso(), actor, kind, source, transcript ? String(transcript).slice(0, 2000) : null, JSON.stringify(detail ?? {}));
+}
+
+export function history(db, kitchenId, limit = 50) {
+  return db.prepare('SELECT * FROM events WHERE kitchen_id = ? ORDER BY id DESC LIMIT ?').all(kitchenId, limit)
+    .map(e => ({ ...e, detail: JSON.parse(e.detail) }));
+}
