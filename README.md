@@ -74,7 +74,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 58 logic, AI-mock and regression tests
+npm test           # 60 logic, AI-mock and regression tests
 node test/browser.mjs                 # 23 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -156,6 +156,7 @@ The scorer reports two numbers:
 |---|---|
 | Written scripts, keyless rule parser | 24/24, 0 unsafe |
 | Parse + re-check time, rule parser (local, 40 runs) | median 0.9 ms, p95 3.5 ms per sentence |
+| Adversarial test: 252 realistic owner and customer messages, keyless rule parser | 208 right, 41 asked, 0 instructions flipped or wrong person (3 borderline readings) |
 | Recorded voice notes, Sarvam + AI parser | *(to be filled after recordings)* |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.

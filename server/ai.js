@@ -112,6 +112,7 @@ Rules:
 - "naya customer ..." = intent add_customer with new_customer filled (price per meal in rupees if said, else null).
 - Nothing to change ("no change", only praise) = intent no_change.
 - Vague quantity ("thoda kam") or meaning you cannot pin down = intent unclear and a short "question".
+- Also intent unclear (never guess) when: the speaker corrects themself ("nahi nahi", "sorry, dinner", "Monday, nahi Tuesday", "actually"); an instruction is negated ("cancel mat karna", "double nahi"); it is a question ("cancel hai kya?") or about the past ("kal lunch nahi aaya tha"); it is conditional or unsure ("shayad", "agar", "ho sakta hai"); a date you cannot map to the calendar above; or the person is a relative of a customer ("Kunal ki wife ka").
 
 Message:
 """${String(text).slice(0, 1500)}"""`;

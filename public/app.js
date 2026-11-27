@@ -713,7 +713,11 @@ function renderSheetInner() {
       ${nc.issues.includes('duplicate') ? `<p class="issue warn">${icon('warning')}${esc(nc.name)} ✓</p>` : ''}</div></div>`;
   }
   if (P.intent === 'no_change') body = `<div class="banner info" style="margin:0">${icon('check-circle')}<span>${t('no_change_msg')}</span></div>`;
-  if (P.intent === 'unclear') body = `<div class="banner warn" style="margin:0">${icon('question')}<span>${t('unclear_msg')}</span></div>`;
+  if (P.intent === 'unclear') {
+    // say WHY it asks, so she knows how to say it again
+    const why = { correction: 'q_correction', question: 'q_question', unsure: 'q_unsure', date: 'q_date', two_names: 'q_two_names', who: 'q_who', item: 'q_item' }[P.question];
+    body = `<div class="banner warn" style="margin:0">${icon('question')}<span>${t(why || 'unclear_msg')}</span></div>`;
+  }
   const spoken = ['voice', 'voice_note', 'browser_mic'].includes(P.source);
   const actionable = ['changes', 'add_customer'].includes(P.intent);
   sheet.innerHTML = `

@@ -214,3 +214,25 @@ test('review: a note for a meal she does not get is blocked, not a silent no-op'
   assert.ok(p.changes[0].issues.includes('no_dabba'));
   assert.equal(p.ready, false);
 });
+
+// ---------- adversarial review (252 utterances, 29 Nov) ----------
+test('adversarial: negations, questions, past events and hedges ask instead of saving the opposite', () => {
+  const ctx = setup();
+  const asks = (t) => { const p = prep(ctx, t); return p.intent === 'unclear' || !p.ready; };
+  for (const t of ['Neha ka kal lunch cancel mat karna', 'Aman ka kal dinner cancel hai kya', 'Priya ka kal lunch nahi aaya tha',
+    'Kunal ne bola Neha ka kal lunch cancel', 'Rohit Sharma ka nahi, Rohit Verma ka kal lunch cancel', 'Priya ka Monday, nahi Tuesday ka lunch cancel',
+    'shayad Isha ka kal lunch cancel', 'Vivek ka 2 December ko lunch cancel', 'Priya aur uski roommate ka kal lunch cancel',
+    'Kunal ka kal ka lunch cancel kal ka dinner double', 'Vivek ka kal lunch extra roti mat dena', 'Isha Sana kal lunch cancel']) {
+    assert.ok(asks(t), t);
+  }
+});
+
+test('adversarial: ranges, meals per person, "dono" people, double vs din', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null]);
+  assert.deepEqual(rows('Priya Monday se Friday tak lunch nahi'), [['Priya', '2026-11-30', '2026-12-04', 'lunch', 0]]);
+  assert.deepEqual(rows('Kunal double dinner Monday'), [['Kunal', '2026-11-30', '2026-11-30', 'dinner', 2]]);
+  assert.deepEqual(rows('Neha ka lunch aur Aman ka dinner kal cancel'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0], ['Aman', '2026-11-29', '2026-11-29', 'dinner', 0]]);
+  assert.deepEqual(rows('Neha ka kal lunch, Aman ka parson lunch, dono cancel'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0], ['Aman', '2026-11-30', '2026-11-30', 'lunch', 0]]);
+  assert.deepEqual(rows('Aunty, Monday ko lunch double kar dena, dost aa raha hai'), [[null, '2026-11-30', '2026-11-30', 'lunch', 2]]);
+});
