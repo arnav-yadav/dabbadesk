@@ -221,7 +221,7 @@ test('adversarial: negations, questions, past events and hedges ask instead of s
   const asks = (t) => { const p = prep(ctx, t); return p.intent === 'unclear' || !p.ready; };
   for (const t of ['Neha ka kal lunch cancel mat karna', 'Aman ka kal dinner cancel hai kya', 'Priya ka kal lunch nahi aaya tha',
     'Kunal ne bola Neha ka kal lunch cancel', 'Rohit Sharma ka nahi, Rohit Verma ka kal lunch cancel', 'Priya ka Monday, nahi Tuesday ka lunch cancel',
-    'shayad Isha ka kal lunch cancel', 'Vivek ka 2 December ko lunch cancel', 'Priya aur uski roommate ka kal lunch cancel',
+    'shayad Isha ka kal lunch cancel', 'Priya aur uski roommate ka kal lunch cancel',
     'Kunal ka kal ka lunch cancel kal ka dinner double', 'Vivek ka kal lunch extra roti mat dena', 'Isha Sana kal lunch cancel']) {
     assert.ok(asks(t), t);
   }
@@ -279,4 +279,36 @@ test('voice notes round 4: unlisted items are notes, "sirf N roti extra", fragme
   assert.deepEqual(rows('Sana ka parso dinner rehne do'), [['Sana', '2026-11-30', '2026-11-30', 'dinner', 0, null, null]]);
   for (const t of ['dev bol raha hu aaj dinner cancel aur kal lunch aur parson dinner bhi cancel', 'isha here kal se do din ka off hai toh lunch cancel parson bhi',
     'main neha sorry aunty kal dinner cancel kar do lunch rehne do']) assert.ok(asks(t), t);
+});
+
+test('explicit dates: "3 december", "chauthi december", "5 tareekh", ranges; impossible or half dates ask', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+')]);
+  const asks = (t) => { const p = prep(ctx, t); return p.intent === 'unclear' || !p.ready; };
+  assert.deepEqual(rows('Vivek ka 2 December ko lunch cancel'), [['Vivek', '2026-12-02', '2026-12-02', 'lunch']]);
+  assert.deepEqual(rows('Vivek ka chauthi december ko lunch nahi chahiye'), [['Vivek', '2026-12-04', '2026-12-04', 'lunch']]);
+  assert.deepEqual(rows('Neha ka 5 tareekh ko dinner nahi'), [['Neha', '2026-12-05', '2026-12-05', 'dinner']]);
+  assert.deepEqual(rows('Isha ka 15 jan ko lunch cancel'), [['Isha', '2027-01-15', '2027-01-15', 'lunch']]);
+  assert.deepEqual(rows('Priya ka 2 tareekh se 4 tak lunch band'), [['Priya', '2026-12-02', '2026-12-04', 'lunch']]);
+  assert.deepEqual(rows('Priya ka 2 se 4 december tak lunch band'), [['Priya', '2026-12-02', '2026-12-04', 'lunch']]);
+  for (const t of ['Kunal ka 30 ko lunch cancel', 'Dev ka 31 november ko dinner cancel', 'Neha ko do roti extra 2 december tak']) assert.ok(asks(t), t);
+});
+
+test('Hindi script: names in Devanagari match the roster; shared names still ask; no name is invented', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null, c.extra_roti?.value ?? null]);
+  assert.deepEqual(rows('नमस्ते आंटी मैं नेहा बोल रही हूं कल का लंच कैंसिल कर देना'), [['Neha', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('रोहित शर्मा का कल लंच कैंसल'), [['Rohit Sharma', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('अमन और नेहा का कल डिनर बंद'), [['Aman', '2026-11-29', 'dinner', 0, null], ['Neha', '2026-11-29', 'dinner', 0, null]]);
+  assert.equal(prep(ctx, 'रोहित का कल लंच कैंसल').ready, false, 'two Rohits → which one?');
+  assert.equal(prep(ctx, 'कल लंच कैंसल कर दो').ready, false, 'no name → whose?');
+  assert.deepEqual(parse('दीदी कल लंच नहीं चाहिए', ctx.customers).changes.map(c => c.who ?? null), [null]);
+});
+
+test('two weekdays together: next to each other is a range, any other pair asks', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+')]);
+  assert.deepEqual(rows('Meera ka monday aur tuesday dinner nahi'), [['Meera', '2026-11-30', '2026-12-01', 'dinner']]);
+  assert.deepEqual(rows("hello aunty it's meera, I won't need dinner on monday and tuesday"), [['Meera', '2026-11-30', '2026-12-01', 'dinner']]);
+  assert.equal(prep(ctx, 'Meera ka monday aur wednesday dinner nahi').ready, false);
 });

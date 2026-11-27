@@ -87,7 +87,7 @@ export const CASES = [
   ['D07', 'aunty Vivek here sunday ko dinner cancel kar dena', ['Vivek 29 D 0']],
   ['D08', 'aunty Neha bol rahi hoon ab se sirf dinner chahiye lunch office mein milega', 'ask'],
   ['D09', 'aunty Dev bol raha hoon kal se ek hafte ke liye lunch band', ['Dev 29 L 0', 'Dev 30 L 0', 'Dev 1/12 L 0', 'Dev 2/12 L 0', 'Dev 3/12 L 0', 'Dev 4/12 L 0', 'Dev 5/12 L 0']],
-  ['D10', 'aunty Meera bol rahi hoon 5 tarikh ko dinner nahi chahiye', 'ask'],
+  ['D10', 'aunty Meera bol rahi hoon 5 tarikh ko dinner nahi chahiye', ['Meera 5/12 D 0']], // was 'ask' before explicit dates were read (28 Nov); the card shows the full date
   ['D11', 'hi aunty Rohit Sharma here from monday I will be travelling for a week so no food please', ['Rohit Sharma 30 L 0', 'Rohit Sharma 30 D 0', 'Rohit Sharma 1/12 L 0', 'Rohit Sharma 1/12 D 0', 'Rohit Sharma 2/12 L 0', 'Rohit Sharma 2/12 D 0', 'Rohit Sharma 3/12 L 0', 'Rohit Sharma 3/12 D 0', 'Rohit Sharma 4/12 L 0', 'Rohit Sharma 4/12 D 0', 'Rohit Sharma 5/12 L 0', 'Rohit Sharma 5/12 D 0', 'Rohit Sharma 6/12 L 0', 'Rohit Sharma 6/12 D 0']],
   ['D12', 'aunty Aman bol raha hoon kal aur parso dinner cancel', ['Aman 29 D 0', 'Aman 30 D 0']],
   ['D13', 'aunty Kunal bol raha hoon monday tuesday dono din lunch nahi', ['Kunal 30 L 0', 'Kunal 1/12 L 0']],
