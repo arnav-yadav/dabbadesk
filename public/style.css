@@ -173,27 +173,20 @@ nav.bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: ca
 .flame i { position: relative; color: #ffe2b8; font-size: 24px; }
 .flame.lit::before { animation: flicker 1.6s ease-in-out infinite; }
 @keyframes flicker { 0%, 100% { opacity: 1; } 45% { opacity: .82; } 60% { opacity: .95; } }
-/* flame tongues: rise and fall with her voice (--lvl 0..1, smoothed in app.js) */
-.flame { --r: 27px; --h: 15px; }
-.tongues { position: absolute; inset: 0; pointer-events: none; }
-.tongues b { position: absolute; left: 50%; bottom: 50%; width: calc(var(--h) * .42); height: var(--h); margin-left: calc(var(--h) * -.21); transform-origin: 50% 100%;
-  transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(calc(.18 + var(--lvl) * var(--k) * 1.05)); transition: transform .09s linear; }
-.tongues b::before { content: ''; position: absolute; inset: 0; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; transform-origin: 50% 100%;
-  background: linear-gradient(0deg, #ff7a2a 0%, #ffb02e 45%, rgba(255, 214, 120, .85) 80%, rgba(255, 230, 170, 0) 100%);
-  opacity: calc(.35 + var(--lvl) * .65); animation: lick 0.9s ease-in-out infinite alternate; animation-delay: var(--d); }
-@keyframes lick { from { transform: scaleY(.86) skewX(-4deg); } to { transform: scaleY(1.08) skewX(4deg); } }
-.mic-stage .flame { --r: 66px; --h: 38px; }
-@media (prefers-reduced-motion: reduce) { .flame.lit::before, .tongues b::before { animation: none; } .tongues b { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .flame.lit::before { animation: none; } }
+/* speak screen: the stove window. Canvas draws a brass burner from the side with gas jets (app.js drawStove) */
+.stove { position: relative; width: 196px; height: 196px; border-radius: 50%; overflow: hidden; display: grid; place-items: end center; padding-bottom: 22px;
+  background: radial-gradient(circle at 50% 40%, #241c14, #0f0c09 70%); box-shadow: inset 0 0 0 4px #2b241d, inset 0 0 0 5px rgba(255, 255, 255, .06), 0 14px 30px rgba(22, 19, 15, .28); }
+.stove-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stove i { position: relative; font-size: 26px; color: #ffe2b8; }
+.stove.lit { box-shadow: inset 0 0 0 4px #3a2a18, inset 0 0 0 5px rgba(255, 160, 60, .25), 0 14px 34px rgba(229, 72, 43, .32); }
+.stove:focus-visible { outline: 3px solid var(--flame); outline-offset: 4px; }
 
 /* ---------- speak view ---------- */
 .speak { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 22px 0; }
 .speak h2 { font: 700 30px/1.1 var(--display); letter-spacing: -.03em; }
 .speak .hint { font: 500 15px var(--text); color: var(--ink-2); margin-top: 8px; max-width: 28em; }
 .mic-stage { position: relative; width: 220px; height: 220px; margin: 30px 0 10px; display: grid; place-items: center; }
-.mic-stage .flame { width: 168px; height: 168px; margin: 0; }
-.mic-stage .flame::before { inset: 14px; }
-.mic-stage .flame i { font-size: 44px; }
-.mic-stage .flame.working::before { animation: spin 1.4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .mic-label { font: 600 17px var(--text); min-height: 1.4em; }
 .mic-label b { font-family: var(--mono); font-weight: 500; color: var(--ink-3); margin-left: 6px; }
