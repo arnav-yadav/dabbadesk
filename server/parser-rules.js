@@ -35,7 +35,7 @@ const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|�
 
 const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
   'गलती': 'galti', 'गलत': 'galat', 'पता': 'pata', 'बाद': 'baad', 'बताती': 'batati', 'बताता': 'batata', 'बताऊंगी': 'bataungi', 'बताऊँगी': 'bataungi', 'बताऊंगा': 'bataunga', 'बताऊँगा': 'bataunga',
-  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
+  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'आगे': 'aage', 'हमेशा': 'hamesha', 'बिना': 'bina', 'सिर्फ': 'sirf', 'सिर्फ़': 'sirf', 'बस': 'bas', 'फिर': 'phir', 'नॉर्मल': 'normal', 'रखना': 'rakhna', 'रखो': 'rakho', 'रहेगा': 'rahega', 'चलेगा': 'chalega', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
 export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
@@ -67,14 +67,14 @@ const REPORTED = /(?<!(?:maine|mene|maine pehle|i)\s(?:\S+\s){0,2})(?:^|\s)(bol 
 const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band)\s+(?:mat|nahi|nahin|na|not|mt)|(?:don'?t|dont|do not|mat|na)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
 const HEDGE = /(?:^|\s)(shayad|shaayad|agar|maybe|ho sakta|pata nahi|poochna|puchna|confirm karke|baad mein bata\w*|bataungi|bataunga|dekhte hain|sochke|soch ke|jab woh|jab wo)(?=\s|$)/u;
 const QUESTION_WORD = /(?:^|\s)(kya|kyun|kab|kaise|kaisa|kaisi|why|is my|are you|will there|is there|will you|do you|क्या|कैसा|कैसी|क्यों|कब)(?=\s|$)/u;
-const EXCEPT_DAY = '(?:kal|aaj|parson|parso|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar|lunch|dinner|din|dino|tareekh|tarikh|\\d{1,2}(?:st|nd|rd|th)?|dowlist_[a-g]+|range_dow_[a-h]+|both_meals|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|लंच|डिनर|कल|आज|परसों)';
+const EXCEPT_DAY = '(?:kal|aaj|parson|parso|mon|tue|wed|thu|fri|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar|lunch|dinner|din|dino|tareekh|tarikh|\\d{1,2}(?:st|nd|rd|th)?|dowlist_[a-g]+|range_dow_[a-h]+|both_meals|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|लंच|डिनर|कल|आज|परसों)';
 // "ke alawa", "except", "mein se ek": the opposite or a subset → ask. "chhod ke", "beech", "between", "baaki" only right
 // after a day or meal ("monday chhod ke", "monday aur friday ke beech") — "gate pe chhod ke jana", "baaki sab theek" are fine
 const EXCEPT_DAY_ONLY = EXCEPT_DAY.replace(/lunch\|dinner\||\|both_meals|\|लंच\|डिनर/g, '');   // "lunch bina chawal" is a note, not an exclusion
-const CHHOD = '(?:chhod|chod|chhor|chor|छोड)(?:o|na|ne|kar|kr|ke|ker|de|do|di|iye|kar\\s+ke)?(?:\\s+(?:ke|kar|kr|के|कर|do|dena|दो|देना))?';
+const CHHOD = '(?:(?:chhod|chod|chhor|chor)(?:o|na|ne|kar|kr|ke|ker|de|do|di|iye|kar\\s+ke)?|छोड\\S*)(?:\\s+(?:ke|kar|kr|के|कर|do|dena|दो|देना))?';
 const EXCEPT = new RegExp([
   // always: "ke alawa", "except", "mein se ek", "atirikt"
-  `(?:^|\\s)(?:(?:ke\\s+)?(?:alawa|alava|alaawa|elawa|illava|ilawa)|except|excluding|exclude\\S*|atirikt|(?:mein|me|में)\\s+(?:se|से)\\s+(?:ek|एक|koi|कोई)|one of|के\\s+अलावा|अलावा|सिवा|सिवाय|अतिरिक्त)(?=\\s|$)`,
+  `(?:^|\\s)(?:(?:ke\\s+)?(?:alawa|alava|alaawa|alaava|aalava|aalawa|elawa|illava|illawa|ilawa|ilava|ilaava)|(?:ke\\s+)?(?:sivah|siwah)|except|excluding|exclude\\S*|atirikt|(?:mein|me|में)\\s+(?:se|से)\\s+(?:ek|एक|koi|कोई)|one of|के\\s+अलावा|अलावा|सिवा|सिवाय|अतिरिक्त)(?=\\s|$)`,
   // "monday chhod ke", "monday wala chhod ke", "chhod do lunch" — a day or meal within 2 words; a drop-off ("chhod ke jana") is fine
   `(?:^|\\s)${EXCEPT_DAY}\\s+(?:\\S+\\s+){0,2}${CHHOD}(?!\\s+(?:jana|jaana|jaiye|jao|jaao|aana|aao|aaiye|जाना|आना))(?=\\s|$)`,
   `(?:^|\\s)${CHHOD}\\s+(?:\\S+\\s+)?${EXCEPT_DAY}(?=\\s|$)`,
@@ -85,7 +85,7 @@ const EXCEPT = new RegExp([
   `(?:^|\\s)(?:ke|के|${EXCEPT_DAY})\\s+(?:\\S+\\s+)?(?:siwa|siva|siwaay|sivay|sivaay|siwai)(?=\\s|$)`,
   // "baaki din cancel", "baaki sab band" (but "baaki sab theek", "baaki kuch nahi", "baaki paise" are filler)
   `(?:^|\\s)(?:baaki|baki|बाकी)\\s+(?:sab\\s+|सब\\s+)?(?:din|dino|days|hafta|hafte|lunch|dinner|meals?|khana|दिन|लंच|डिनर)\\s+(?:\\S+\\s+){0,2}(?:cancel|band|bandh|mat|nahi|nahin|skip|double|कैंसल|बंद|नहीं|मत)(?=\\s|$)`,
-  `(?:^|\\s)(?:baaki|baki|बाकी)\\s+(?:sab|सब)\\s+(?:cancel|band|bandh|skip|कैंसल|बंद)(?=\\s|$)`,
+  `(?:^|\\s)(?:baaki|baki|बाकी)\\s+(?:(?:sab|सब)\\s+)?(?:cancel|band|bandh|skip|कैंसल|बंद)(?=\\s|$)`,
   // "monday aur friday ke beech", "between monday and friday"
   `(?:^|\\s)${EXCEPT_DAY}\\s+(?:\\S+\\s+){0,2}(?:beech|bich|darmiyan|between|बीच)(?=\\s|$)|(?:^|\\s)between\\s+(?:\\S+\\s+){0,2}${EXCEPT_DAY}(?=\\s|$)`,
 ].join('|'), 'u');
@@ -149,6 +149,25 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  {
+    // after the instruction, a weekday that gets its own "nahi / mat / rakhna / normal / bina / chhod / hata" or "sirf/bas <day>"
+    // or "ya phir": the instruction is being qualified ("lunch cancel monday se friday, wednesday ko mat") → ask.
+    // (kal/aaj/parson are left out: "main ghar pe nahi hoon, kal lunch mat bhejna" is ordinary.)
+    const opAt = t.search(/(?:^|\s)(?:cancel|band|bandh|skip|mat|nahi|nahin|double|extra|कैंसल|बंद|मत|नहीं)(?=\s|$)/u);
+    if (opAt >= 0) {
+      const tail = t.slice(opAt + 1);
+      const WD = `(?:${DOW_LONG}|mon|tue|wed|thu|fri|\\d{1,2}\\s*(?:tareekh|tarikh|${Object.keys(MONTHS).join('|')}))`;
+      const ownMeal = (frag) => /(?:^|\s)(?:lunch|dinner|both_meals|लंच|डिनर)(?=\s|$)/u.test(frag);
+      const qual = new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}(?:nahi|nahin|na|mat|rakh\\S*|rahega|rahegi|normal|chalega|bina|chhod\\S*|chod\\S*|छोड\\S*|hata\\S*|nikal\\S*|नहीं|मत)(?=\\s|$)`, 'gu');
+      const qualified = [...tail.matchAll(qual)].some(m => { const before = tail.slice(0, m.index); const from = Math.max(before.lastIndexOf(' aur '), before.lastIndexOf(' and '), before.lastIndexOf(' , ')); const frag = tail.slice(from < 0 ? 0 : from, m.index + m[0].length) + ' ' + tail.slice(m.index + m[0].length).split(/\s(?:aur|and|,)\s/u)[0]; return !ownMeal(frag); });
+      if (qualified || new RegExp(`(?:^|\\s)(?:sirf|bas|only|just)\\s+(?:\\S+\\s+)?${WD}(?=\\s|$)|(?:^|\\s)(?:ya|or)\\s+(?:phir|fir|else)(?=\\s|$)`, 'u').test(tail)) return { intent: 'unclear', changes: [], question: 'correction' };
+    }
+    // "kal/parson ke bina", "dinner ke bina", "Aman ke bina sabka", "baaki ke din dinner", "sabka", "X ka … X ka"
+    if (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|लंच|डिनर)\s+(?:(?:ke|ko)\s+(?:bina|chhod\S*|chod\S*|hata\S*|nikal\S*)|(?:chhod\S*|chod\S*|hata\S*|nikal\S*)\s+(?:ke|kar|kr))(?=\s|$)/u.test(t)
+      || /(?:^|[,.]\s*|\s(?:aur|and|bhi)\s+)(?:didi|bhabhi|दीदी|भाभी)\s+(?:ka|ki|ke|ko|का|की|के|को)(?=\s|$)/u.test(t.replace(/\s,\s/g, ', '))
+      || /(?:^|\s)(?:sabka|sabki|sab\s+ka|sab\s+ki|sabhi\s+ka|sabhi|everyone|everybody|sab\s+logon|सबका|सबकी)(?=\s|$)/u.test(t)
+      || /(?:^|\s)(?:baaki|baki|बाकी)\s+(?:ke\s+)?(?:din|dino|दिन)\s+(?:\S+\s+)?(?:lunch|dinner|लंच|डिनर)(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  }
   // "lunch cancel monday nahi": not Monday? or Monday, no? → ask
   if (new RegExp(`(?:cancel|band|bandh|skip|double|extra|mat|nahi)\\s+(?:\\S+\\s+){0,3}(?:${DOW_ALL}|kal|aaj|parson|parso)\\s+(?:ko\\s+|wala\\s+|wale\\s+)?(?:nahi|nahin|na|not)(?:\\s+(?:please|pls|plz|na|bhai|ji|aunty|aunti|didi|haan|ok|okay|thanks))*\\s*[.]?\\s*$`, 'u').test(t)) return { intent: 'unclear', changes: [], question: 'correction' };
   // "lunch cancel ya dinner", "lunch or dinner": either one → ask
@@ -211,10 +230,12 @@ export function parseRules(text, customers, { today, contextDate = null, context
     if (/(?:^|\s)(?:ke|ki|ka|uske|uski|unke|unki|के|की|का|उसके|उसकी)\s+(?:bhai|bhaiya|bhabhi|chacha|chachi|mama|mami|nana|nani|dada|dadi|jiju|didi|behen|bahen|behan|bahan|bhen|sister|brother|के भाई|की बहन|की दीदी)(?:\s+ji)?(?!\s+(?:ke|ki|ka|के|की|का)?\s*(?:ghar|saath|sath|yahan|paas|shaadi|shadi|birthday|party|hospital|tabiyat)(?!\s+(?:ka|ki|ke|wala|wale|wali|walo|का|की|के)(?!\s+(?:function|shaadi|shadi|party|puja|pooja|program|log|aa|aaye|aayenge|function|फंक्शन|शादी))(?=\s|$)))(?=\s|$)/u.test(clause) && !speaker
       && !(whoList.length && new RegExp(`(?:ke|ki|uske|uski|unke|unki)\\s+(?:bhai|bhaiya|bhabhi|chacha|chachi|mama|mami|nana|nani|dada|dadi|jiju|didi|behen|bahen|behan|bahan|bhen|sister|brother)\\s+${escape(normalizeName(whoList[0]).split(' ')[0])}`, 'u').test(clause))) return ask('who');   // "uske bhai Kunal ka" names him
     const who = whoList[0] ?? null;
+    // the same person named twice in one breath ("Isha ka kal dinner cancel Isha ka lunch"): which part goes with what? → ask
+    if (who && LUNCH.test(clause) && DINNER.test(clause) && (clause.match(new RegExp(`(?:^|\\s)${escape(normalizeName(who).split(' ')[0])}(?=\\s|$)`, 'gu')) || []).length > 1) return ask('not_understood');
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
     // "kal dinner cancel kar do lunch theek hai": the meal that's fine is not part of the change
-    const okMeal = clause.match(/(?:^|\s)(lunch|dinner)\s+(?:theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|chalu rakhna|bhejte rehna)(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
+    const okMeal = clause.match(/(?:^|\s)(lunch|dinner)\s+(?:theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna)(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
     const meals = findMeals(okMeal ? clause.replace(okMeal[0], ' ') : clause);
     let ops = findOps(clause);
     // a reason in the past ("tabiyat theek nahi thi") is not an instruction; but a past/question clause with a date or meal is → ask

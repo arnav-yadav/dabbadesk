@@ -378,7 +378,7 @@ test('judge simulation: a day count needs a start; a name not on the list is sho
   assert.deepEqual(who('aunty kal lunch cancel kar do sana ke saath movie ja rahi hoon'), [null]);
   assert.deepEqual(who('नेहा के साथ जा रही हूं कल लंच मत भेजना'), [null]);
   assert.deepEqual(who('Isha ke ghar mehmaan aa rahe hain kal dinner teen dabbe'), [null]);
-  assert.deepEqual(who('Kal sab ka lunch band hai'), [null]);
+  assert.equal(prep(ctx, 'Kal sab ka lunch band hai').ready, false);   // kitchen-wide: not supported yet, asks
 });
 
 test('code review 6: exclusions, qualified weekday lists, year-crossing ranges, "the Nth", either-or meals, relatives', () => {
@@ -426,4 +426,18 @@ test('code review 13: exclusions need a day or meal nearby; everyday "chhodo", "
     'Neha ka monday ke bina lunch cancel', 'Neha ka monday ko hata ke lunch cancel', 'Neha ka monday illava lunch cancel', 'Neha ka monday wala chhod ke lunch cancel']) assert.equal(ready(t), false, t);
   for (const t of ['chalo chhodo Neha ka kal lunch cancel', 'Neha kal lunch cancel, naukri chhod di', 'Neha kal lunch cancel baaki kuch nahi', 'Neha kal lunch cancel baaki sab normal',
     'Neha kal lunch cancel baaki paise kal dena', 'Neha ki didi ke ghar ka function hai kal lunch cancel', 'Neha kal lunch cancel, dabba gate pe chhod ke jana', 'Sana kal lunch bina chawal ke']) assert.equal(ready(t), true, t);
+});
+
+test('code review 14: a qualifier after the instruction asks; a second full instruction still saves', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['Neha ka lunch cancel sirf monday nahi baaki sab', 'Neha ka monday hata do baaki cancel', 'Neha ka lunch cancel monday ke illawa', 'नेहा का लंच कैंसल सोमवार को छोड़कर',
+    'नेहा का लंच कैंसल सोमवार के बिना', 'Neha ka lunch cancel mon ko chhodke', 'Neha ka lunch cancel monday bhi nahi', 'Neha ka lunch cancel monday ko nahi, bas', 'Neha ka lunch cancel parson ke bina',
+    'Neha ka kal cancel dinner ke bina', 'Neha ka lunch cancel monday normal rahega', 'Aman ke bina sabka kal lunch cancel', 'Neha ka lunch cancel monday se friday wednesday ko mat',
+    'Neha ka lunch cancel monday se friday tak friday nahi', 'Neha ka lunch cancel monday se friday tak sirf friday ko dinner', 'Neha ka monday tuesday lunch cancel ya phir wednesday',
+    'Neha monday ko lunch cancel baaki ke din dinner', 'नेहा का लंच कैंसल सोमवार बुधवार शुक्रवार आगे भी', 'Sana aur Isha ka kal dinner cancel Isha ka lunch',
+    'Neha ka lunch kal cancel, didi ka bhi', 'Sana aur didi ke liye kal dinner double']) assert.equal(ready(t), false, t);
+  for (const t of ['Priya didi ka kal lunch band', 'kunal here lunch monday ko nahi chahiye aur dinner thursday ko nahi chahiye', 'aunty main Isha ki mummy hoon kal Isha ka lunch mat bhejna',
+    'main ghar pe nahi hoon kal lunch mat bhejna Neha', 'Sana kal lunch bina chawal ke']) assert.equal(ready(t), true, t);
+  assert.deepEqual(parse('Neha ka monday wednesday friday dinner rakho lunch nahi', ctx.customers).changes.map(c => [c.start, c.meals.join('+')]), [['2026-11-30', 'lunch'], ['2026-12-02', 'lunch'], ['2026-12-04', 'lunch']]);
 });
