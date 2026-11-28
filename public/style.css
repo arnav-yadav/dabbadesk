@@ -334,6 +334,9 @@ nav.bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: ca
 .toast { position: fixed; left: 50%; bottom: calc(108px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 50; pointer-events: none;
   background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: var(--pill); font: 600 15px var(--text); max-width: calc(100% - 32px); text-align: center; transition: .25s cubic-bezier(.2, .9, .25, 1); box-shadow: var(--shadow-2); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast { width: max-content; text-wrap: balance; }
+/* never on top of a fixed button (packing list "Sunao"): sit above it */
+body.has-nav:has(.fixed-cta) .toast { bottom: calc(184px + env(safe-area-inset-bottom)); }
 .toast.bad { background: var(--chilli); color: var(--on-chilli); } .toast.ok { background: var(--leaf); color: var(--on-leaf); }
 body.offline [data-action='pack'], body.offline [data-action='check'], body.offline [data-action='confirm'], body.offline [data-action='mic'] { opacity: .35; pointer-events: none; }
 

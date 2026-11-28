@@ -35,7 +35,7 @@ const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|�
 
 const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
   'गलती': 'galti', 'गलत': 'galat', 'पता': 'pata', 'बाद': 'baad', 'बताती': 'batati', 'बताता': 'batata', 'बताऊंगी': 'bataungi', 'बताऊँगी': 'bataungi', 'बताऊंगा': 'bataunga', 'बताऊँगा': 'bataunga',
-  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya' };
+  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
 export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
@@ -276,8 +276,22 @@ export function parseRules(text, customers, { today, contextDate = null, context
   // a person or day said after the last instruction, with nothing applying to it → ask
   if (pending.length || dangling) return { intent: 'unclear', changes: [], question: 'not_understood' };
   if (!changes.length) return saidNoChange ? { intent: 'no_change', changes: [] } : { intent: 'unclear', changes: [], question: 'not_understood' };
+  // no customer heard but a name-like word was said ("Pooja ka kal lunch cancel"): pass it on, so the card says
+  // "Pooja" isn't on the list (and offers close spellings) instead of a bare "whose message?"
+  if (changes.some(c => !c.who)) {
+    const said = [...t.matchAll(/(?:^|\s)([\p{L}\p{M}]{3,})\s+(?:ka|ki|ke|ko|ne|का|की|के|को|ने)(?=\s|$)/gu)].map(m => m[1])
+      .filter(w => !NAME_STOP.has(w) && !COMMAND_WORDS.has(w) && !NOT_A_NAME.has(w) && !TITLES.has(w) && NUM[w] === undefined && !DEV_KEYWORDS.has(w) && !MONTHS[w]
+        && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)) && !wb(CANCEL_ALTS).test(w) && !/^range_|^both_|^dow/.test(w));
+    // a word that IS a customer's name was left out on purpose ("Sana ke saath movie", "Isha ke ghar") → never pass it on
+    const known = new Set(customers.flatMap(c => [c.name, ...(c.aliases ?? [])].flatMap(n => normalizeName(n).split(' '))).map(w => skeleton(w)).filter(Boolean));
+    const uniq = [...new Set(said)].filter(w => !(skeleton(w) && known.has(skeleton(w))) && !(devPattern(w) && [...known].some(k => devPattern(w).test(k))));
+    if (uniq.length === 1) for (const c of changes) if (!c.who) c.who = uniq[0].replace(/^\p{Ll}/u, (x) => x.toUpperCase());
+  }
   return { intent: 'changes', changes };
 }
+const NOT_A_NAME = new Set(['sab', 'sabhi', 'sabka', 'kisi', 'kis', 'iska', 'uska', 'iski', 'uski', 'inka', 'unka', 'mera', 'meri', 'mere', 'tera', 'aapka', 'apna', 'apni', 'hum', 'humara', 'hamara', 'din', 'dino', 'hafte', 'mahine',
+  'month', 'week', 'tareekh', 'tarikh', 'date', 'ghar', 'office', 'college', 'kaam', 'roz', 'har', 'subah', 'shaam', 'raat', 'dopahar', 'sabzi', 'dal', 'chawal', 'khane', 'aunty', 'aunti', 'didi', 'bhaiya', 'uncle', 'aap', 'yeh', 'woh', 'wo', 'ye', 'is', 'us',
+  'सब', 'मेरा', 'मेरी', 'उसका', 'उसकी', 'किसी', 'दिन', 'घर']);
 
 // Words the parser itself uses: never treat them as part of a customer's name ("Pooja Tiffin" ≠ "kal tiffin mat bhejna").
 const COMMAND_WORDS = new Set(['tiffin', 'tifin', 'lunch', 'dinner', 'khana', 'khaana', 'dabba', 'dabbe', 'dabbas', 'roti', 'rotiyan', 'chapati',
@@ -432,6 +446,8 @@ function findDates(c, today) {
   else if (wb('kal|kl|tomorrow|tmrw|कल').test(c)) start = addDays(today, 1);
   else if (wb('aaj|aj|today|tonight|आज').test(c)) start = today;
   else for (const [alts, dow] of DOW) if (wb(alts).test(c)) { if (dow === todayDow) return 'unread'; start = nextWeekday(today, dow); break; }
+  // "2 din ke liye band", "ek hafte" with no start day: from when? → ask (never shrink it to one day)
+  if (!start && (new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c) || /(hafte|hafta|week|हफ्ते|हफ़्ते)/u.test(c))) return 'unread';
   if (!start) return null;
   // durations: "teen din", "3 days", "ek hafte", "one week"
   const dur = c.match(new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)(?=\\s|$)`, 'u'));

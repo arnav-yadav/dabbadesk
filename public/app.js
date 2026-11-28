@@ -48,7 +48,7 @@ let toastTimer;
 function toast(msg, kind = '') {
   const el = document.getElementById('toast');
   el.textContent = msg; el.className = `toast show ${kind}`;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; toastTimer = setTimeout(() => { el.textContent = ''; }, 300); }, 3000);
 }
 
 // ---------------- boot ----------------
@@ -767,7 +767,7 @@ function changeBlock(ch, i, today) {
   const st = changeState(ch);
   const head = ch.customer
     ? `<div class="main"><span class="lid" ${st ? `data-state="${st}"` : ''}>${initial(ch.customer.name)}</span><div class="t"><b>${esc(ch.customer.name)}</b><small>${esc(opText(ch))}</small></div>${deltaHtml(ch)}</div>`
-    : `<div class="who-pick"><p class="ask">${icon('question', 'fill')}${ch.candidates.length ? `${t('which_one')} “${esc(ch.who)}”` : t('who')}</p>
+    : `<div class="who-pick"><p class="ask">${icon('question', 'fill')}${ch.candidates.length ? `${t('which_one')} “${esc(ch.who)}”` : ch.who ? `“${esc(ch.who)}” ${t('not_in_list')}` : t('who')}</p>
         ${ch.candidates.length ? `<div class="chips">${ch.candidates.map(c => `<button class="chip" data-action="pick-who" data-i="${i}" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`
         : `<select data-action="pick-who-select" data-i="${i}"><option value="">${t('pick_customer')}…</option>${(S.customerList || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>`}
         <p class="muted small" style="margin-top:8px">${esc(opText(ch))}</p></div>`;

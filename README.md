@@ -19,7 +19,7 @@ Light by default for bright kitchens and older eyes; dark mode follows the phone
 docker compose up --build
 ```
 
-1. Open **http://localhost:3000**.
+1. Open **http://localhost:3000** (port taken? `HOST_PORT=3001 docker compose up --build`, then open :3001).
 2. Pick a language.
 3. Tap **"Demo rasoi dekhiye"** (*"Try demo kitchen"* in English mode). You get your own kitchen with 11 sample customers (Meera only takes dinner, so the lunch list shows 10), and no sign-up.
 
@@ -76,7 +76,7 @@ docker compose up --build
 | `SARVAM_API_KEY` | Sarvam **saaras:v4** speech-to-text, in code-mix mode with customer names as hint words. Also WhatsApp voice notes and natural **Bulbul** Hindi read-aloud. |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | An AI model to understand messy messages. Sarvam's own model (`PARSER=sarvam`) can do this too. |
 
-**The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Haan, pakka** (*Yes, confirm*). Unclear names, dates or quantities are asked about, never guessed.
+**The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Haan, pakka** (*Yes, confirm*). Unclear names, dates or quantities are asked about, never guessed. Two defaults are always shown on the card before saving: if no day is said, it uses the day open on screen (tap **Kal** first); if no meal is said, a cancel or a note covers both meals.
 
 ### Without Docker
 
@@ -84,7 +84,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 73 logic, AI-mock, regression and fuzz tests
+npm test           # 74 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -99,7 +99,7 @@ node eval/run.js                      # score the recorded voice notes in eval/a
 - **Forward a WhatsApp voice note.** Long-press the note → Share → DabbaDesk (installed app on Android), or upload it. If the note doesn't say who sent it, the app asks *"Kiska message hai?"*.
 - **Ask instead of guess.** With two Rohits it asks "which one?". A vague "thoda kam bhejna" is never saved.
 - **What to cook.** Dabbas and total roti for any day and meal. Roti per dabba can differ for lunch and dinner, and "2 roti kam" or "sirf 2 roti" lowers a customer's count.
-- **Notes for everything else.** "Neha ko kal chawal mat bhejna" saves a note ("chawal nahi") on Neha's dabbas instead of cancelling them. Extra items, taste ("kam teekha") and standing notes ("Jain", set on the customer) appear on the list and the packer's screen, and "Sunao" reads them aloud. A note changed after packing shows "Check karo".
+- **Notes for everything else.** "Neha ko kal chawal mat bhejna" saves a note ("chawal nahi") on Neha's dabbas (both meals, since no meal was said) instead of cancelling them. Extra items, taste ("kam teekha") and standing notes ("Jain", set on the customer) appear on the list and the packer's screen, and "Sunao" reads them aloud. A note changed after packing shows "Check karo".
 - **Packer screen.** The aunty creates a one-time invite code and sends it on WhatsApp. The packer sees only the packing list: big rows, *Pack kiya*, and **Sunao** (read the list aloud in Hindi). A change after a dabba was packed shows **"Check karo"** until it is checked.
 - **Month ledger.** Skipped and extra meals per customer, plus roti above the customer's usual count at the kitchen's price per extra roti (fewer roti aren't refunded), with the ₹ adjustment and bill. The roti price in force when a change was made is kept, so later price changes don't rewrite past months. It's a record only; no payments.
 - **Add customers** by voice ("Naya customer Amit, lunch aur dinner, assi rupaye"), by form, or from phone contacts (Android Chrome).
@@ -175,9 +175,9 @@ The scorer reports two numbers:
 | Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
 | Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser (`node eval/adversarial/round1.mjs`) | 213 right, 35 asked, 0 instructions flipped or wrong person (4 borderline readings) |
 | Adversarial test 2: 200 new messages, a generalisation check (`node eval/adversarial/round2.mjs all`) | everyday: 99/100 right, 1 asked; tricky: 42 right, 58 asked, **0 saved wrong** |
-| Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 118 right, 43 asked, 9 over-asked, **0 saved wrong** (1 "launch" read as lunch) |
-| Adversarial test 4: 120 new voice-note transcripts, a generalisation check (`node eval/adversarial/round4.mjs`) | 78 right, 21 asked, 20 over-asked, **0 saved wrong** (the 1 flagged saves +1 roti and "raita nahi", which is what the note asked) |
-| Adversarial test 5: 120 new messages in Hindi script, calendar dates and weekday combos (`node eval/adversarial/round5.mjs`) | first run found 8 saved wrong, all fixed; now 65 right, 48 asked, 3 over-asked, **0 saved wrong** (see `eval/adversarial/README.md`) |
+| Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 118 right, 43 asked, 9 over-asked. The script prints `SILENT_WRONG: 1`: "kal launch cancel" read as lunch, which we think is right |
+| Adversarial test 4: 120 new voice-note transcripts, a generalisation check (`node eval/adversarial/round4.mjs`) | 78 right, 21 asked, 20 over-asked. The script prints `WRONG: 1`: it saves +1 roti and "raita nahi", which is what the note asked (its label also allowed asking) |
+| Adversarial test 5: 120 new messages in Hindi script, calendar dates and weekday combos (`node eval/adversarial/round5.mjs`) | First run: 8 saved wrong, all fixed. Now 65 right, 48 asked, 3 over-asked. The script prints `WRONG: 4` where its label said "ask" and the app chose a reading shown on the card (no meal → both meals; no day → the day open on screen; "tiffin" = both meals; "Neha aur Priya … Aman bol raha hu" → Neha and Priya). Listed in `eval/adversarial/README.md`; judge them yourself |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.

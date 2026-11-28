@@ -367,3 +367,16 @@ test('round 5 over-asks: Hindi-script joins, "kam teekha", English ordinals, a r
   assert.deepEqual(rows('Aman ka kal lunch aur dinner nahi'), [['Aman', '2026-11-29', '2026-11-29', 'lunch+dinner', null]]);
   assert.equal(prep(ctx, 'नेहा का सोमवार या मंगलवार लंच कैंसल').ready, false);
 });
+
+test('judge simulation: a day count needs a start; a name not on the list is shown, never matched to a friend in a reason', () => {
+  const ctx = setup();
+  const who = (t) => parse(t, ctx.customers).changes.map(c => c.who ?? null);
+  for (const t of ['Dev ka dinner 2 din ke liye band', 'Dev ka dinner ek hafte ke liye band']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.deepEqual(parse('Dev ka kal se 2 din dinner band', ctx.customers).changes.map(c => [c.start, c.end]), [['2026-11-29', '2026-11-30']]);
+  assert.deepEqual(who('Pooja ka kal lunch cancel'), ['Pooja']);
+  assert.equal(prep(ctx, 'Pooja ka kal lunch cancel').ready, false);
+  assert.deepEqual(who('aunty kal lunch cancel kar do sana ke saath movie ja rahi hoon'), [null]);
+  assert.deepEqual(who('नेहा के साथ जा रही हूं कल लंच मत भेजना'), [null]);
+  assert.deepEqual(who('Isha ke ghar mehmaan aa rahe hain kal dinner teen dabbe'), [null]);
+  assert.deepEqual(who('Kal sab ka lunch band hai'), [null]);
+});

@@ -87,6 +87,7 @@ const T = {
   reparse: ['दोबारा समझो', 'Dobara samjho', 'Understand again'],
   who: ['किसका मैसेज है?', 'Kiska message hai?', 'Who is this from?'],
   which_one: ['कौन सा?', 'Kaun sa?', 'Which one?'],
+  not_in_list: ['आपकी सूची में नहीं है — कौन है?', 'aapki list mein nahi hai — kaun hai?', 'is not on your list — who is it?'],
   pick_customer: ['ग्राहक चुनिए', 'Customer chuniye', 'Choose customer'],
   when: ['कब', 'Kab', 'When'],
   to: ['से', 'se', 'to'],
