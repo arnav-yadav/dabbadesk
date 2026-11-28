@@ -156,3 +156,13 @@ test('STT: Hindi and English notes are never translated', async () => {
   const r = await transcribe(Buffer.from('x'), 'audio/ogg', [{ name: 'Neha' }]);
   assert.equal(r.transcript, 'नेहा का कल lunch cancel'); assert.equal(calls, 1);
 });
+
+test('STT: the recorder\'s codec suffix is dropped ("audio/webm;codecs=opus" → "audio/webm"), which Sarvam requires', async () => {
+  process.env.SARVAM_API_KEY = 'k';
+  let type;
+  globalThis.fetch = async (url, opts) => { type = opts.body.get('file').type; return new Response(JSON.stringify({ transcript: 'Neha ka kal lunch cancel', language_code: 'hi-IN' }), { status: 200 }); };
+  await transcribe(Buffer.from('x'), 'audio/webm;codecs=opus', [{ name: 'Neha' }]);
+  assert.equal(type, 'audio/webm');
+  await transcribe(Buffer.from('x'), 'audio/ogg; codecs=opus', [{ name: 'Neha' }]);
+  assert.equal(type, 'audio/ogg');
+});

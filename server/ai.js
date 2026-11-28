@@ -42,12 +42,13 @@ export async function transcribe(audio, mimeType, customers = []) {
   const key = env('SARVAM_API_KEY');
   if (!key) throw new AiError('key_not_set', 'Speech key not set (SARVAM_API_KEY). Type the change, or use the browser mic.', 503);
   if (!audio?.length) throw new AiError('empty_audio', 'No audio received.', 400);
+  mimeType = String(mimeType || 'audio/webm').split(';')[0].trim().toLowerCase();   // Sarvam refuses "audio/webm;codecs=opus" (Chrome's recorder) but takes "audio/webm"
   const ext = /ogg|opus/.test(mimeType) ? 'ogg' : /mp4|m4a|aac/.test(mimeType) ? 'm4a' : /mpeg|mp3/.test(mimeType) ? 'mp3' : /wav/.test(mimeType) ? 'wav' : 'webm';
   // Sarvam: keyterms = one multipart field holding a JSON array, max 50 items of ≤64 chars (saaras:v4 only)
   const keyterms = [...new Set(customers.flatMap(c => [c.name, ...(c.aliases || [])]).map(x => String(x).slice(0, 64)))].slice(0, 45).concat(['dabba', 'roti', 'tiffin', 'lunch', 'dinner']);
   const attempt = async (withTerms, mode = env('SARVAM_STT_MODE') || 'codemix') => {
     const form = new FormData();
-    form.append('file', new Blob([audio], { type: mimeType || 'audio/webm' }), `note.${ext}`);
+    form.append('file', new Blob([audio], { type: mimeType }), `note.${ext}`);
     form.append('model', env('SARVAM_STT_MODEL') || 'saaras:v4');
     form.append('mode', mode);
     form.append('language_code', 'unknown');
