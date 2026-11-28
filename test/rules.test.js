@@ -562,3 +562,12 @@ test('review 22: a signed name at the end is the sender; a meal they do not take
   assert.equal(prep(ctx, 'Meera ka kal khana band').ready, true);
   for (const t of ['कल लंच में रोटी कम और सब्जी ज्यादा प्रिया', 'अमन परसों से लंच बंद रखना', 'कुणाल का डिनर कल से बंद']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('review 23: greetings to a name ask; a trailing name is the sender only when nobody else is named; roti on a meal not taken', () => {
+  const ctx = setup();
+  for (const t of ['Hi Neha, Aman ka kal lunch band', 'Good morning Neha, kal lunch band, Aman', 'Neha, Aman ka kal lunch band', 'Aman ka kal lunch band, Priya',
+    'Neha ke ghar kal lunch band, Aman', 'Kal lunch band, Neha uncle', 'Meera kal lunch mein 2 roti extra']) assert.equal(prep(ctx, t).ready, false, t);
+  for (const t of ['Tomorrow lunch cancel please, Neha', 'Neha, kal lunch band', 'Neha, Aman, Priya kal lunch nahi', 'Meera ko kal lunch bhi bhejna ek dabba', 'Meera ka kal khana mein 2 roti extra'])
+    assert.equal(prep(ctx, t).ready, true, t);
+  assert.ok(prep(ctx, 'Meera kal lunch mein 2 roti extra').changes[0].issues.includes('not_in_plan_add'));
+});

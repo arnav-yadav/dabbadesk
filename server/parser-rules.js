@@ -213,9 +213,24 @@ export function parseRules(text, customers, { today, contextDate = null, context
   {
     const parts = protectedText.split(/\s,\s/u);
     const last = parts[parts.length - 1]?.trim() ?? '';
-    if (parts.length > 1 && last && findAllWho(last, buildNameIndex(customers)).length === 1
-      && last.split(/\s+/u).every(w => TITLES.has(w) || /^(?:thanks|thank|you|ji|jee|aunty|aunti|regards|from|here|-)$/u.test(w) || buildNameIndex(customers).some(e => e.form.split(' ').includes(w))))
+    const idx = buildNameIndex(customers);
+    const restNamesSomeone = parts.slice(0, -1).some(p => idx.some(e => e.kind !== 'part' && new RegExp(`(?:^|\\s)${escape(e.form)}(?=\\s|$)`, 'u').test(p)));
+    if (parts.length > 1 && last && !restNamesSomeone && findAllWho(last, idx).length === 1
+      && last.split(/\s+/u).every(w => (TITLES.has(w) && !/^(?:aunty|auntie|aunti|uncle)$/u.test(w)) || /^(?:thanks|thank|you|ji|jee|regards|from|here|-)$/u.test(w) || idx.some(e => e.form.split(' ').includes(w))))
       protectedTextSigned = `${last} here , ${parts.slice(0, -1).join(' , ')}`;
+  }
+  // "Hi Neha, Aman ka kal lunch band": a greeting to a name (or "Neha, …" with someone else named) — who is it for? → ask
+  {
+    const parts = protectedText.split(/\s,\s/u);
+    const idx = buildNameIndex(customers);
+    if (parts.length > 1) {
+      const first = parts[0].trim();
+      const named = (p) => idx.some(e => e.kind !== 'part' && new RegExp(`(?:^|\\s)${escape(e.form)}(?=\\s|$)`, 'u').test(p));
+      const onlyGreetingAndName = first.split(/\s+/u).every(w => /^(?:hi|hello|hey|namaste|namaskar|good|morning|evening|afternoon|नमस्ते|aunty|aunti|ji|didi)$/u.test(w) || idx.some(e => e.form.split(' ').includes(w)));
+      const greeted = /^(?:hi|hello|hey|namaste|namaskar|good\s+(?:morning|evening|afternoon)|नमस्ते)\s/u.test(first);
+      const nextIsOther = parts.slice(1).some(p => idx.some(e => e.kind !== 'part' && new RegExp(`(?:^|\\s)${escape(e.form)}\\s+(?:ka|ki|ke|ko|का|की|के|को)(?=\\s|$)`, 'u').test(p)));
+      if (named(first) && onlyGreetingAndName && (greeted || nextIsOther)) return { intent: 'unclear', changes: [], question: 'who' };
+    }
   }
   const clauses = (protectedTextSigned ?? protectedText).split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और|lekin|but|magar|just|anyway|toh)\s/u)
     .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
