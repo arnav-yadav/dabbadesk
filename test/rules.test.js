@@ -759,3 +759,15 @@ test('round 11 (unseen): "wed-fri" is a range; a slash or three joined weekdays 
   assert.deepEqual(parse('Kunal wed-fri lunch off', ctx.customers).changes.map(c => [c.who, c.start, c.end]), [['Kunal', '2026-12-02', '2026-12-04']]);
   for (const t of ['Kunal mon/tue dinner cancel', 'Neha wed-thu-fri lunch off', 'Neha tue/fri lunch off']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('round 11 shorthand: L/D next to a day or count, "name:" sender, "kal off", initials; "sat sun" asks', () => {
+  const ctx = setup();
+  const rows = (t) => { const p = prep(ctx, t); return p.ready ? parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null]) : 'ASK'; };
+  assert.deepEqual(rows('Aman L 2 dabba kal'), [['Aman', '2026-11-29', 'lunch', 2, null]]);
+  assert.deepEqual(rows('Neha kal D 1 roti extra'), [['Neha', '2026-11-29', 'dinner', null, 1]]);
+  assert.deepEqual(rows('Rohit V parson L cancel'), [['Rohit Verma', '2026-11-30', 'lunch', 0, null]]);
+  assert.deepEqual(rows('R Sharma kal off'), [['Rohit Sharma', '2026-11-29', 'lunch+dinner', 0, null]]);
+  assert.deepEqual(rows('kunal: friday ko dono time off'), [['Kunal', '2026-12-04', 'lunch+dinner', 0, null]]);
+  assert.deepEqual(rows('aman: kal lunch cancel, parso dinner mein 2 dabba'), [['Aman', '2026-11-29', 'lunch', 0, null], ['Aman', '2026-11-30', 'dinner', 2, null]]);
+  for (const t of ['meera: sat sun dinner band', 'Neha D ke liye kal lunch cancel', 'kal mera off hai neha lunch bhejna', 'Neha sun ko lunch cancel', 'Rohit kal off']) assert.equal(rows(t), 'ASK', t);
+});

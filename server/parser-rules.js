@@ -38,6 +38,7 @@ const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अ�
   'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'ज्यादा': 'zyada', 'ज़्यादा': 'zyada', 'जादा': 'zyada', 'थोड़ा': 'thoda', 'थोडा': 'thoda', 'थोड़ी': 'thodi', 'थोडी': 'thodi', 'वापस': 'wapas', 'आऊंगी': 'aaungi', 'आऊँगी': 'aaungi', 'आऊंगा': 'aaunga', 'आऊँगा': 'aaunga', 'पेमेंट': 'payment', 'दिसंबर': 'december', 'दिसम्बर': 'december', 'नवंबर': 'november', 'नवम्बर': 'november', 'जनवरी': 'january', 'आगे': 'aage', 'हमेशा': 'hamesha', 'बिना': 'bina', 'सिर्फ': 'sirf', 'सिर्फ़': 'sirf', 'बस': 'bas', 'फिर': 'phir', 'नॉर्मल': 'normal', 'रखना': 'rakhna', 'रखो': 'rakho', 'रहेगा': 'rahega', 'चलेगा': 'chalega', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
 export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
+    .replace(/^\s*((?:[\p{L}\p{M}]+\s+){0,2}[\p{L}\p{M}]+)\s*(?::|\s[-–]\s)\s*/u, (m, who) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|note|naya|nayi|new|customer|cancel|aunty|hi|hello|namaste|re|fwd)(?=\s|$)/u.test(who) ? m : `${who} here , `))
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
     // Hindi-script words the guards below look for (Chrome's hi-IN speech writes Devanagari)
     .replace(/नहीं\s+नहीं/gu, 'nahi nahi').replace(/[\u0900-\u097f]+/gu, (w) => DEV_GUARD[w] ?? w)
@@ -63,6 +64,11 @@ export function normalizeText(text) {
     .replace(/(?<=^|\s)(?:cancle|cancl|cncl|cancal|cansel|kancel)(?=\s|$)/gu, 'cancel').replace(/(?<=^|\s)(?:lnch|lunh|luch|lanch)(?=\s|$)/gu, 'lunch')
     .replace(/(?<=^|\s)(?:dnr|dinr|dinnr)(?=\s|$)/gu, 'dinner').replace(/(?<=^|\s)(?:prsu|parsu|parsoo)(?=\s|$)/gu, 'parson')
     .replace(/(?<=^|\s)l\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'lunch $1').replace(/(?<=^|\s)d\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'dinner $1')
+    // owner shorthand "Aman L 2 dabba kal", "Meera kal D 2 dabba", "parson L off, D normal": L/D right after a day or right before a count/instruction
+    .replace(new RegExp(`(?<=(?:^|\\s)(?:kal|aaj|parson|parso|${DOW.map(([x]) => x).join('|')})\\s)([ld])(?=\\s|$|,)`, 'gu'), (m, x) => (x === 'l' ? 'lunch' : 'dinner'))
+    .replace(/(?<=^|\s)([ld])(?=\s+(?:\d+|ek|do|teen|char|chaar|kam|no|normal|nahi|off|cancel|band)(?:\s|$|,))/gu, (m, x) => (x === 'l' ? 'lunch' : 'dinner'))
+    // "Sana parson full off", "friday ko dono time off", "R Sharma kal off": the whole day off ("kal mera off hai" is a reason)
+    .replace(new RegExp(`(?<=(?:^|\\s)(?:kal|aaj|parson|parso|${DOW.map(([x]) => x).join('|')})(?:\\s+ko)?\\s)(?:(?:full|pura|poora|puri|dono\\s+time|all\\s+day)\\s+)?off(?!\\s+(?:hai|h|he|tha|thi|rahega|rahegi|hoga|hogi))(?=\\s|$|[,.])`, 'gu'), 'khana cancel')
     .replace(/(?<=^|\s)(lunch|dinner)\s+x2(?=\s|$)/gu, '$1 double')
     .replace(/(?<=^|\s)l\s+(?=(?:mein|me)(?:\s|$))/gu, 'lunch ').replace(/(?<=^|\s)d\s+(?=(?:mein|me)(?:\s|$))/gu, 'dinner ')
     // "lunch off", "off lunch", "लंच ऑफ": a cancel only next to a meal ("kal mera off hai" is a day off, a reason)
@@ -119,7 +125,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)[a-z]\d{1,2}(?=\s|$)|(?:^|\s)(?:kuch|kuchh|kai|few|some|कुछ|कई)\s+(?:din|dino|days|दिन)(?=\s|$)|(?:^|\s)(?:us\s+din|usi\s+din|that\s+day|उस\s+दिन|उसी\s+दिन)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?<!(?:^|\s)(?:se|from)\s(?:\S+\s)?)(?:kal|aaj|parson|parso|कल|आज|परसों)\s+(?:tak|till)(?=\s|$)|(?:^|\s)(?:double|x2|extra|cancel)\s+off(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)sat(?=\s|$)|(?:^|\s)sun\s+(?:ko|ka|ki|lunch|dinner|dono|band|off|cancel|sat|bhi)(?=\s|$)|(?:^|\s)(?:sat|fri|thu|wed|tue|mon)\s+sun(?=\s|$)|(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)[a-z]\d{1,2}(?=\s|$)|(?:^|\s)(?:kuch|kuchh|kai|few|some|कुछ|कई)\s+(?:din|dino|days|दिन)(?=\s|$)|(?:^|\s)(?:us\s+din|usi\s+din|that\s+day|उस\s+दिन|उसी\s+दिन)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?<!(?:^|\s)(?:se|from)\s(?:\S+\s)?)(?:kal|aaj|parson|parso|कल|आज|परसों)\s+(?:tak|till)(?=\s|$)|(?:^|\s)(?:double|x2|extra|cancel)\s+off(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -165,8 +171,18 @@ function romanizeNames(t, customers) {
 // Words that make a "<day> … hai" fragment an instruction, not a reason ("monday ko stop hai", "monday ko ek hi hai")
 const REASON_BUSY = new RegExp(`(?:^|\\s)(?:bhi|भी|also|too|lunch|dinner|khana|khaana|tiffin|dabba|dabbe|roti|rotis|cancel|band|bandh|nahi|nahin|mat|na|double|extra|bhej\\S*|chahiye|skip|off|chalu|normal|wapas|stop|rok\\S*|ruk\\S*|hold|hata\\S*|zero|kam|zyada|jyada|aadha|aadhi|half|without|bina|required|need|both_meals|range_\\S+|dowlist_\\S+|\\d+|${NUM_WORD}|लंच|डिनर|खाना|टिफिन|रोटी|नहीं|मत|बंद|कैंसल|चाहिए|रोक\\S*|कम|ज्यादा|ज़्यादा|आधा|स्टॉप|होल्ड|ऑफ|डबल|एक्स्ट्रा|जीरो|ज़ीरो|हटा\\S*|बिना|भी|भेज\\S*|डब्बा|दब्बा|स्किप)(?=\\s|$)`, 'u');
 
+function expandInitials(t, customers) {
+  for (const c of customers) {
+    const w = normalizeName(c.name).split(' ');
+    if (w.length < 2) continue;
+    const fits = (a, b) => customers.filter(o => { const v = normalizeName(o.name).split(' '); return v.length >= 2 && a(v) && b(v); }).length === 1;
+    if (fits(v => v[0] === w[0], v => v[1][0] === w[1][0])) t = t.replace(new RegExp(`(?<=^|\\s)${escape(w[0])}\\s+${escape(w[1][0])}\\.?(?=\\s|$|,)`, 'gu'), `${w[0]} ${w[1]}`);
+    if (fits(v => v[0][0] === w[0][0], v => v[1] === w[1])) t = t.replace(new RegExp(`(?<=^|\\s)${escape(w[0][0])}\\.?\\s+${escape(w[1])}(?=\\s|$|,)`, 'gu'), `${w[0]} ${w[1]}`);
+  }
+  return t;
+}
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
-  const t = romanizeNames(normalizeText(text), customers);
+  const t = romanizeNames(expandInitials(normalizeText(text), customers), customers);
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
   if (NEW_CUSTOMER.test(t)) {
     // only a clean "naya customer <name>, <meals>, <roti>, <price>": anything else in the same breath (another customer's change,
