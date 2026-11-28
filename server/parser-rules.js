@@ -97,7 +97,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -287,12 +287,13 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
     // "kal dinner cancel kar do lunch theek hai": the meal that's fine is not part of the change
-    const okMeal = clause.match(/(?:^|\s)(lunch|dinner|लंच|डिनर)\s+(?:theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna)(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
+    const okMeal = clause.match(/(?:^|\s)(lunch|dinner|लंच|डिनर)\s+(?:ठीक\s+है|theek\s+है|theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna)(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
     const meals = findMeals(okMeal ? clause.replace(okMeal[0], ' ') : clause);
     let ops = findOps(clause);
     // a reason in the past ("tabiyat theek nahi thi") is not an instruction; but a past/question clause with a date or meal is → ask
     // "dost aaya hai", "mummy aayi hain", "भाई आया है": has come (a reason now), not a past event
-    const clauseNoPerfect = clause.replace(/(?:^|\s)(?:aaya|aayi|aaye|aa\s+gaya|aa\s+gayi|aa\s+gaye|aaya\s+hua|आया|आई|आए|आयी|आ\s+गया|आ\s+गई|आ\s+गए)\s+(?:hai|hain|है|हैं)(?=\s|$)/gu, ' ');
+    // (only a person arriving: never "dabba nahi aaya hai", "lunch aaya hai thanda", "aaya hai ya nahi")
+    const clauseNoPerfect = clause.replace(/(?:^|\s)(?<!(?:^|\s)(?:nahi|na|nahin|नहीं|dabba|dabbe|tiffin|lunch|dinner|khana|khaana|roti|डब्बा|टिफिन|लंच|डिनर|खाना|रोटी)\s(?:\S+\s)?)(?:aaya|aayi|aaye|aa\s+gaya|aa\s+gayi|aa\s+gaye|आया|आई|आए|आयी|आ\s+गया|आ\s+गई|आ\s+गए)\s+(?:hai|hain|है|हैं)(?!\s+(?:ya|kya|या|क्या|kharab|thanda|ठंडा|खराब))(?=\s|$)/gu, ' ');
     if (PAST.test(clauseNoPerfect.replace(REPORTED, ' ')) || QUESTION_WORD.test(clause)) {
       if (ops && (dates || meals || who)) return ask('question');   // a past/question clause that carries an instruction
       ops = null; if (who) carry = { ...carry, who }; if (dates) reasonDate = true; continue;   // a reason: skip it (it may name the person)
@@ -408,9 +409,22 @@ export function parseRules(text, customers, { today, contextDate = null, context
   {
     const covered = (d) => changes.some(c => c.start && c.start <= d && d <= (c.end ?? c.start));
     // a roti or dabba count that was said must reach a change ("2 roti aur zyada daal dena" must not become only a dal note)
-    if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:roti|rotis|rotiyan|chapati|phulka|रोटी|रोटियां)(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.extra)) return { intent: 'unclear', changes: [], question: 'quantity' };
+    if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:roti|rotis|rotiyan|chapati|phulka|रोटी|रोटियां)(?=\\s|$)|(?:^|\\s)(?:roti|rotis|chapati|रोटी)\\s+${NUM_RE}(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.extra)) return { intent: 'unclear', changes: [], question: 'quantity' };
     if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:dabba|dabbe|dabbas|tiffin|डब्बा|डब्बे|दब्बा|टिफिन)(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.dabbas)) return { intent: 'unclear', changes: [], question: 'quantity' };
     for (const m of dayMentions(t, today)) if (!covered(m)) return { intent: 'unclear', changes: [], question: 'date' };
+    // a cancel was said but nothing on the card cancels or notes anything ("dinner cancel … 2 roti kam") → ask
+    if (/(?:^|\s)(?:cancel|cancelled|band|bandh|skip|कैंसल|कैंसिल|बंद)(?=\s|$)/u.test(t) && !changes.some(c => c.dabbas?.value === 0 || c.note)) return { intent: 'unclear', changes: [], question: 'not_understood' };
+    // a roti change on a meal that is being cancelled ("dinner cancel … 2 roti kam"): which meal? → ask
+    if (changes.some(c => c.dabbas?.value === 0 && c.extra)) return { intent: 'unclear', changes: [], question: 'quantity' };
+    // a resume that leaves a gap ("aaj cancel, tuesday se phir se chalu": and Sunday, Monday?) → ask
+    for (const c of changes) if (c.dabbas?.op === 'default' && c.start) {
+      const lastOff = changes.filter(x => x.dabbas?.value === 0 && x.who === c.who && x.start).map(x => x.end ?? x.start).sort().pop();
+      if (lastOff && lastOff < c.start && addDays(lastOff, 1) < c.start) return { intent: 'unclear', changes: [], question: 'date' };
+    }
+    for (const rd of resumeDays(t, today)) {
+      const lastOff = changes.filter(x => x.dabbas?.value === 0 && x.start).map(x => x.end ?? x.start).sort().pop();
+      if (lastOff && lastOff < rd && addDays(lastOff, 1) < rd) return { intent: 'unclear', changes: [], question: 'date' };
+    }
     for (let i = 0; i < changes.length; i++) for (let j = i + 1; j < changes.length; j++) {
       const a = changes[i], b = changes[j];
       if (!a.who || a.who !== b.who || !a.start || !b.start) continue;
@@ -421,6 +435,14 @@ export function parseRules(text, customers, { today, contextDate = null, context
     }
   }
   return { intent: 'changes', changes };
+}
+
+// Days named as a restart point ("monday se normal", "tuesday se phir se chalu")
+function resumeDays(t, today) {
+  const out = [];
+  for (const [alts, dow] of DOW) for (const m of t.matchAll(new RegExp(`(?:^|\\s)(?:${alts})\\s+(?:ko\\s+)?(?:se\\s+)?(?:phir\\s+|fir\\s+)?(?:se\\s+)?(?:normal|chalu|chaalu|wapas|shuru|start)(?=\\s|$)`, 'gu'))) out.push(nextWeekday(today, dow));
+  for (const m of t.matchAll(/(?:^|\s)(kal|parson|parso)\s+(?:se\s+)?(?:phir\s+|fir\s+)?(?:normal|chalu|chaalu|wapas|shuru|start)(?=\s|$)/gu)) out.push(addDays(today, m[1] === 'kal' ? 1 : 2));
+  return out;
 }
 
 // Every day the message names, as a date (for the final "nothing dropped" check).
@@ -584,6 +606,8 @@ const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_LONG})(?=\\s|$)`, 'gu');
 const DOW_QUAL = /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz|hafte|hafta|week|weeks)(?=\s|$)|(?:dowlist_[a-g]+|range_dow_[a-h]+)\s+(?:\S+\s+){0,3}(?:se|from|tak|till|until|baad|bad|after|onwards)(?=\s|$)|(?:^|\s)(?:aage|aagey|onwards)(?=\s|$)/u;
 const dowOf = (w) => DOW.find(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w))[1];
 function findDates(c, today) {
+  // "monday se monday" (one day, or a week?) → ask
+  if (new RegExp(`(?:^|\\s)(${DOW_ALL})\\s+(?:se|to|from)\\s+\\1(?=\\s|$)`, 'u').test(c)) return 'unread';
   // a date that belongs to a payment ("1 tareekh ko payment kar dungi") is not the day of the change → ask
   if (new RegExp(`(?:^|\\s)\\d{1,2}\\s*(?:tareekh|tarikh|date|${Object.keys(MONTHS).join('|')})?\\s*(?:ko\\s+|को\\s+)?(?:\\S+\\s+)?(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)(?=\\s|$)|(?:^|\\s)(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)\\s+(?:\\S+\\s+)?\\d{1,2}(?=\\s|$)`, 'u').test(c)) return 'unread';
   if (/dowpair_unread/.test(c)) return 'unread';
@@ -608,6 +632,7 @@ function findDates(c, today) {
     if (m) {
       const start = /^(?:parson|parso|परसों)$/u.test(m[1]) ? addDays(today, 2) : /^(?:aaj|आज)$/u.test(m[1]) ? today : addDays(today, 1);
       let end = nextWeekday(today, dowOf(m[2])); if (end < start) end = addDays(end, 7);
+      if (new RegExp(`${NUM_RE}\\s*(?:din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c)) return 'unread';   // "aaj se monday tak … 2 din": which?
       return end >= start && end <= addDays(start, 6) ? { start, end } : 'unread';
     }
   }

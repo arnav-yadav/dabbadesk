@@ -450,7 +450,7 @@ test('code review 15: qualifiers depend on what the instruction said (range / no
     'Neha ka lunch cancel kal aur parson, parson ko lunch normal', 'Neha ka dinner band, monday wala dinner normal', 'नेहा का डिनर बंद सोमवार का डिनर नॉर्मल',
     'Neha ka lunch cancel 1 se 5 december, 3 december ko lunch normal', 'Neha ka lunch cancel monday se friday, wednesday ko bhejna', 'Neha ka dinner band kal ya monday',
     'नेहा का लंच कैंसल सोमवार से शुक्रवार, बुधवार को लंच रखना']) assert.equal(ready(t), false, t);
-  for (const t of ['Neha ka kal lunch band, monday se normal', 'Neha ka kal dinner band, friday ko normal aa jaungi', 'Neha ka kal lunch cancel aur monday ko dinner nahi chahiye',
+  for (const t of ['Neha ka kal lunch band, monday se normal', 'Neha ka kal lunch cancel aur monday ko dinner nahi chahiye',
     'Neha ka monday cancel, tuesday cancel, wednesday normal', 'Kunal teen din ke liye khana band kar do kal se', 'नेहा का कल लंच बंद सोमवार से फिर चालू']) assert.equal(ready(t), true, t);
 });
 
@@ -473,7 +473,7 @@ test('final check (review 17): every day said reaches the card, and no count is 
   for (const t of ['Neha 3 december 5 december lunch band', 'Neha 3 dec 4 dec lunch band', 'नेहा 5 और 7 दिसंबर लंच कैंसल', 'Neha 1,2,3 dec lunch cancel', 'Neha 5 dec ko lunch cancel 7 dec ko bhi',
     'नेहा 5 तारीख को लंच कैंसल 7 को भी', 'Neha 5 se 7 tak lunch cancel 8 ko bhi', 'Neha 5 december lunch cancel 6 bhi', 'Neha kal lunch cancel monday tuesday bhi',
     'Neha kal lunch cancel aur monday ko bhi dinner chahiye', 'Neha kal lunch cancel monday se phir chalu aur double']) assert.equal(ready(t), false, t);
-  for (const t of ['Neha ka kal lunch band, monday se normal', 'Neha ka kal dinner band, friday ko normal aa jaungi', 'kunal bol raha hu kal sunday hai na lunch mat bhejna',
+  for (const t of ['Neha ka kal lunch band, monday se normal', 'kunal bol raha hu kal sunday hai na lunch mat bhejna',
     'Dev ka kal lunch 1 dabba aur 2 roti extra', 'Neha ko kal lunch mein papad mat dena aur achaar bhi nahi', 'Neha 3 aur 4 december lunch cancel']) assert.equal(ready(t), true, t);
   assert.deepEqual(parse('Neha budh aur shukra lunch cancel', ctx.customers).changes.map(c => c.start), ['2026-12-02', '2026-12-04']);
 });
@@ -538,4 +538,14 @@ test('round 7 (unseen everyday): quantities said must reach the card; "aaya hai"
   assert.deepEqual(rows('Aman ka Wednesday se Friday lunch band'), [['Aman', '2026-12-02', '2026-12-04', 'lunch', 0, null]]);
   assert.deepEqual(rows('नमस्ते आंटी रोहित शर्मा बोल रहा हूं कल लंच कैंसल कर दो डिनर चालू रखना'), [['Rohit Sharma', '2026-11-29', '2026-11-29', 'lunch', 0, null]]);
   assert.deepEqual(rows('Kunal ka kal dinner mein kam tel'), [['Kunal', '2026-11-29', '2026-11-29', 'dinner', null, 'kam tel']]);
+});
+
+test('code review 21: delivery complaints are not instructions; a resume that leaves a gap asks; counts and cancels are never dropped', () => {
+  const ctx = setup();
+  for (const t of ['Priya ka aaj dabba nahi aaya hai, kal ka lunch cancel kar do', 'Isha ka tiffin kal nahi aaya hai, aaj dinner band', 'Neha ka kal dinner aaya hai ya nahi, aaj dinner cancel',
+    'Vivek roti 2 rakhna kal, kam tel', 'Neha ka aaj se tuesday tak lunch cancel sirf weekdays', 'Kunal aaj se monday tak lunch cancel 2 din', 'Neha ka monday se monday dinner cancel',
+    'Aman aaj cancel, tuesday se phir se chalu', 'Neha kal dinner cancel लंच चालू रखना 2 roti kam',
+    'Neha ka kal dinner band, friday ko normal aa jaungi']) assert.equal(prep(ctx, t).ready, false, t);   // does dinner stop Mon-Thu too? ask
+  for (const t of ['Neha kal लंच cancel डिनर ठीक है', 'Neha ka kal lunch band, monday se normal', 'hello aunty isha here Sunday ko dinner mein jain khana bana dena mummy aayi hain',
+    'आंटी रोहित शर्मा बोल रहा हूं आज डिनर में दो डब्बे भेज देना भाई आया है']) assert.equal(prep(ctx, t).ready, true, t);
 });
