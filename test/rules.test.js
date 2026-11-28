@@ -310,7 +310,11 @@ test('two weekdays together: next to each other is a range, any other pair asks'
   const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+')]);
   assert.deepEqual(rows('Meera ka monday aur tuesday dinner nahi'), [['Meera', '2026-11-30', '2026-12-01', 'dinner']]);
   assert.deepEqual(rows("hello aunty it's meera, I won't need dinner on monday and tuesday"), [['Meera', '2026-11-30', '2026-12-01', 'dinner']]);
-  assert.equal(prep(ctx, 'Meera ka monday aur wednesday dinner nahi').ready, false);
+  // non-adjacent: two separate days, one change each (one person); carried over, shared or copied with "bhi" → ask
+  assert.deepEqual(rows('Meera ka monday aur wednesday dinner nahi'), [['Meera', '2026-11-30', '2026-11-30', 'dinner'], ['Meera', '2026-12-02', '2026-12-02', 'dinner']]);
+  assert.deepEqual(rows('sana bol rahi hu budhvar aur shukravar dinner nahi chahiye'), [['Sana', '2026-12-02', '2026-12-02', 'dinner'], ['Sana', '2026-12-04', '2026-12-04', 'dinner']]);
+  for (const t of ['kunal here monday aur thursday , lunch cancel', 'Neha aur Aman ka monday aur thursday lunch cancel', 'Neha ka har monday aur thursday lunch cancel',
+    'Neha ka monday aur saturday lunch cancel', 'Neha ka monday aur thursday lunch cancel aur Aman ka bhi', 'Neha ka monday ya thursday lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
 });
 
 test('round 5 (unseen): Hindi-script guards, date lists, weekday runs, speaker at the end, "N din baad", today\'s weekday', () => {

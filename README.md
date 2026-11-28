@@ -177,7 +177,7 @@ The scorer reports two numbers:
 | Adversarial test 2: 200 new messages, a generalisation check (`node eval/adversarial/round2.mjs all`) | everyday: 99/100 right, 1 asked; tricky: 42 right, 58 asked, **0 saved wrong** |
 | Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 118 right, 43 asked, 9 over-asked, **0 saved wrong** (1 "launch" read as lunch) |
 | Adversarial test 4: 120 new voice-note transcripts, a generalisation check (`node eval/adversarial/round4.mjs`) | 78 right, 21 asked, 20 over-asked, **0 saved wrong** (the 1 flagged saves +1 roti and "raita nahi", which is what the note asked) |
-| Adversarial test 5: 120 new messages in Hindi script, calendar dates and weekday combos (`node eval/adversarial/round5.mjs`) | first run found 8 saved wrong, all fixed; now 61 right, 48 asked, 7 over-asked, **0 saved wrong** (see `eval/adversarial/README.md`) |
+| Adversarial test 5: 120 new messages in Hindi script, calendar dates and weekday combos (`node eval/adversarial/round5.mjs`) | first run found 8 saved wrong, all fixed; now 65 right, 48 asked, 3 over-asked, **0 saved wrong** (see `eval/adversarial/README.md`) |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.

@@ -137,7 +137,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
     // ("monday tuesday wednesday teeno din" → one 3-day range; "monday ya tuesday" = either → ask)
     .replace(DOW_RUN, (m) => {
       const ds = [...m.matchAll(DOW_ONE)].map(x => dowOf(x[1]));
-      if (/(?:^|\s)(?:ya|or)(?=\s)/u.test(m) || !ds.every((d, i) => i === 0 || (d - ds[i - 1] + 7) % 7 === 1)) return ' dowpair_unread ';
+      if (/(?:^|\s)(?:ya|or)(?=\s)/u.test(m) || new Set(ds).size !== ds.length) return ' dowpair_unread ';
+      if (!ds.every((d, i) => i === 0 || (d - ds[i - 1] + 7) % 7 === 1)) return ` dowlist_${ds.join('_')} `;   // "monday aur thursday": two separate days
       return ` range_dow_${ds[0]}_${ds.length} `;
     })
     // "3 aur 4 december", "5 ya 6 tareekh": next to each other → "3 se 4 december"; "ya" (either) or a gap → ask
@@ -156,7 +157,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const changes = [];
   let carry = { who: null, start: null, end: null, meals: null };
   let pending = [];   // names said before the instruction: "Rahul aur Neha dono ka kal lunch cancel", each with its own date/meal
-  let unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null, oplessSet = false, oplessFrag = null;
+  let lastWasList = false, unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null, oplessSet = false, oplessFrag = null;
   const ask = (question) => ({ intent: 'unclear', changes: [], question });
   for (const { text: clause, sentenceStart } of clauses) {
     const whoList = findAllWho(clause, names).filter(w => !new RegExp(`(?:^|\\s)${escape(normalizeName(w).split(' ')[0])}\\s+(?:\\S+\\s+)?(?:ke|ki|ka)?\\s*(?:saath|sath|ghar|shaadi|shadi|birthday|party|yahan|paas)(?=\\s|$)|(?:^|\\s)with\\s+${escape(normalizeName(w).split(' ')[0])}(?=\\s|$)`, 'u').test(clause));
@@ -200,10 +201,12 @@ export function parseRules(text, customers, { today, contextDate = null, context
     if (new RegExp(`(?:^|\\s)(?:sirf|only|bas)\\s+(?:${ITEM_ALT})(?=\\s|$)`, 'u').test(clause)) return ask('item');
     if (!ops && new RegExp(`(?:^|\\s)(?:${ITEM_ALT})(?=\\s|$)`, 'u').test(clause)) unclearItem = true;   // an item with no clear instruction
     if (!ops && !who && !dates && !meals) continue;           // filler clause ("haan toh sunno")
+    if (!ops && dates?.list) return ask('date');   // "monday aur thursday" in one clause, the instruction in another: ask rather than carry two days
     if (!ops) {
       const also = /(?:^|\s)(?:bhi|too|also|भी)(?=\s|$)/u.test(clause);
       // "… aur Aman ka bhi" / "… kal lunch bhi": the same change again, for another person or day/meal
       if (also && changes.length) {
+        if (lastWasList) return ask('date');   // "monday aur thursday … aur Aman ka bhi": copy both days or one? ask
         const prev = changes[changes.length - 1];
         changes.push({ ...prev, ...(who ? { who } : {}), ...(dates ? { start: dates.start, end: dates.end ?? dates.start } : {}), ...(meals ? { meals } : {}) });
         continue;
@@ -259,7 +262,13 @@ export function parseRules(text, customers, { today, contextDate = null, context
       delete c._shared; delete c._own;
     }
     opDateSeen = change.start;
+    lastWasList = Boolean(dates?.list);
     changes.push(change);
+    // "monday aur thursday lunch cancel": the same change on each day (one person only; otherwise ask)
+    if (dates?.list) {
+      if (people.length > 1) return ask('date');
+      for (const d of dates.list.slice(1)) changes.push({ ...change, start: d, end: d });
+    }
     carry = { who: change.who, start: change.start, end: change.end, meals: change.meals };
   }
   // an item was mentioned but we couldn't tell what to do with it: ask rather than save half of it
@@ -375,6 +384,15 @@ function findDates(c, today) {
   const todayDow = new Date(`${today}T00:00:00Z`).getUTCDay();
   // "agle monday" (this coming one, or the week after?) and a weekday that is today ("saturday" said on a Saturday) → ask
   if (new RegExp(`(?:^|\\s)(?:agle|agla|next|aane wale|aane wala)\\s+(?:${DOW_ALL})(?=\\s|$)`, 'u').test(c)) return 'unread';
+  {
+    const m = c.match(/dowlist_([\d_]+)/);
+    if (m) {
+      const ds = m[1].split('_').map(Number);
+      if (ds.includes(todayDow) || /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz)(?=\s|$)/u.test(c)) return 'unread';
+      const list = ds.map(d => nextWeekday(today, d));
+      return { start: list[0], end: list[0], list };
+    }
+  }
   { const m = c.match(/range_dow_(\d)_(\d)/); if (m && /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz)(?=\s|$)/u.test(c)) return 'unread'; if (m) { if (Number(m[1]) === todayDow) return 'unread'; const start = nextWeekday(today, Number(m[1])); return { start, end: addDays(start, Number(m[2]) - 1) }; } }
   // "do din baad", "parso ke baad", "after 3 days": counted from when? → ask
   if (new RegExp(`(?:^|\\s)(?:(?:${NUM_RE}|kuch|few|couple of)\\s+(?:din|dino|days?|दिन)\\s+(?:baad|bad|after|later)|(?:kal|parso|parson|parsoon|aaj|tomorrow|today|${DOW_ALL}|tareekh|tarikh|${Object.keys(MONTHS).join('|')})\\s+(?:ke|के)\\s+(?:baad|bad)|after\\s+(?:${NUM_RE}|a few|few)\\s+days?)(?=\\s|$)`, 'u').test(c)) return 'unread';
