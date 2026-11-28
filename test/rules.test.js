@@ -582,3 +582,10 @@ test('review 24: "lunch off", owner shorthand and common typos are understood; "
   assert.equal(prep(ctx, 'Neha kal mera off hai lunch bhej dena').ready, false);
   assert.equal(prep(ctx, 'Neha kal lunch off nahi karna').ready, false);
 });
+
+test('review 25: Hindi-script "don\'t cancel", "kal se" at the end, "kal tak", "double off", back on the cancelled day', () => {
+  const ctx = setup();
+  for (const t of ['Neha आज लंच ऑफ मत करना', 'Neha आज लंच ऑफ नहीं', 'Neha lunch off kal se', 'Neha d band kal se', 'Neha l x2 kal se', 'Neha l x2 kal tak',
+    'Neha lunch double off kal', 'Neha lunch off kal wapas aayegi']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.equal(prep(ctx, 'Neha ka kal lunch band, monday se normal').ready, true);
+});

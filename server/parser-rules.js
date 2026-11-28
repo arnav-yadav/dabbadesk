@@ -73,7 +73,7 @@ const CORRECTION = /(?:^|\s)(nahi nahi|nahin nahin|no no|galti se|galat bola|i m
 const SORRY_FIX = /(?:^|\s)(?:sorry|matlab)\s*,?\s+(?:lunch|dinner|kal|aaj|parson|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+|ek|do|teen|char|chaar)(?=\s|$)/u;
 // reported speech is not a past event: "Neha bol rahi thi kal lunch nahi" = Neha said …
 const REPORTED = /(?<!(?:maine|mene|maine pehle|i)\s(?:\S+\s){0,2})(?:^|\s)(bol rahi thi|bol raha tha|bol rahe the|keh rahi thi|keh raha tha|bola tha|boli thi|kaha tha|kahi thi|phone aaya tha|phone aayi thi|message aaya tha|call aaya tha)(?=\s|$)/gu;
-const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band)\s+(?:mat|nahi|nahin|na|not|mt)|(?:don'?t|dont|do not|mat|na)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
+const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band|कैंसल|बंद)\s+(?:mat|nahi|nahin|na|not|mt|मत|नहीं|ना)|(?:don'?t|dont|do not|mat|na)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
 const HEDGE = /(?:^|\s)(shayad|shaayad|agar|maybe|ho sakta|pata nahi|poochna|puchna|confirm karke|baad mein bata\w*|bataungi|bataunga|dekhte hain|sochke|soch ke|jab woh|jab wo)(?=\s|$)/u;
 const QUESTION_WORD = /(?:^|\s)(kya|kyun|kab|kaise|kaisa|kaisi|why|is my|are you|will there|is there|will you|do you|क्या|कैसा|कैसी|क्यों|कब)(?=\s|$)/u;
 const EXCEPT_DAY = '(?:kal|aaj|parson|parso|mon|tue|wed|thu|fri|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar|lunch|dinner|din|dino|tareekh|tarikh|\\d{1,2}(?:st|nd|rd|th)?|dowlist_[a-g]+|range_dow_[a-h]+|both_meals|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|लंच|डिनर|कल|आज|परसों)';
@@ -104,7 +104,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?<!(?:^|\s)(?:se|from)\s(?:\S+\s)?)(?:kal|aaj|parson|parso|कल|आज|परसों)\s+(?:tak|till)(?=\s|$)|(?:^|\s)(?:double|x2|extra|cancel)\s+off(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -453,6 +453,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
       if (lastOff && lastOff < c.start && addDays(lastOff, 1) < c.start) return { intent: 'unclear', changes: [], question: 'date' };
     }
     for (const rd of resumeDays(t, today)) {
+      // "lunch off kal, kal wapas aayegi": back on the very day it's cancelled → ask
+      if (changes.some(x => x.dabbas?.value === 0 && x.start && x.start <= rd && rd <= (x.end ?? x.start))) return { intent: 'unclear', changes: [], question: 'date' };
       const lastOff = changes.filter(x => x.dabbas?.value === 0 && x.start).map(x => x.end ?? x.start).sort().pop();
       if (lastOff && lastOff < rd && addDays(lastOff, 1) < rd) return { intent: 'unclear', changes: [], question: 'date' };
     }
@@ -472,7 +474,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
 function resumeDays(t, today) {
   const out = [];
   for (const [alts, dow] of DOW) for (const m of t.matchAll(new RegExp(`(?:^|\\s)(?:${alts})\\s+(?:ko\\s+)?(?:se\\s+)?(?:phir\\s+|fir\\s+)?(?:se\\s+)?(?:normal|chalu|chaalu|wapas|shuru|start)(?=\\s|$)`, 'gu'))) out.push(nextWeekday(today, dow));
-  for (const m of t.matchAll(/(?:^|\s)(kal|parson|parso)\s+(?:se\s+)?(?:phir\s+|fir\s+)?(?:normal|chalu|chaalu|wapas|shuru|start)(?=\s|$)/gu)) out.push(addDays(today, m[1] === 'kal' ? 1 : 2));
+  for (const m of t.matchAll(/(?:^|\s)(kal|parson|parso)\s+(?:se\s+)?(?:phir\s+|fir\s+)?(?:normal|chalu|chaalu|wapas|vapas|shuru|start)(?=\s|$)/gu)) out.push(addDays(today, m[1] === 'kal' ? 1 : 2));
   return out;
 }
 
@@ -695,7 +697,7 @@ function findDates(c, today) {
   // "sat ko", "sun bhi": short day names we don't read on their own ("sun" alone is "listen") → ask
   if (/(?:^|\s)(?:sat|sun)\s+(?:ko|ka|ki|ke|bhi|wala|wale|wali|tak|se)(?=\s|$)/u.test(c)) return 'unread';
   // open-ended "kal se" / "from Monday" (no "tak", no duration) is a plan change, not a day → ask (resuming is fine)
-  if (/(?:^|\s)(?:se|from)(?=\s)/u.test(c) && !new RegExp(`(?:^|\\s)(?:${DOW_ALL})\\s+se\\s+(?:${DOW_ALL})(?=\\s|$)`, 'u').test(c) && !/(?:^|\s)(?:normal|wapas|vapas|chalu|as usual)(?=\s|$)/u.test(c) && !/(?:^|\s)(?:tak|till|until|to)(?=\s|$)/u.test(c) && !new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)`, 'u').test(c) && !/(hafte|hafta|week)/u.test(c) && !RESUME.test(c)) {
+  if (/(?:^|\s)(?:se|from)(?=\s|$)/u.test(c) && !new RegExp(`(?:^|\\s)(?:${DOW_ALL})\\s+se\\s+(?:${DOW_ALL})(?=\\s|$)`, 'u').test(c) && !/(?:^|\s)(?:normal|wapas|vapas|chalu|as usual)(?=\s|$)/u.test(c) && !/(?:^|\s)(?:tak|till|until|to)(?=\s|$)/u.test(c) && !new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)`, 'u').test(c) && !/(hafte|hafta|week)/u.test(c) && !RESUME.test(c)) {
     if (/(?:^|\s)(?:kal|aaj|parson|कल|आज|परसों|परसो|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar)\s+se(?=\s|$)|(?:^|\s)from\s+(?:tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/u.test(c)) return 'unread';
   }
   if (DATE_UNREAD.test(c) || /(?:^|\s)\d{1,2}\s*(?:se|to|-)\s*\d{1,2}(?=\s|$)/u.test(c)) return 'unread';
