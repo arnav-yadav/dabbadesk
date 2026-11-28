@@ -382,3 +382,22 @@ body.offline [data-action='pack'], body.offline [data-action='check'], body.offl
 .change .when .link, .heard-meta button { padding: 13px 0; margin: -13px 0; }
 body:has(.sheet-wrap:not([hidden])) .toast { top: calc(16px + env(safe-area-inset-top)); bottom: auto; }
 li.row[data-action=quick-edit]:focus-visible { outline: 2.5px solid var(--haldi); outline-offset: -2px; border-radius: 12px; }
+
+/* ---------- design review (taste skill, 28 Nov): tap size, press feedback, tiffin glyph ---------- */
+/* every control at least 44px, so older hands and the packer's busy hands hit it first time */
+.chip, .dayrow .date-input { height: 44px; min-height: 44px; }
+.dayrow .date-input { width: 44px; }
+.lid { width: 44px; height: 44px; }
+.ck { width: 44px; height: 44px; font-size: 20px; }
+.ck::after { inset: -2px; }
+.seg button { height: 40px; position: relative; } .seg button::after { content: ''; position: absolute; inset: -4px 0; }
+/* every tap answers: a quick press-in, back on release */
+button, .chip, .ck, .nav, label.alt-row { transition: transform .12s ease, background-color .15s ease; }
+button:not(:disabled):active, .chip:active, .ck:active, label.alt-row:active { transform: scale(.96); }
+.nav:active { transform: scale(.92); }
+/* the stacked glyph beside the dabba count reads as a tiffin carrier: side rods and a handle */
+.hero .tiffin { position: relative; padding: 7px 4px 0; }
+.hero .tiffin::before { content: ''; position: absolute; inset: 0 0 3px; border: 2px solid var(--steel-2); border-bottom: 0; border-radius: 12px 12px 0 0; }
+.hero .tiffin::after { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 6px; margin-left: -5px; border: 2px solid var(--steel-2); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.hero .tiffin i { position: relative; }
+@media (prefers-reduced-motion: reduce) { button, .chip, .ck, .nav, label.alt-row { transition: none; } }
