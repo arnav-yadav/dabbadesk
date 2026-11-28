@@ -53,6 +53,8 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)(?:sorry\s+for\s+(?:the\s+)?late\w*|itna\s+late|late\s+(?:message|msg|reply|bata\w*|bol\w*|ho\s+gaya|hua)|sorry\s+late)(?=\s|[,.!?]|$)/gu, ' sorry ')
     .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
+    // "chalu rakhna" (keep it going) is a keep, not a restart
+    .replace(/(?<=^|\s)(?:chalu|chaalu|चालू)\s+(?:rakhna|rakho|rakhiye|rahega|rahegi|rehne\s+do|रखना|रखो|रहेगा)(?=\s|$|[,.!?])/gu, 'rakhna')
     // "tabiyat theek nahi" (not feeling well) is a reason, not a cancel
     .replace(/(?<=^|\s)(?:(?:meri|mera|uski|unki)\s+)?(?:tabiyat|tabiyet|tabeeyat|health|mood|mann|man|तबीयत)\s+(?:theek|thik|thiik|achhi|acchi|sahi|ठीक|अच्छी)\s+(?:nahi|nahin|nai|नहीं)(?:\s+(?:hai|thi|lag\s+rahi|लग\s+रही|है))?(?=\s|$)/gu, ' tabiyat-kharab ')
     // WhatsApp typos and owner shorthand: "cancle", "lnch", "dnr", "prsu"; "Neha L off kal", "Aman D x2 parso"
@@ -323,7 +325,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
     // "kal dinner cancel kar do lunch theek hai": the meal that's fine is not part of the change
-    const okMeal = CANCEL.test(clause) && clause.match(/(?:^|\s)(?:(?:raat|rat|subah|shaam|sham|dopahar|रात|सुबह|शाम|दोपहर)\s+(?:ka|ki|ke|का|की|के|wala|wali|वाला)\s+)?(lunch|dinner|लंच|डिनर)\s+(?:ठीक\s+है|theek\s+है|theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna|aayega|aayegi|aana|chahiye|bhejna|bhej\s+dena|dena)(?!\s+(?:mat|nahi|nahin|na|मत|नहीं))(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
+    const okMeal = CANCEL.test(clause) && clause.match(/(?:^|\s)(?:(?:(?:raat|rat|subah|shaam|sham|dopahar|रात|सुबह|शाम|दोपहर)\s+(?:ka|ki|ke|का|की|के|wala|wali|वाला)\s+)?(lunch|dinner|लंच|डिनर)|(?:raat|rat|subah|shaam|sham|dopahar|रात|सुबह|शाम|दोपहर)\s+(?:ka|ki|का|की)\s+(?:khana|khaana|खाना))\s+(?:ठीक\s+है|theek\s+है|theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna|aayega|aayegi|aana|chahiye|bhejna|bhej\s+dena|dena)(?!\s+(?:mat|nahi|nahin|na|मत|नहीं))(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
     const meals = findMeals(okMeal ? clause.replace(okMeal[0], ' ') : clause);
     let ops = findOps(clause);
     // a reason in the past ("tabiyat theek nahi thi") is not an instruction; but a past/question clause with a date or meal is → ask
@@ -365,6 +367,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
       }
       if (who && speaker) { carry = { ...carry, who }; speakerWho = who; continue; }      // "Neha bol rahi hoon": the default person, not an extra one
       if (OK_WORDS.test(clause)) { carry = { ...carry, who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end }; continue; }   // "lunch theek hai": nothing to change (its day still counts)
+      // "Neha ka lunch rakhna, Aman ka dinner cancel": a keep statement is not "Neha too"
+      if (who && /(?:^|\s)(?:rakhna|rakho|rakhiye|chahiye|chaiye|aayega|aayegi|bhejna|bhej\s+dena|bhejte\s+rehna|dena|theek\s+hai|thik\s+hai|normal|chalega|same|रखना|चाहिए|भेजना|चलेगा)(?!\s+(?:mat|nahi|nahin|na|मत|नहीं))(?=\s|$)/u.test(clause) && !CANCEL.test(clause)) { carry = { who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end, meals: meals ?? carry.meals }; continue; }
       if (who && who !== carry.who) { pending.push({ who, meals: meals ?? null, start: dates?.start ?? null, end: dates?.end ?? null }); if (sentenceStart) carry = { ...carry, meals: null }; }
       else if (dates && opDateSeen && dates.start !== opDateSeen) dangling = true;   // a second date with no instruction
       // "kal lunch aur parson dinner bhi cancel": two op-less fragments, one would silently overwrite the other → ask

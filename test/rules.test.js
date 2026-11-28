@@ -651,3 +651,16 @@ test('round 10 (unseen everyday): "kal raat ka dinner chalega" keeps dinner; "ku
   assert.deepEqual(parse('विवेक आंटी कल लंच कैंसल कल रात का डिनर चलेगा', ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas?.value]), [['Vivek', 'lunch', 0]]);
   assert.equal(prep(ctx, 'neha here aunty kuch din nahi chahiye').ready, false);
 });
+
+test('review 29: a keep statement about one person never makes them a target of the next cancel; "chalu rakhna" is keep', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas?.op === 'default' ? 'reset' : c.dabbas?.value ?? null, c.note?.value ?? null]);
+  assert.deepEqual(rows('kal Neha ka lunch rakhna, Aman ka dinner cancel'), [['Aman', 'dinner', 0, null]]);
+  assert.deepEqual(rows('kal Neha ka subah ka lunch chahiye, Aman ka raat ka dinner cancel'), [['Aman', 'dinner', 0, null]]);
+  assert.deepEqual(rows('kal Neha ka dinner chahiye, Aman ka lunch cancel'), [['Aman', 'lunch', 0, null]]);
+  assert.deepEqual(rows('kal Neha ka lunch chalu rakhna, Aman ka dinner cancel'), [['Aman', 'dinner', 0, null]]);
+  assert.deepEqual(rows('kal Neha ka lunch band, Aman ka dinner chalu rakhna'), [['Neha', 'lunch', 0, null]]);
+  assert.deepEqual(rows('kal Neha ka raat ka khana theek hai lunch cancel'), [['Neha', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Aman ko kal lunch chahiye, chawal nahi bas'), [['Aman', 'lunch', null, 'chawal nahi']]);
+  assert.deepEqual(rows('Neha ka lunch aur Aman ka dinner kal cancel'), [['Neha', 'lunch', 0, null], ['Aman', 'dinner', 0, null]]);
+});
