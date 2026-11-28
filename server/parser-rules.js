@@ -33,9 +33,14 @@ const NO_CHANGE = /(no change|koi change nahi|kuch change nahi|koi badlav nahi|s
 const VAGUE = wb('thoda|thodi|kuch|little|some|zyada|jyada|थोड़ा|थोड़ी');
 const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|नया कस्टमर|नया ग्राहक)/u;
 
+const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
+  'गलती': 'galti', 'गलत': 'galat', 'पता': 'pata', 'बाद': 'baad', 'बताती': 'batati', 'बताता': 'batata', 'बताऊंगी': 'bataungi', 'बताऊँगी': 'bataungi', 'बताऊंगा': 'bataunga', 'बताऊँगा': 'bataunga',
+  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya' };
 export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
+    // Hindi-script words the guards below look for (Chrome's hi-IN speech writes Devanagari)
+    .replace(/नहीं\s+नहीं/gu, 'nahi nahi').replace(/[\u0900-\u097f]+/gu, (w) => DEV_GUARD[w] ?? w)
     // chit-chat that contains "mat/nahi/no" but isn't about food: "tension mat lena", "bhoolna mat", "no problem", greetings, "late bata rahi"
     .replace(/(?:^|\s)(?:tension|chinta|fikar|fikr|bura|pareshan|worry|takleef)\s+(?:mat|na|nahi|nahin|not)(?:\s+(?:lena|lijiye|karna|kariye|karo|kijiye|maniye|maano|manna|maaniye))?(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/(?:^|\s)(?:koi\s+baat\s+nahi|koi\s+dikkat\s+nahi|agar\s+late\s+ho\s+jaye|late\s+ho\s+jaye\s+toh\s+bhi\s+chalega)(?=\s|[,.!?]|$)/gu, ' ')
@@ -123,7 +128,15 @@ export function parseRules(text, customers, { today, contextDate = null, context
     .replace(/(tomorrow|kal)\s*(and|aur)\s*(the\s*)?(day after( tomorrow)?|parson|parso)/g, ' range_kal_parson ')
     .replace(/(today|aaj)\s*(and|aur)\s*(tomorrow|kal)/g, ' range_aaj_kal ')
     // two weekdays together ("monday aur tuesday", "monday tuesday dono din"): next to each other → a range; any other pair → ask
-    .replace(DOW_PAIR, (m, a, b) => { const da = dowOf(a), db = dowOf(b); return (db - da + 7) % 7 === 1 ? ` range_dow_${da} ` : ' dowpair_unread '; })
+    // ("monday tuesday wednesday teeno din" → one 3-day range; "monday ya tuesday" = either → ask)
+    .replace(DOW_RUN, (m) => {
+      const ds = [...m.matchAll(DOW_ONE)].map(x => dowOf(x[1]));
+      if (/(?:^|\s)(?:ya|or)(?=\s)/u.test(m) || !ds.every((d, i) => i === 0 || (d - ds[i - 1] + 7) % 7 === 1)) return ' dowpair_unread ';
+      return ` range_dow_${ds[0]}_${ds.length} `;
+    })
+    // "3 aur 4 december", "5 ya 6 tareekh": next to each other → "3 se 4 december"; "ya" (either) or a gap → ask
+    .replace(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*(aur|and|&|,|ya|or)\\s*(\\d{1,2})\\s*(?=(?:${Object.keys(MONTHS).join('|')}|tareekh|tarikh|tarik|date)(?:\\s|$))`, 'gu'),
+      (m, a, j, b) => (/ya|or/.test(j) || Number(b) !== Number(a) + 1 ? ' dowpair_unread ' : ` ${a} se ${b} `))
     // a speaker phrase ends a clause: "main Aman bol raha hoon mera aur Neha ka …"
     .replace(/((?:bol|bolra|bolri)\s+(?:raha|rahi|rahe)\s+(?:hoon|hu|hun|hain|hai)|(?:\s|^)(?:here|speaking|this side))(?=\s)/gu, '$1 ,');
   // commas split too ("Rohit ka kal lunch cancel, Neha ko do roti extra"); shared who/date/meal carry over between clauses
@@ -144,6 +157,15 @@ export function parseRules(text, customers, { today, contextDate = null, context
     if (!whoList.length && carry.who && /^(?:mera|meri|mere|my|apna|apni|mine)$/u.test(clause.trim())) { pending.push({ who: carry.who, meals: null, start: null, end: null }); continue; }
     // two people in one clause with no "aur"/comma ("Isha Sana kal lunch cancel", "Kunal ne bola Neha ka…") → ask
     const speaker = SPEAKER.test(clause);
+    // "Neha aur Priya dono ka … Aman bol raha hu": the name right before "bol raha" is the speaker, not one more person
+    if (speaker && whoList.length > 1) {
+      const sp = whoList.find(w => new RegExp(`(?:^|\\s)${escape(normalizeName(w))}\\s+(?:\\S+\\s+)?(?:bol raha|bol rahi|bol rahe|here|speaking|this side)(?=\\s|$)`, 'u').test(clause));
+      if (sp) {
+        // "main aur Meera … Priya bol rahi hu": "main" is Priya, said before we knew it → ask rather than drop her
+        if (/(?:^|\s)(?:main|mai|hum|mera|meri|mere|i|we|my)(?=\s|$)/u.test(t)) return ask('who');
+        whoList.splice(whoList.indexOf(sp), 1); speakerWho = speakerWho ?? sp;
+      }
+    }
     if (whoList.length > 1 && /(?:^|\s)(dono|both|दोनों|teeno|sab)(?=\s|$)/u.test(clause)) { for (const w of whoList.slice(0, -1)) pending.push({ who: w, meals: null, start: null, end: null }); whoList.splice(0, whoList.length - 1); }
     if (whoList.length > 1) return ask('two_names');
     if (RELATION.test(clause) && !speaker && !(whoList.length && new RegExp(`(?:${REL})\\s+${escape(normalizeName(whoList[0]).split(' ')[0])}`, 'u').test(clause))) return ask('who');   // "meri beti Priya ka" is Priya      // "Kunal bhaiya ki wife ka" (but "Priya ki mummy bol rahi hoon" is fine)
@@ -333,11 +355,17 @@ function explicitDate(c, today) {
 }
 
 const DOW_ALL = DOW.map(([alts]) => alts).join('|');
-const DOW_PAIR = new RegExp(`(?:^|\\s)(${DOW_ALL})\\s*(?:aur|and|&|,|\\+|ya|or)?\\s*(${DOW_ALL})(?=\\s|$)`, 'gu');
+const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_ALL})(?:\\s*(?:aur|and|&|,|\\+|ya|or)?\\s*(?:${DOW_ALL}))+(?=\\s|$)`, 'gu');
+const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_ALL})(?=\\s|$)`, 'gu');
 const dowOf = (w) => DOW.find(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w))[1];
 function findDates(c, today) {
   if (/dowpair_unread/.test(c)) return 'unread';
-  { const m = c.match(/range_dow_(\d)/); if (m) { const start = nextWeekday(today, Number(m[1])); return { start, end: addDays(start, 1) }; } }
+  const todayDow = new Date(`${today}T00:00:00Z`).getUTCDay();
+  // "agle monday" (this coming one, or the week after?) and a weekday that is today ("saturday" said on a Saturday) → ask
+  if (new RegExp(`(?:^|\\s)(?:agle|agla|next|aane wale|aane wala)\\s+(?:${DOW_ALL})(?=\\s|$)`, 'u').test(c)) return 'unread';
+  { const m = c.match(/range_dow_(\d)_(\d)/); if (m) { if (Number(m[1]) === todayDow) return 'unread'; const start = nextWeekday(today, Number(m[1])); return { start, end: addDays(start, Number(m[2]) - 1) }; } }
+  // "do din baad", "parso ke baad", "after 3 days": counted from when? → ask
+  if (new RegExp(`(?:^|\\s)(?:(?:${NUM_RE}|kuch|few|couple of)\\s+(?:din|dino|days?|दिन)\\s+(?:baad|bad|after|later)|(?:kal|parso|parson|parsoon|aaj|tomorrow|today|${DOW_ALL}|tareekh|tarikh|${Object.keys(MONTHS).join('|')})\\s+(?:ke|के)\\s+(?:baad|bad)|after\\s+(?:${NUM_RE}|a few|few)\\s+days?)(?=\\s|$)`, 'u').test(c)) return 'unread';
   if (/range_kal_parson/.test(c)) return { start: addDays(today, 1), end: addDays(today, 2) };
   { const ex = explicitDate(c, today); if (ex) return ex; }
   if (/range_aaj_kal/.test(c)) return { start: today, end: addDays(today, 1) };
@@ -364,7 +392,7 @@ function findDates(c, today) {
   else if (wb('parson|parso|parsoon|परसों|परसो').test(c) || /day after( tomorrow)?/.test(c)) start = addDays(today, 2);
   else if (wb('kal|kl|tomorrow|tmrw|कल').test(c)) start = addDays(today, 1);
   else if (wb('aaj|aj|today|tonight|आज').test(c)) start = today;
-  else for (const [alts, dow] of DOW) if (wb(alts).test(c)) { start = nextWeekday(today, dow); break; }
+  else for (const [alts, dow] of DOW) if (wb(alts).test(c)) { if (dow === todayDow) return 'unread'; start = nextWeekday(today, dow); break; }
   if (!start) return null;
   // durations: "teen din", "3 days", "ek hafte", "one week"
   const dur = c.match(new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)(?=\\s|$)`, 'u'));
