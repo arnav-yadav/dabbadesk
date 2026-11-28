@@ -177,13 +177,23 @@ test("apostrophes match: D'Souza", async () => {
 });
 
 // ---------- security review (29 Nov) ----------
-test('security: wrong PINs from many devices lock guessing, but the owner\'s correct PIN still works', async () => {
+test('security: wrong PINs from many devices lock that phone for everyone, so a distributed guesser cannot find the PIN', async () => {
   const { login, signup } = await import('../server/auth.js');
   const db = openDb(':memory:');
   signup(db, { phone: '9000000002', pin: '482916', name: 'Z' });
   for (let i = 0; i < 35; i++) { try { login(db, { phone: '9000000002', pin: '000001' }, `10.0.0.${i}`); } catch { /* expected */ } }
   assert.throws(() => login(db, { phone: '9000000002', pin: '111222' }, '10.9.9.9'), (e) => e.code === 'locked', 'wrong guesses from a new device are still blocked');
-  assert.ok(login(db, { phone: '9000000002', pin: '482916' }, '10.9.9.8'), 'the real owner gets in');
+  assert.throws(() => login(db, { phone: '9000000002', pin: '482916' }, '10.9.9.8'), (e) => e.code === 'locked', 'even the right PIN waits out the lock');
+});
+
+test('security: a login older than 180 days is refused and removed', async () => {
+  const { createSession, readSession, SESSION_MS } = await import('../server/auth.js');
+  const { db, k } = kitchen();
+  const tok = createSession(db, k.id, 'owner');
+  assert.ok(readSession(db, tok));
+  db.prepare('UPDATE sessions SET created_at = ?').run(new Date(Date.now() - SESSION_MS - 1000).toISOString());
+  assert.equal(readSession(db, tok), null);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions').get().n, 0);
 });
 
 test('security: aliases capped, customers per kitchen capped, malformed changes ignored', () => {

@@ -38,13 +38,11 @@ function recordFail(key, max = MAX_FAILS) {
   if (f.count >= max) { f.until = Date.now() + LOCK_MS; f.count = 0; }
   fails.set(key, f);
 }
-// Lock a target per device/IP (5 tries) so a stranger can't lock the real owner out,
-// plus a high per-target ceiling (30 tries / 15 min from anywhere) against distributed guessing.
+// Lock a target per device/IP (5 tries), plus a per-target ceiling (30 wrong tries / 15 min from anywhere).
+// The ceiling blocks every login for that phone while it lasts, correct PIN included: a guesser on many IPs
+// would otherwise learn the PIN from the one answer that succeeds. Phones already logged in keep working.
 const GLOBAL_FAILS = 30;
-// The per-device and per-IP locks are checked first. The shared all-devices lock only blocks WRONG answers,
-// so a stranger guessing from many IPs can't lock the real owner (or a packer with a valid code) out.
-function guard(target, ip) { checkLock(`${target}|${ip}`); checkLock(`ip:${ip}`); }
-function guardShared(target) { checkLock(`${target}|*`); }
+function guard(target, ip) { checkLock(`${target}|${ip}`); checkLock(`ip:${ip}`); checkLock(`${target}|*`); }
 function fail(target, ip) { recordFail(`${target}|${ip}`); recordFail(`${target}|*`, GLOBAL_FAILS); recordFail(`ip:${ip}`, 20); }
 function ok(target, ip) { clearFails(`${target}|${ip}`); }
 const clearFails = (key) => fails.delete(key);
@@ -70,6 +68,7 @@ function recoveryCode() {
 }
 
 // ---------- sessions ----------
+export const SESSION_MS = 180 * 24 * 60 * 60 * 1000;
 export function createSession(db, kitchenId, role, packerId = null) {
   const token = crypto.randomBytes(32).toString('base64url');
   db.prepare('INSERT INTO sessions (token_hash, kitchen_id, role, packer_id, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -81,6 +80,7 @@ export function readSession(db, token) {
   const s = db.prepare(`SELECT s.*, k.name AS kitchen_name, k.lang, k.is_demo, k.phone, p.name AS packer_name, p.revoked_at
     FROM sessions s JOIN kitchens k ON k.id = s.kitchen_id LEFT JOIN packers p ON p.id = s.packer_id WHERE s.token_hash = ?`).get(sha(token));
   if (!s || s.revoked_at) return null;
+  if (Date.parse(s.created_at) < Date.now() - SESSION_MS) { destroySession(db, token); return null; } // same 180 days as the cookie
   return s;
 }
 export function destroySession(db, token) {
@@ -104,7 +104,6 @@ export function login(db, { phone, pin }, ip) {
   guard(key, ip);
   const k = db.prepare('SELECT * FROM kitchens WHERE phone = ?').get(p);
   if (!k || !verifySecret(String(pin ?? ''), k.pin_hash)) {
-    guardShared(key);
     fail(key, ip);
     throw new DomainError('bad_login', 'Phone number or PIN is wrong.', 401);
   }
@@ -120,7 +119,6 @@ export function recover(db, { phone, recovery, pin }, ip) {
   const k = db.prepare('SELECT * FROM kitchens WHERE phone = ?').get(p);
   const code = String(recovery ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(.{4})(.{4})/, '$1-$2-$3');
   if (!k || !verifySecret(code, k.recovery_hash)) {
-    guardShared(key);
     fail(key, ip);
     throw new DomainError('bad_recovery', 'Recovery code does not match.', 401);
   }
@@ -158,7 +156,6 @@ export function joinAsPacker(db, { kitchen, phone, code }, ip) {
   guard(key, ip);
   const inv = kitchenId && db.prepare('SELECT * FROM invites WHERE code_hash = ?').get(sha(`${kitchenId}:${String(code ?? '').replace(/\D/g, '')}`));
   if (!inv || inv.used_at || inv.expires_at < nowIso()) {
-    guardShared(key);
     fail(key, ip);
     throw new DomainError('bad_invite', 'This code is wrong or has expired. Ask for a new one.', 401);
   }

@@ -74,7 +74,7 @@ function cookies(req) {
 }
 function setCookie(req, res, token) {
   const secure = process.env.COOKIE_SECURE === '1' || req.headers['x-forwarded-proto'] === 'https';
-  res.setHeader('set-cookie', `${A.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? 60 * 60 * 24 * 180 : 0}${secure ? '; Secure' : ''}`);
+  res.setHeader('set-cookie', `${A.COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? A.SESSION_MS / 1000 : 0}${secure ? '; Secure' : ''}`);
 }
 // Client IP for rate limits. Behind a hosting proxy either:
 //  CLIENT_IP_HEADER=fly-client-ip | x-real-ip   — a header the host's edge always overwrites (preferred), or
