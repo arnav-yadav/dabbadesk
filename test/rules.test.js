@@ -645,3 +645,9 @@ test('review 28: dabba add needs a number >= 1, a meal, one meal per breath, and
     'Neha kal 1 extra tiffin', 'Neha kal ek tiffin aur', 'Meera kal ek extra tiffin', 'Meera kal lunch ek dabba extra', 'Rohit Verma kal dinner ek dabba extra']) assert.equal(prep(ctx, t).ready, false, t);
   for (const t of ['Neha kal 1 extra tiffin lunch', 'Neha kal lunch ek dabba extra, dinner off', 'Meera kal dinner ek dabba extra']) assert.equal(prep(ctx, t).ready, true, t);
 });
+
+test('round 10 (unseen everyday): "kal raat ka dinner chalega" keeps dinner; "kuch din" asks', () => {
+  const ctx = setup();
+  assert.deepEqual(parse('विवेक आंटी कल लंच कैंसल कल रात का डिनर चलेगा', ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas?.value]), [['Vivek', 'lunch', 0]]);
+  assert.equal(prep(ctx, 'neha here aunty kuch din nahi chahiye').ready, false);
+});

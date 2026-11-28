@@ -13,6 +13,7 @@ Written by separate testers to try to break the keyless rule parser. Each round'
 | `node eval/adversarial/round7.mjs` | 120 new everyday messages (28 in Hindi script) | first run 63 right, 29 over-asked, 2 saved wrong (fixed); now 71 right, 24 asked, 23 over-asked. Prints `WRONG: 2`: no day said, read as the day open on screen |
 | `node eval/adversarial/round8.mjs` | 120 new everyday messages (30 in Hindi script, 25 owner commands) | first run 77 right, 19 over-asked, 5 saved wrong (fixed); now 81 right, 20 asked, 19 over-asked, 0 saved wrong |
 | `node eval/adversarial/round9.mjs` | 120 new everyday messages, not tuned against | first run 78 right, 23 asked, 18 over-asked, 0 saved wrong (one tester label for "sunday" corrected to 29 Nov) |
+| `node eval/adversarial/round10.mjs` | 120 new everyday messages after all fixes | first run 81 right, 23 asked, 14 over-asked, 2 saved wrong (fixed); now 82 right, 0 saved wrong |
 
 "Asked" means the app showed a question and saved nothing. That's the intended behaviour whenever a message is unclear.
 

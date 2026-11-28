@@ -84,7 +84,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 99 logic, AI-mock, regression and fuzz tests
+npm test           # 100 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -182,6 +182,7 @@ The scorer reports two numbers:
 | Adversarial test 7: 120 more unseen everyday messages (52 Hinglish voice notes, 28 in Hindi script, 20 owner commands, 20 unclear) (`node eval/adversarial/round7.mjs`) | First run: 63 right, 29 over-asked, 2 real wrong saves ("एक डब्बा ज्यादा" saved as 1 dabba; "2 roti aur zyada daal" dropped the roti), both fixed. Now 71 right, 24 asked, 23 over-asked. The script prints `WRONG: 2`: no day said, read as the day open on screen (shown on the card) |
 | Adversarial test 8: 120 more unseen everyday messages (45 customer voice notes, 30 in Hindi script, 25 owner commands, 20 unclear) (`node eval/adversarial/round8.mjs`) | First run: 77 right, 19 over-asked, **5 saved wrong** (e.g. "tabiyat theek nahi", a reason, cancelled dinner; "lunch nahi … dinner aayega" cancelled both). All fixed. Now 81 right, 20 asked, 19 over-asked, 0 saved wrong |
 | Adversarial test 9: 120 more unseen everyday messages, run once with no changes afterwards (`node eval/adversarial/round9.mjs`) | **First run: 78 right, 23 asked, 18 over-asked, 0 saved wrong.** (One tester label said 6 Dec for "sunday"; today being Saturday, Sunday is 29 Nov, which the app saved. Label corrected.) |
+| Adversarial test 10: 120 more unseen everyday messages, after all the changes above (`node eval/adversarial/round10.mjs`) | **First run: 81 right, 23 asked, 14 over-asked, 2 saved wrong** ("kal lunch cancel, kal raat ka dinner chalega" cancelled dinner too; "kuch din nahi chahiye" (some days) saved one day). Both fixed: now 82 right, 0 saved wrong |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
