@@ -417,3 +417,13 @@ test('code review 12: exclusions in any shape ask; drop-offs and filler still sa
   for (const t of ['Neha kal lunch cancel, dabba gate pe chhod ke jana', 'Rohit Sharma kal lunch cancel, baaki sab theek', 'sana bol rahi hu ekadashi hai kal lunch dinner nahi chahiye',
     'Neha ke mama ke ghar ja rahi kal lunch cancel', 'Neha ka kal dinner cancel kar do lunch theek hai']) assert.equal(ready(t), true, t);
 });
+
+test('code review 13: exclusions need a day or meal nearby; everyday "chhodo", "baaki", relatives\' functions save', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['नेहा कल लंच नहीं डिनर भेजो', 'Neha kal lunch band dinner chalu', 'Neha kal chhod do lunch', 'Neha ka lunch cancel monday nahi please', 'Neha ka lunch cancel monday ko nahi',
+    'नेहा के भाई के घर का टिफिन कल कैंसल', 'Neha ka lunch cancel kar do warna dinner cancel', 'Neha monday aur friday ke din ke baad lunch cancel', 'Neha monday friday lunch cancel aur aage bhi',
+    'Neha ka monday ke bina lunch cancel', 'Neha ka monday ko hata ke lunch cancel', 'Neha ka monday illava lunch cancel', 'Neha ka monday wala chhod ke lunch cancel']) assert.equal(ready(t), false, t);
+  for (const t of ['chalo chhodo Neha ka kal lunch cancel', 'Neha kal lunch cancel, naukri chhod di', 'Neha kal lunch cancel baaki kuch nahi', 'Neha kal lunch cancel baaki sab normal',
+    'Neha kal lunch cancel baaki paise kal dena', 'Neha ki didi ke ghar ka function hai kal lunch cancel', 'Neha kal lunch cancel, dabba gate pe chhod ke jana', 'Sana kal lunch bina chawal ke']) assert.equal(ready(t), true, t);
+});
