@@ -116,7 +116,7 @@ export function normalizeText(text) {
     .replace(/डिब्ब/gu, 'डब्ब').replace(/(?<=^|\s)dibb(a|e|on)(?=\s|$)/gu, 'dabb$1')
     .replace(/(?:^|\s)\+\s*(\d{1,2})\s+(roti|rotis|रोटी)(?=\s|$)/gu, ' $1 $2 extra').replace(/(?<=^|\s)ld(?=\s|$)/gu, 'lunch aur dinner')
     // "ek dabba aur bhej dena": one MORE dabba (only right before a send verb; "ek dabba aur 2 roti" stays a list)
-    .replace(/(?:^|\s)(ek|1|एक)\s+(dabba|dabbe|tiffin|डब्बा|डब्बे|टिफिन)\s+(?:aur|और)(?=\s+(?:bhej\S*|de|dena|dedo|chahiye|chaiye|भेज\S*|देना|दे|चाहिए)(?:\s|$))/gu, ' $1 $2 extra')
+    .replace(/(?:^|\s)(ek|1|एक)\s+(dabba|dabbe|tiffin|डब्बा|डब्बे|टिफिन)\s+(?:aur|और)(?=\s+(?:bhej\S*|de|dena|dedo|chahiye|chaiye|भेज\S*|देना|दे|चाहिए)(?:\s|$|[,.]))/gu, ' $1 $2 extra')
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim()
     .replace(/\s*\.\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s*\.?$/u, (m, w) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|cancel|band|nahi|mat|please|pls|thanks|thx|ok|okay|ji|aunty|bhi|hai)(?=\s|$)/u.test(w) || w.split(' ').some(x => COMMAND_WORDS.has(x) || NUM[x] !== undefined || /\d/.test(x)) ? m : ` , ${w}`));
@@ -398,7 +398,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
   let pending = [];   // names said before the instruction: "Rahul aur Neha dono ka kal lunch cancel", each with its own date/meal
   let stmtWho = null, lastWasList = false, unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null, oplessSet = false, oplessFrag = null;
   const keptDays = new Map();   // day → meals said only in a "send as usual" statement ("aaj lunch cancel, kal lunch dena"): nothing to change there
-  const keepDay = (d, ms) => { if (d?.start) for (let x = d.start; x <= (d.end ?? d.start); x = addDays(x, 1)) keptDays.set(x, ms ?? null); };
+  const keepDay = (d, ms) => { if (d?.start) for (let x = d.start; x <= (d.end ?? d.start); x = addDays(x, 1)) {
+    const had = keptDays.get(x); keptDays.set(x, had === null || !ms ? null : [...new Set([...(had ?? []), ...ms])]); } };   // meals add up ("lunch de dena, dinner de dena")
   let lastKeep = false;
   const ask = (question) => ({ intent: 'unclear', changes: [], question });
   for (const { text: clause, sentenceStart } of clauses) {

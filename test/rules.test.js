@@ -845,3 +845,9 @@ test('judge simulation: "ek dabba aur bhej dena" adds one dabba; "lunch nahi leg
   assert.deepEqual(parse('Aman kal lunch nahi lega, dinner de dena', ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas?.value]), [['Aman', 'lunch', 0]]);
   for (const t of ['Neha ko ek dabba aur 2 roti kal lunch', 'Rohit Verma kal lunch nahi, dinner de dena', 'Aman kal lunch nahi chahiye, lunch bhejna']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('review 10: "ek dabba aur dena," before a comma adds one; a cancel plus a keep of the same meal asks however many keeps follow', () => {
+  const ctx = setup();
+  assert.deepEqual(parse('Neha kal lunch ek dabba aur dena, dinner de dena', ctx.customers).changes.map(c => c.dabbas), [{ op: 'add', value: 1 }]);
+  for (const t of ['Neha kal lunch cancel, lunch de dena, dinner de dena', 'Neha kal dinner cancel, dinner de dena, lunch de dena']) assert.equal(prep(ctx, t).ready, false, t);
+});
