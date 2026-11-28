@@ -504,3 +504,16 @@ test('code review 19: a "<day> … hai" fragment that carries an instruction is 
     'kal Neha ka lunch cancel monday stop hai', 'kal Neha ka lunch cancel monday ko kam hai', 'monday ko not required hai kal Neha ka lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
   assert.equal(prep(ctx, 'Neha ka kal lunch cancel monday ko exam hai').ready, true);
 });
+
+test('round 6 (unseen everyday): Hindi-script day numbers and kal aur parson, relative-start ranges, payment reasons', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+')]);
+  assert.deepEqual(rows('ईशा बोल रही हूं एक तारीख को लंच नहीं चाहिए'), [['Isha', '2026-12-01', '2026-12-01', 'lunch']]);
+  assert.deepEqual(rows('विवेक बोल रहा हूं कल और परसों लंच नहीं चाहिए'), [['Vivek', '2026-11-29', '2026-11-30', 'lunch']]);
+  assert.deepEqual(rows('meera bol rahi hu parson se 2 december tak dinner nahi chahiye'), [['Meera', '2026-11-30', '2026-12-02', 'dinner']]);
+  assert.deepEqual(rows('मीरा बोल रही हूं परसों से तीन तारीख तक डिनर नहीं चाहिए'), [['Meera', '2026-11-30', '2026-12-03', 'dinner']]);
+  assert.deepEqual(rows('रोहित शर्मा बोल रहा हूं परसों डिनर कैंसल पेमेंट एक तारीख को कर दूंगा'), [['Rohit Sharma', '2026-11-30', '2026-11-30', 'dinner']]);
+  assert.deepEqual(rows('hi aunty isha here 1 tareekh ko payment kar dungi aur kal lunch cancel kar dena'), [['Isha', '2026-11-29', '2026-11-29', 'lunch']]);
+  assert.deepEqual(rows('नमस्ते आंटी मैं नेहा बोल रही हूं कल का लंच कैंसल कर दीजिए सोमवार को टेस्ट है'), [['Neha', '2026-11-29', '2026-11-29', 'lunch']]);
+  for (const t of ['नेहा कल लंच कैंसल सोमवार को स्टॉप है', 'नेहा परसों डिनर कैंसल 1 तारीख', 'Neha parson dinner cancel 1 tareekh ko bhi', 'Neha kal se 27 tareekh tak lunch band']) assert.equal(prep(ctx, t).ready, false, t);
+});

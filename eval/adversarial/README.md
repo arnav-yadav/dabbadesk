@@ -9,6 +9,7 @@ Written by separate testers to try to break the keyless rule parser. Each round'
 | `node eval/adversarial/round3.mjs` | 171 long customer WhatsApp voice-note transcripts | 118 right, 43 asked, 9 over-asked. Prints `SILENT_WRONG: 1`: "kal launch cancel" read as lunch, which we think is right |
 | `node eval/adversarial/round4.mjs` | 120 new voice-note transcripts | 78 right, 21 asked, 20 over-asked. Prints `WRONG: 1`: +1 roti and "raita nahi", exactly what the note asked (its label also allowed asking) |
 | `node eval/adversarial/round5.mjs` | 120 new: Hindi script as Chrome writes it, calendar dates, weekday combos, messy voice notes | first run 8 saved wrong (all fixed); now 65 right, 48 asked, 3 over-asked. Prints `WRONG: 4`: the label said "ask" and the app chose a reading shown on the card ( a cancel with no meal covers both meals, no day said = the day open on screen, "tiffin" = both meals, "Neha aur Priya … Aman bol raha hu" = Neha and Priya) |
+| `node eval/adversarial/round6.mjs` | 150 new everyday messages (30 in Hindi script, no punctuation) | first run 98 right, 27 over-asked, 0 saved wrong; now 111 right, 23 asked, 14 over-asked. Prints `WRONG: 2`: "kal cancel" with no meal, read as both meals (shown on the card) |
 
 "Asked" means the app showed a question and saved nothing. That's the intended behaviour whenever a message is unclear.
 

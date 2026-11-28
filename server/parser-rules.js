@@ -53,6 +53,8 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)(?:sorry\s+for\s+(?:the\s+)?late\w*|itna\s+late|late\s+(?:message|msg|reply|bata\w*|bol\w*|ho\s+gaya|hua)|sorry\s+late)(?=\s|[,.!?]|$)/gu, ' sorry ')
     .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
+    // "एक तारीख", "teen tareekh": a number word before a date word is a day number
+    .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das)\s+(तारीख|तारिख|tareekh|tarikh|tarik)(?=\s|$)/gu, (m, n, w) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n]} ${w}`)
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
 }
@@ -139,7 +141,7 @@ function romanizeNames(t, customers) {
 }
 
 // Words that make a "<day> … hai" fragment an instruction, not a reason ("monday ko stop hai", "monday ko ek hi hai")
-const REASON_BUSY = new RegExp(`(?:^|\\s)(?:bhi|भी|also|too|lunch|dinner|khana|khaana|tiffin|dabba|dabbe|roti|rotis|cancel|band|bandh|nahi|nahin|mat|na|double|extra|bhej\\S*|chahiye|skip|off|chalu|normal|wapas|stop|rok\\S*|ruk\\S*|hold|hata\\S*|zero|kam|zyada|jyada|aadha|aadhi|half|without|bina|required|need|both_meals|range_\\S+|dowlist_\\S+|\\d+|${NUM_WORD}|लंच|डिनर|खाना|टिफिन|रोटी|नहीं|मत|बंद|कैंसल|चाहिए|रोक\\S*|कम|ज्यादा|आधा)(?=\\s|$)`, 'u');
+const REASON_BUSY = new RegExp(`(?:^|\\s)(?:bhi|भी|also|too|lunch|dinner|khana|khaana|tiffin|dabba|dabbe|roti|rotis|cancel|band|bandh|nahi|nahin|mat|na|double|extra|bhej\\S*|chahiye|skip|off|chalu|normal|wapas|stop|rok\\S*|ruk\\S*|hold|hata\\S*|zero|kam|zyada|jyada|aadha|aadhi|half|without|bina|required|need|both_meals|range_\\S+|dowlist_\\S+|\\d+|${NUM_WORD}|लंच|डिनर|खाना|टिफिन|रोटी|नहीं|मत|बंद|कैंसल|चाहिए|रोक\\S*|कम|ज्यादा|ज़्यादा|आधा|स्टॉप|होल्ड|ऑफ|डबल|एक्स्ट्रा|जीरो|ज़ीरो|हटा\\S*|बिना|भी|भेज\\S*|डब्बा|दब्बा|स्किप)(?=\\s|$)`, 'u');
 
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
   const t = romanizeNames(normalizeText(text), customers);
@@ -171,20 +173,24 @@ export function parseRules(text, customers, { today, contextDate = null, context
   // the rest still names a day of its own — voice notes have no commas, so otherwise "two days in one breath" would ask.
   // It contains no meal, count, send or cancel word; the final check still sees every day the person said.
   const tReason = (() => {
-    const DAYW = `(?:${DOW_ALL}|kal|aaj|parson|parso|\\d{1,2}\\s*(?:tareekh|tarikh|${Object.keys(MONTHS).join('|')}))`;
+    const DAYW = `(?:${DOW_ALL}|kal|aaj|parson|parso|कल|आज|परसों|\\d{1,2}\\s*(?:tareekh|tarikh|${Object.keys(MONTHS).join('|')}))`;
     // not a range's end ("Monday se Friday tak … hai"), and never followed by "toh/isliye/so": "kal Sunday hai toh lunch mein…"
     // gives the next instruction its day
     const re = new RegExp(`(?:^|\\s)(?<!(?:se|to|from|aur|and)\\s)${DAYW}\\s+(?:(?:ko|tak|ka|ki|ke|wala|wale|se|को|का|की|तक)\\s+)?(?:\\S+\\s+){0,3}?(?:hai|hain|tha|thi|the|hoon|hu|hun|gayi|gaya|gaye|hogi|hoga|है|हैं|था|थी)(?:\\s+na)?(?!(?:\\s+na)?\\s+(?:toh|to|isliye|is\\s+liye|so|इसलिए|तो))(?=\\s|$)`, 'gu');
     const BUSY = REASON_BUSY;
     const twoDays = (m) => (m.match(new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'gu')) || []).length > 1;   // "kal Monday hai": which is it? keep it
-    const out = t.replace(re, (m) => (BUSY.test(m) || twoDays(m) ? m : ' '));
+    const pay = new RegExp(`(?:^|\\s)${DAYW}\\s+(?:(?:ko|tak|ka|ki|को|तक)\\s+)?(?:\\S+\\s+){0,3}?(?:payment|salary|paise|paisa|bill|fees|पेमेंट|पैसे|सैलरी|बिल)(?:\\s+\\S+){0,3}?\\s+(?:kar\\s+dungi|kar\\s+dunga|kar\\s+denge|dungi|dunga|denge|karungi|karunga|karenge|aayegi|aayega|milegi|milega|bhejungi|bhejunga|दूंगी|दूंगा|करूंगी|करूंगा|आएगी|मिलेगी|कर\\s+दूंगी|कर\\s+दूंगा)(?=\\s|$)`, 'gu');
+    // "payment 1 tareekh ko kar dungi", "पेमेंट एक तारीख को कर दूंगा": the payment word first
+    const pay2 = new RegExp(`(?:^|\\s)(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)\\s+(?:\\S+\\s+){0,2}?${DAYW}\\s+(?:(?:ko|tak|को|तक)\\s+)?(?:\\S+\\s+){0,2}?(?:kar\\s+dungi|kar\\s+dunga|dungi|dunga|denge|karungi|karunga|dena|दूंगी|दूंगा|करूंगी|करूंगा|कर\\s+दूंगी|कर\\s+दूंगा|दे\\s+दूंगा|दे\\s+दूंगी)(?=\\s|$)`, 'gu');
+    const t2 = t.replace(pay2, (m) => (/(?:^|\s)(?:lunch|dinner|cancel|band|nahi|mat|roti|dabba|लंच|डिनर|कैंसल|नहीं|मत)(?=\s|$)/u.test(m) || twoDays(m) ? m : ' '));
+    const out = t2.replace(re, (m) => (BUSY.test(m) || twoDays(m) ? m : ' ')).replace(pay, (m) => (/(?:^|\s)(?:lunch|dinner|cancel|band|nahi|mat|roti|dabba|लंच|डिनर|कैंसल|नहीं|मत)(?=\s|$)/u.test(m) || twoDays(m) ? m : ' '));
     return new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'u').test(out) && out !== t ? out : t;
   })();
   const protectedText = tReason
     .replace(/(?:lunch|लंच|dinner|डिनर)\s*(?:or|ya)\s*(?:dinner|डिनर|lunch|लंच)/gu, ' dowpair_unread ')   // "lunch ya dinner": either → ask
     .replace(/(?:lunch|लंच)\s*(aur|and|और|\+|&|,)\s*(?:dinner|डिनर)/gu, ' both_meals ')
     .replace(/(?:dinner|डिनर)\s*(aur|and|और|\+|&|,)\s*(?:lunch|लंच)/gu, ' both_meals ')
-    .replace(/(tomorrow|kal)\s*(and|aur)\s*(the\s*)?(day after( tomorrow)?|parson|parso)/g, ' range_kal_parson ')
+    .replace(/(tomorrow|kal|कल)\s*(and|aur|और)\s*(the\s*)?(day after( tomorrow)?|parson|parso|परसों|परसो)/gu, ' range_kal_parson ')
     .replace(/(today|aaj)\s*(and|aur)\s*(tomorrow|kal)/g, ' range_aaj_kal ')
     // two weekdays together ("monday aur tuesday", "monday tuesday dono din"): next to each other → a range; any other pair → ask
     // ("monday tuesday wednesday teeno din" → one 3-day range; "monday ya tuesday" = either → ask)
@@ -434,11 +440,12 @@ function dayMentions(t, today) {
     at += part.length;
     if (reason) continue;
     const resumeAfter = (i, len) => {
-      const m = part.slice(i + len).match(/^\s+((?:\S+\s+){0,3}?)(normal|chalu|chaalu|wapas|vapas|shuru|start|resume|payment|pay|paise|bill|hisaab|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai)(?=\s|$)/u);
+      const m = part.slice(i + len).match(/^\s+((?:\S+\s+){0,3}?)(normal|chalu|chaalu|wapas|vapas|shuru|start|resume|payment|pay|paise|bill|hisaab|salary|fees|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai|hain|है|हैं|आऊंगी|आऊंगा|पेमेंट)(?=\s|$)/u);
       if (!m) return false;
-      return !/^hai/u.test(m[2]) || !REASON_BUSY.test(` ${m[1]} `);   // "monday ko stop hai" is not a reason
+      return !/^(?:hai|है)/u.test(m[2]) || !REASON_BUSY.test(` ${m[1]} `);   // "monday ko stop hai" is not a reason
     };
-    const push = (d, i, len) => { if (d && !resumeAfter(i, len)) out.push(d); };
+    const payBefore = (i) => /(?:^|\s)(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)\s+(?:\S+\s+){0,2}$/u.test(part.slice(0, i + 1));
+    const push = (d, i, len) => { if (d && !resumeAfter(i, len) && !payBefore(i)) out.push(d); };
     for (const m of part.matchAll(/(?:^|\s)(kal|kl|tomorrow|tmrw|कल|parson|parso|parsoon|परसों|परसो|aaj|today|tonight|आज)(?=\s|$)/gu)) {
       const w = m[1]; push(/^(?:parson|parso|parsoon|परसों|परसो)$/u.test(w) ? addDays(today, 2) : /^(?:aaj|today|tonight|आज)$/u.test(w) ? today : addDays(today, 1), m.index, m[0].length);
     }
@@ -531,6 +538,15 @@ function explicitDate(c, today) {
     m += 1; if (m > 12) { m = 1; y += 1; } return valid(y, m, d) ? ymd(y, m, d) : null;
   };
   const monAlt = Object.keys(MONTHS).join('|');
+  // "parson se 2 december tak", "kal se 5 tareekh tak": a relative start, an explicit end
+  {
+    const rm = c.match(new RegExp(`(?:^|\\s)(kal|parson|parso|aaj|कल|परसों|आज)\\s+(?:se|from)\\s+${dayRe}\\s*(${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:tak|till|until)(?=\\s|$)`, 'u'));
+    if (rm) {
+      const start = /^(?:parson|parso|परसों)$/u.test(rm[1]) ? addDays(today, 2) : /^(?:aaj|आज)$/u.test(rm[1]) ? today : addDays(today, 1);
+      const end = one(dayOf(rm[2]), MONTHS[rm[3]] ?? null);
+      return end && end >= start ? { start, end, rel: true } : 'unread';
+    }
+  }
   c = c.replace(/(\d{1,2})(st|nd|rd|th)\s+of\s+/u, '$1$2 ')   // "the 6th of december"
     .replace(new RegExp(`(?:^|\\s)the\\s+(\\d{1,2})(?:st|nd|rd|th)(?!\\s*(?:${monAlt}|dabba|dabbe|roti|rotis|tiffin|floor|time|baar|wala|wali)(?=\\s|$))`, 'gu'), ' $1 tareekh');   // "the 6th to the 8th" → "6 tareekh to 8 tareekh"
   let m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:se|-|to|from)\\s*${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:tak|till)?(?=\\s|$)`, 'u'));
@@ -583,9 +599,10 @@ function findDates(c, today) {
   {
     const ex = explicitDate(c, today);
     if (ex === 'unread') return ex;
+    if (ex?.rel) return { start: ex.start, end: ex.end };
     if (ex) {
       // with a date: "se" with no end, "5 din", "pehle/baad", a week, "har/every/month", or kal/aaj in the same breath → ask
-      if (new RegExp(`(?:^|\\s)(?:pehle|before|baad|bad|after|week|weeks|hafte|hafta|har|every|mahine|month|monthly|roz|daily|kal|aaj|parson|parso|tomorrow|today)(?=\\s|$)|${NUM_RE}\\s*(?:din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c)) return 'unread';
+      if (new RegExp(`(?:^|\\s)(?:pehle|before|baad|bad|after|week|weeks|hafte|hafta|har|every|mahine|month|monthly|roz|daily|kal|aaj|parson|parso|tomorrow|today|कल|आज|परसों|परसो)(?=\\s|$)|${NUM_RE}\\s*(?:din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c)) return 'unread';
       if (ex.start === ex.end && /(?:^|\s)(?:se|from|onwards)(?=\s|$)/u.test(c)) return 'unread';
       if (/(?:^|\s)(?:ya|or|या)(?=\s|$)/u.test(c)) return 'unread';                                   // "6th ya 7th december"
       if (ex.start === ex.end && (c.match(/(?:^|\s)\d{1,2}(?:st|nd|rd|th)?\s*(?:tareekh|tarikh|date)(?=\s|$)|(?:^|\s)\d{1,2}(?:st|nd|rd|th)(?=\s|$)/gu) || []).length > 1) return 'unread';

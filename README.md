@@ -84,7 +84,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 85 logic, AI-mock, regression and fuzz tests
+npm test           # 86 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -178,6 +178,7 @@ The scorer reports two numbers:
 | Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 118 right, 43 asked, 9 over-asked. The script prints `SILENT_WRONG: 1`: "kal launch cancel" read as lunch, which we think is right |
 | Adversarial test 4: 120 new voice-note transcripts, a generalisation check (`node eval/adversarial/round4.mjs`) | 78 right, 21 asked, 20 over-asked. The script prints `WRONG: 1`: it saves +1 roti and "raita nahi", which is what the note asked (its label also allowed asking) |
 | Adversarial test 5: 120 new messages in Hindi script, calendar dates and weekday combos (`node eval/adversarial/round5.mjs`) | First run: 8 saved wrong, all fixed. Now 65 right, 48 asked, 3 over-asked. The script prints `WRONG: 4` where its label said "ask" and the app chose a reading shown on the card (no meal → both meals; no day → the day open on screen; "tiffin" = both meals; "Neha aur Priya … Aman bol raha hu" → Neha and Priya). Listed in `eval/adversarial/README.md`; judge them yourself |
+| Adversarial test 6: 150 new *everyday* messages (100 Hinglish voice notes, 30 in Hindi script with no punctuation, 20 genuinely unclear), written without seeing the code (`node eval/adversarial/round6.mjs`) | First run: 98 right, 27 over-asked, 0 saved wrong. Now 111 right, 23 asked, 14 over-asked. The script prints `WRONG: 2`: both are "kal cancel" with no meal said, which the app reads as both meals and shows on the card |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
