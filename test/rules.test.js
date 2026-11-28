@@ -786,3 +786,9 @@ test('review 5: an amount word between two items asks (never pairs it with the w
   assert.deepEqual(parse('प्रिया बोल रही हूं एक से पांच दिसंबर तक खाना बंद', ctx.customers).changes.map(c => [c.start, c.end]), [['2026-12-01', '2026-12-05']]);
   assert.equal(prep(ctx, 'priya parso lunch mein 2 roti zyada aur dinner mein 1 roti kam').ready, true);
 });
+
+test('round 12 (unseen): a cancel with no meal never borrows the meal of a note or roti change (two-meal customers ask)', () => {
+  const ctx = setup();
+  assert.equal(prep(ctx, 'Aman. kal lunch mein bina pyaaz aur parson cancel. thx').ready, false);
+  assert.equal(prep(ctx, 'rohit verma bol raha hu kal lunch mein ek extra roti dena aur parson cancel').ready, true);
+});

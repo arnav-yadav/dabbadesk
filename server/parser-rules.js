@@ -479,7 +479,11 @@ export function parseRules(text, customers, { today, contextDate = null, context
     }
     dangling = false; oplessSet = false; oplessFrag = null; lastKeep = false;
     // "kal dinner cancel parson 1 roti kam": a clause the day split made, with no meal of its own → which meal? ask
-    if (splitMade.has(clause) && !meals) return ask('meal');   // "kal lunch cancel parson cancel": lunch again, or the whole day?
+    if (splitMade.has(clause) && !meals) return ask('meal');
+    // "kal lunch mein bina pyaaz aur parson cancel": a cancel with no meal of its own must not borrow the meal of a note or roti change → ask
+    { const prevCh = changes[changes.length - 1];
+      if (ops.dabbas?.value === 0 && !ops.extra && !meals && prevCh && prevCh.dabbas?.value !== 0 && carry.meals?.length === 1 && dates && dates.start !== prevCh.start
+        && customers.some(cu => normalizeName(cu.name) === normalizeName(prevCh.who ?? '') && Number(cu.lunch) > 0 && Number(cu.dinner) > 0)) return ask('meal'); }   // "kal lunch cancel parson cancel": lunch again, or the whole day?
     if (ops === 'vague') return { intent: 'unclear', changes: [], question: 'quantity' };
     if (ops === 'unclear_item') { unclearItem = true; continue; }
     if (sentenceStart && who && who !== carry.who && !meals) carry = { ...carry, meals: null };
