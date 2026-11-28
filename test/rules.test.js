@@ -701,3 +701,10 @@ test('review 34: "naya customer" mixed with other instructions, actions we can\'
   assert.equal(prep(ctx, 'Rohit Sharma ka kal lunch cancel, aur Neha ko kal lunch mein do roti extra').ready, true);
   assert.equal(parse('Neha ka kal lunch ka note hata do', ctx.customers).changes[0].note.op, 'clear');
 });
+
+test('review 35: new-customer note/two names, a count with two words before "aur", a cancel next to a note-clear', () => {
+  const ctx = setup();
+  for (const t of ['naya customer Mohit note: no onion lunch 80', 'naya customer Seema, Geeta lunch 80']) assert.notEqual(parse(t, ctx.customers).intent, 'add_customer', t);
+  for (const t of ['Neha ko kal lunch 2 aur Aman cancel', 'Neha ke note hata do kal lunch band']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.equal(parse('naya customer Amit, sirf lunch, 80 rupaye', ctx.customers).intent, 'add_customer');
+});
