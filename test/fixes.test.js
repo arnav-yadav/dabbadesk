@@ -85,6 +85,14 @@ test('cross-site writes are refused even on raw-body routes and logout', async (
   assert.equal((await fetch(`${base}/api/me`, { headers: { cookie } })).status, 200, 'session survived');
 });
 
+test('voice errors: our own helpful message reaches the user; an impossible month is refused', async () => {
+  const res = await fetch(`${base}/api/auth/signup`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: '9123456702', pin: '482918', name: 'P' }) });
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  const stt = await (await fetch(`${base}/api/stt`, { method: 'POST', headers: { cookie, 'content-type': 'audio/webm' }, body: '' })).json();
+  assert.match(stt.message, /No audio received|key not set/, 'our own message, not the generic voice-service one');   // with or without a key in .env
+  assert.equal((await fetch(`${base}/api/ledger?month=2026-13`, { headers: { cookie } })).status, 400);
+});
+
 test('#2 x-forwarded-for is ignored unless TRUST_PROXY=1 (demo limit cannot be dodged)', async () => {
   let last;
   for (let i = 0; i < 22; i++) last = await fetch(`${base}/api/auth/demo`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `9.9.9.${i}` }, body: '{}' });

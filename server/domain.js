@@ -523,7 +523,7 @@ export function confirmCheck(db, kitchen, customerId, date, meal, actor, expecte
 
 // ---------- month ledger ----------
 export function ledger(db, kitchen, month) {
-  if (!/^\d{4}-\d{2}$/.test(month)) throw new DomainError('invalid', 'Month must be YYYY-MM.');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new DomainError('invalid', 'Month must be YYYY-MM.');
   const days = monthDays(month);
   // everyone who was a customer at any point in the month, including people removed during it
   const customers = db.prepare(`SELECT * FROM customers WHERE kitchen_id = ? AND (active = 1 OR (removed_at IS NOT NULL AND removed_at >= ?)) ORDER BY name COLLATE NOCASE`)

@@ -263,6 +263,7 @@ const routes = {
     const s = requireSession(req);
     limit(`tts:${s.kitchen_id}`, 60, HOUR); limit(`tts-ip:${ip(req)}`, 150, HOUR);
     const b = await json(req);
+    if (!String(b.text ?? '').trim()) throw new D.DomainError('empty', 'Nothing to read aloud.');   // don't spend a Sarvam call on nothing
     const audio = await speak(String(b.text ?? ''), b.lang === 'en' ? 'en-IN' : 'hi-IN');
     return { __audio: audio };
   },
@@ -318,7 +319,9 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500 && !(err instanceof AiError)) console.error(err);
-    if (err instanceof AiError) { console.warn(err.code, err.message); err.message = { stt_failed: 'Could not understand the audio. Please try again.', tts_failed: 'Could not read it aloud right now.', llm_failed: 'AI is unavailable right now.' }[err.code] || 'The voice service failed. Please try again.'; }
+    // the provider's own error text stays in the log; our own messages ("Could not hear any words…", "key not set") reach the user
+    const UPSTREAM = { stt_failed: 'Could not understand the audio. Please try again.', tts_failed: 'Could not read it aloud right now.', llm_failed: 'AI is unavailable right now.' };
+    if (err instanceof AiError && UPSTREAM[err.code]) { console.warn(err.code, err.message); err.message = UPSTREAM[err.code]; }
     send(res, status, { error: err.code || 'server_error', message: status === 500 ? 'Something went wrong. Please try again.' : err.message });
   }
 });
