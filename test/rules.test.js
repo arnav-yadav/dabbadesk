@@ -222,7 +222,7 @@ test('adversarial: negations, questions, past events and hedges ask instead of s
   for (const t of ['Neha ka kal lunch cancel mat karna', 'Aman ka kal dinner cancel hai kya', 'Priya ka kal lunch nahi aaya tha',
     'Kunal ne bola Neha ka kal lunch cancel', 'Rohit Sharma ka nahi, Rohit Verma ka kal lunch cancel', 'Priya ka Monday, nahi Tuesday ka lunch cancel',
     'shayad Isha ka kal lunch cancel', 'Priya aur uski roommate ka kal lunch cancel',
-    'Kunal ka kal ka lunch cancel kal ka dinner double', 'Vivek ka kal lunch extra roti mat dena', 'Isha Sana kal lunch cancel']) {
+    'Vivek ka kal lunch extra roti mat dena', 'Isha Sana kal lunch cancel']) {
     assert.ok(asks(t), t);
   }
 });
@@ -472,7 +472,7 @@ test('final check (review 17): every day said reaches the card, and no count is 
   const ctx = setup();
   const ready = (t) => prep(ctx, t).ready;
   for (const t of ['Neha 3 december 5 december lunch band', 'Neha 3 dec 4 dec lunch band', 'नेहा 5 और 7 दिसंबर लंच कैंसल', 'Neha 1,2,3 dec lunch cancel', 'Neha 5 dec ko lunch cancel 7 dec ko bhi',
-    'नेहा 5 तारीख को लंच कैंसल 7 को भी', 'Neha 5 se 7 tak lunch cancel 8 ko bhi', 'Neha 5 december lunch cancel 6 bhi', 'Neha kal lunch cancel monday tuesday bhi',
+    'नेहा 5 तारीख को लंच कैंसल 7 को भी', 'Neha 5 se 7 tak lunch cancel 8 ko bhi', 'Neha 5 december lunch cancel 6 bhi',
     'Neha kal lunch cancel aur monday ko bhi dinner chahiye', 'Neha kal lunch cancel monday se phir chalu aur double']) assert.equal(ready(t), false, t);
   for (const t of ['Neha ka kal lunch band, monday se normal', 'kunal bol raha hu kal sunday hai na lunch mat bhejna',
     'Dev ka kal lunch 1 dabba aur 2 roti extra', 'Neha ko kal lunch mein papad mat dena aur achaar bhi nahi', 'Neha 3 aur 4 december lunch cancel']) assert.equal(ready(t), true, t);
@@ -715,4 +715,18 @@ test('a new customer\'s plain figure is the price; two figures leave it for her 
   assert.equal(nc('new customer Pooja dinner only 90').price, 90);
   assert.equal(nc('naya customer Tara lunch 80 dinner 90').price, null);
   assert.equal(nc('Naya customer Amit, lunch aur dinner, ek roti extra, assi rupaye').price, 80);
+});
+
+test('two instructions for different days in one breath (no commas in voice notes) are two clauses', () => {
+  const ctx = setup();
+  const rows = (t) => { const p = prep(ctx, t); return p.ready ? parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null]) : 'ASK'; };
+  assert.deepEqual(rows('main rohit sharma kal dinner cancel kar do parson lunch bhi'), [['Rohit Sharma', '2026-11-29', '2026-11-29', 'dinner', 0], ['Rohit Sharma', '2026-11-30', '2026-11-30', 'lunch', 0]]);
+  assert.deepEqual(rows('Kunal ka kal ka lunch cancel kal ka dinner double'), [['Kunal', '2026-11-29', '2026-11-29', 'lunch', 0], ['Kunal', '2026-11-29', '2026-11-29', 'dinner', 2]]);
+  assert.deepEqual(rows('Neha kal lunch cancel monday tuesday bhi'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0], ['Neha', '2026-11-30', '2026-12-01', 'lunch', 0]]);
+  // a send-as-usual day said beside the change is context, not a dropped day
+  assert.deepEqual(rows('rohit verma bol raha hu aaj lunch cancel kal lunch dena'), [['Rohit Verma', '2026-11-28', '2026-11-28', 'lunch', 0]]);
+  assert.deepEqual(rows('meera bol rahi hu aaj dinner dena kal nahi chahiye'), [['Meera', '2026-11-29', '2026-11-29', 'dinner', 0]]);
+  // still asks: a range end, a resume with a gap, a bare "nahi", the Friday decision, "bhi hai"
+  for (const t of ['Neha ka kal lunch cancel monday ko bhi hai', 'kal dinner band friday ko normal aa jaungi neha', 'Neha kal lunch nahi parson lunch cancel karna',
+    'Neha kal lunch cancel parson tak', 'Neha aaj lunch cancel tuesday se phir chalu']) assert.equal(rows(t), 'ASK', t);
 });
