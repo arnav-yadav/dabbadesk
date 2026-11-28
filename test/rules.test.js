@@ -684,3 +684,9 @@ test('review 32: per-meal counts in one breath, unlisted items with no meal, "gh
   assert.equal(prep(ctx, 'meera bol rahi hu parson dinner mein paneer mat dena').ready, true);
   assert.equal(prep(ctx, 'Neha Bol rahi hoon aunty kal Priya ki birthday party hai to mera dinner nahi chahiye').ready, true);
 });
+
+test('review 33: a bare count that belongs to someone, and several people with both meals in one breath, ask', () => {
+  const ctx = setup();
+  for (const t of ['Neha ko 2 aur Priya ko 1 dabba kal lunch', 'Neha ka kal lunch cancel Priya ka dinner cancel Aman ka dono cancel']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.equal(prep(ctx, 'kal lunch mein Neha ko double aur Aman ko cancel').ready, true);
+});

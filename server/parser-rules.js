@@ -168,6 +168,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  // "Neha ko 2 aur Priya ko 1 dabba": a bare count before "aur" belongs to someone — we'd drop it → ask
+  if (new RegExp(`(?:^|\\s)(?:ko|ka|ki|को|का|की)\\s+(?:\\d+|${NUM_WORD.split('|').filter(w => !/^(?:double|single)$/u.test(w)).join('|')})\\s+(?:aur|और|and|,)(?=\\s|$)`, 'u').test(t)) return { intent: 'unclear', changes: [], question: 'quantity' };
   {
     // "lauki mat dena", "भिंडी मत देना": an item we don't list, said without a meal → leave out what? ask (never a whole-day cancel)
     const OKW = /^(?:lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|bilkul|abhi|please|bhi|ko|ka|ki|ke|ye|yeh|woh|wo|mera|meri|uska|uski|unka|lunch,|dinner,|लंच|डिनर|खाना|टिफिन|डब्बा|कल|आज|परसों|भी|को|का|की|के|बिल्कुल)$/u;
@@ -326,6 +328,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
         whoList.splice(whoList.indexOf(sp), 1); speakerWho = speakerWho ?? sp;
       }
     }
+    // several people and both meal words in one breath ("Neha ka lunch cancel Priya ka dinner cancel Aman ka dono"): who gets which? → ask
+    if (whoList.length > 1 && LUNCH.test(clause) && DINNER.test(clause)) return ask('two_names');
     if (whoList.length > 1 && /(?:^|\s)(dono|both|दोनों|teeno|sab)(?=\s|$)/u.test(clause)) { for (const w of whoList.slice(0, -1)) pending.push({ who: w, meals: null, start: null, end: null }); whoList.splice(0, whoList.length - 1); }
     if (whoList.length > 1) return ask('two_names');
     if (RELATION.test(clause) && !speaker && !(whoList.length && new RegExp(`(?:${REL})\\s+${escape(normalizeName(whoList[0]).split(' ')[0])}`, 'u').test(clause))) return ask('who');   // "meri beti Priya ka" is Priya      // "Kunal bhaiya ki wife ka" (but "Priya ki mummy bol rahi hoon" is fine)
