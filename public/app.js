@@ -241,7 +241,7 @@ function renderView() {
   const hadFocus = document.activeElement?.matches?.('[data-find]');
   el.innerHTML = (views[S.view] || viewBoard)();
   applyFind(hadFocus);
-  if (el.querySelector('.stove-cv')) startStove();
+  if (el.querySelector('.flame-cv')) startFlameRing();
 }
 
 // Name search for long lists (shown only above 12 rows). The query survives re-renders from sync.
@@ -399,7 +399,7 @@ function viewSpeak() {
     <p class="hint">${esc(t('speak_hint'))}</p>
     ${!keys.sarvam ? `<div class="banner subtle" style="margin:14px 0 0;text-align:left">${icon('info')}<span>${t('key_not_set_stt')}</span></div>` : ''}
     ${canRecord ? `
-    <div class="mic-stage"><button class="stove ${phase === 'listening' ? 'lit' : ''} ${phase === 'working' ? 'working' : ''}" data-action="mic" aria-label="${phase === 'listening' ? t('tap_to_stop') : t('tap_to_speak')}" ${phase === 'working' ? 'disabled' : ''}><canvas class="stove-cv" aria-hidden="true"></canvas>${icon(phase === 'listening' ? 'stop' : 'microphone', 'fill')}</button></div>
+    <div class="mic-stage"><button class="flame ${phase === 'listening' ? 'lit' : ''} ${phase === 'working' ? 'working' : ''}" data-action="mic" aria-label="${phase === 'listening' ? t('tap_to_stop') : t('tap_to_speak')}" ${phase === 'working' ? 'disabled' : ''}><canvas class="flame-cv" aria-hidden="true"></canvas>${icon(phase === 'listening' ? 'stop' : 'microphone', 'fill')}</button></div>
     <p class="mic-label">${phase === 'listening' ? `${t('tap_to_stop')}<b id="mic-timer">${rec.seconds ?? 0}s</b>` : phase === 'working' ? t('transcribing') : t('tap_speak_long')}</p>
     <p class="live">${esc(rec?.live || '')}</p>` : `<div class="banner warn" style="margin:18px 0 0">${icon('microphone-slash')}<span>${t('no_mic')}</span></div>`}
     <div class="speak-alt">
@@ -537,84 +537,64 @@ function viewMore() {
 // ---------------- voice capture ----------------
 const MAX_SECONDS = 28;
 let meter = null;
-// ---- the stove on the speak screen: a brass burner seen from the side, gas jets that follow her voice ----
-// idle = short blue pilot flames; speaking = taller jets with warm tips (the knob turned up); working = steady low flame
-const JETS = 16;
-const jetSeed = Array.from({ length: JETS }, (_, i) => ({ k: 0.8 + ((i * 7919) % 41) / 100, p: i * 1.7 + ((i * 31) % 7) }));
-let stoveRaf = 0;
-function startStove() { if (!stoveRaf) stoveRaf = requestAnimationFrame(drawStove); }
-function drawStove(ts) {
-  const cv = document.querySelector('.stove-cv');
-  if (!cv) { stoveRaf = 0; return; }
+// ---- the flame ring on the speak screen, seen from above: 24 gas jets around the burner ----
+// idle = short jets like the old ring; speaking = jets lick outward, brighter, with a warm glow; working = the ring turns
+const JETS = 36;
+const jetSeed = Array.from({ length: JETS }, (_, i) => ({ k: 0.75 + ((i * 7919) % 50) / 100, p: i * 1.7 + ((i * 31) % 7) }));
+let flameRaf = 0;
+function startFlameRing() { if (!flameRaf) flameRaf = requestAnimationFrame(drawFlameRing); }
+function drawFlameRing(ts) {
+  const cv = document.querySelector('.flame-cv');
+  if (!cv) { flameRaf = 0; return; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = cv.clientWidth, H = cv.clientHeight;
-  if (!W) { stoveRaf = requestAnimationFrame(drawStove); return; }
-  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const W = cv.clientWidth;
+  if (!W) { flameRaf = requestAnimationFrame(drawFlameRing); return; }
+  if (cv.width !== Math.round(W * dpr)) { cv.width = cv.height = Math.round(W * dpr); }
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
+  g.clearRect(0, 0, W, W);
   const phase = S.recording?.phase;
-  const lvl = phase === 'working' ? 0.28 : flameLevel.cur;
+  const lvl = phase === 'working' ? 0.2 : flameLevel.cur;
   const t = still ? 0 : ts / 1000;
-  const cx = W / 2, cy = H * 0.6, rx = W * 0.3, ry = W * 0.07;
+  const c = W / 2, base = W * 0.33;                    // jets start where the old ring began
+  const spin = phase === 'working' && !still ? t * 2.4 : 0;
 
-  // warm glow behind the flames, grows with the voice
-  const glow = g.createRadialGradient(cx, cy - H * 0.12, 4, cx, cy - H * 0.12, W * 0.55);
-  glow.addColorStop(0, `rgba(255,140,40,${0.08 + lvl * 0.32})`); glow.addColorStop(0.5, `rgba(60,110,255,${0.05 + lvl * 0.08})`); glow.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  // warm glow inside the disc, grows with the voice
+  const glow = g.createRadialGradient(c, c, base * 0.6, c, c, W / 2);
+  glow.addColorStop(0, 'rgba(255,140,40,0)'); glow.addColorStop(0.55, `rgba(255,120,30,${0.06 + lvl * 0.3})`); glow.addColorStop(1, 'rgba(255,90,20,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, W);
 
-  const jet = (i, back) => {
-    const a = (i / JETS) * Math.PI * 2;
-    const sin = Math.sin(a), cos = Math.cos(a);
-    if ((sin < 0) !== back) return;
+  g.globalCompositeOperation = 'lighter';
+  // the burner rim the jets come out of
+  g.beginPath(); g.arc(c, c, base, 0, Math.PI * 2);
+  g.lineWidth = W * 0.022; g.strokeStyle = `rgba(255,110,30,${0.45 + lvl * 0.4})`; g.stroke();
+  for (let i = 0; i < JETS; i++) {
     const s = jetSeed[i];
-    const x = cx + rx * cos, y = cy + ry * sin;
-    const depth = back ? 0.72 : 1;                 // far jets look smaller and dimmer
-    const flick = still ? 1 : 0.82 + 0.12 * Math.sin(t * 9.1 + s.p) + 0.08 * Math.sin(t * 17.3 + s.p * 2.3);
-    const h = (H * 0.07 + lvl * H * 0.34 * s.k) * flick * depth;
-    const w = W * 0.05 * depth * (1 + lvl * 0.4);
-    const lean = cos * w * 0.9 + (still ? 0 : Math.sin(t * 3 + s.p) * w * 0.25 * lvl);
-    const tipX = x + lean, tipY = y - h;
-    const shape = (hh, ww) => {
-      g.beginPath();
-      g.moveTo(x - ww / 2, y);
-      g.bezierCurveTo(x - ww * 0.75, y - hh * 0.4, x - ww * 0.34 + lean * 0.5, y - hh * 0.8, x + lean * (hh / h), y - hh);
-      g.bezierCurveTo(x + ww * 0.34 + lean * 0.5, y - hh * 0.8, x + ww * 0.75, y - hh * 0.4, x + ww / 2, y);
+    const flick = still ? 1 : 0.85 + 0.1 * Math.sin(t * 9.3 + s.p) + 0.07 * Math.sin(t * 17.1 + s.p * 2.1);
+    const h = (W * 0.085 + lvl * W * 0.075 * s.k) * flick;  // idle ≈ the old ring's width; loud reaches the rim
+    const w = W * 0.034 * (1 + lvl * 0.25);
+    const sway = still ? 0 : Math.sin(t * 3.1 + s.p) * w * (0.12 + lvl * 0.3);
+    g.save();
+    g.translate(c, c); g.rotate((i / JETS) * Math.PI * 2 + spin); g.translate(0, -base);
+    const jet = (hh, ww) => {
+      g.beginPath(); g.moveTo(-ww / 2, 0);
+      g.bezierCurveTo(-ww * 0.75, -hh * 0.4, -ww * 0.3 + sway * 0.5, -hh * 0.8, sway * (hh / h), -hh);
+      g.bezierCurveTo(ww * 0.3 + sway * 0.5, -hh * 0.8, ww * 0.75, -hh * 0.4, ww / 2, 0);
       g.closePath();
     };
-    // outer flame: blue at the burner, warming to haldi/orange at the tip as she speaks louder
-    const outer = g.createLinearGradient(x, y, tipX, tipY);
-    outer.addColorStop(0, `rgba(70,140,255,${0.9 * depth})`);
-    outer.addColorStop(0.3, `rgba(40,90,255,${0.55 * depth})`);
-    outer.addColorStop(0.6, `rgba(255,${150 - lvl * 40},40,${(0.15 + lvl * 0.6) * depth})`);
-    outer.addColorStop(1, 'rgba(255,200,80,0)');
-    g.shadowColor = `rgba(255,120,40,${0.15 + lvl * 0.3})`; g.shadowBlur = 4 + lvl * 8;   // soft heat glow
-    shape(h, w); g.fillStyle = outer; g.fill();
-    g.shadowBlur = 0;
-    // inner cone: the bright blue-white core every gas flame has
-    const inner = g.createLinearGradient(x, y, x, y - h * 0.45);
-    inner.addColorStop(0, `rgba(200,230,255,${0.95 * depth})`); inner.addColorStop(1, 'rgba(120,170,255,0)');
-    shape(h * 0.42, w * 0.5); g.fillStyle = inner; g.fill();
-  };
-
-  g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < JETS; i++) jet(i, true);
+    const outer = g.createLinearGradient(0, 0, 0, -h);
+    outer.addColorStop(0, `rgba(255,${120 + lvl * 30},40,0.95)`);
+    outer.addColorStop(0.45, `rgba(255,${170 + lvl * 40},60,${0.75 + lvl * 0.2})`);
+    outer.addColorStop(1, 'rgba(255,210,110,0)');
+    jet(h, w); g.fillStyle = outer; g.fill();
+    const core = g.createLinearGradient(0, 0, 0, -h * 0.5);
+    core.addColorStop(0, `rgba(255,236,190,${0.7 + lvl * 0.3})`); core.addColorStop(1, 'rgba(255,220,150,0)');
+    jet(h * 0.5, w * 0.45); g.fillStyle = core; g.fill();
+    g.restore();
+  }
   g.globalCompositeOperation = 'source-over';
-  // brass burner crown: top face, then the front band
-  const band = H * 0.06;
-  const side = g.createLinearGradient(cx - rx, 0, cx + rx, 0);
-  side.addColorStop(0, '#5a3f12'); side.addColorStop(0.35, '#c8963c'); side.addColorStop(0.55, '#e2b660'); side.addColorStop(1, '#4a330e');
-  g.fillStyle = side;
-  g.beginPath(); g.ellipse(cx, cy + band, rx, ry, 0, 0, Math.PI); g.lineTo(cx - rx, cy); g.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill();
-  const top = g.createLinearGradient(0, cy - ry, 0, cy + ry);
-  top.addColorStop(0, '#3a2a0c'); top.addColorStop(1, '#8a6424');
-  g.fillStyle = top; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#1a1206'; g.beginPath(); g.ellipse(cx, cy, rx * 0.55, ry * 0.55, 0, 0, Math.PI * 2); g.fill();
-  g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < JETS; i++) jet(i, false);
-  g.globalCompositeOperation = 'source-over';
-  stoveRaf = still && !phase ? 0 : requestAnimationFrame(drawStove);
+  flameRaf = still && !phase ? 0 : requestAnimationFrame(drawFlameRing);
 }
 // One smoothed level for the flame: rises fast, falls slowly, like a gas knob
 const flameLevel = { cur: 0, target: 0, raf: 0, synth: 0 };
