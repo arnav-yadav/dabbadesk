@@ -314,7 +314,10 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
   }
   if (intent !== 'changes') return out;
 
-  const rawChanges = Array.isArray(raw.changes) ? raw.changes.slice(0, 12) : [];
+  // an identical change listed twice (seen from the AI parser on a real voice note) is one change, not two cards
+  const seenChange = new Set();
+  const rawChanges = (Array.isArray(raw.changes) ? raw.changes.slice(0, 12) : [])
+    .filter(ch => { const k = JSON.stringify(ch); if (seenChange.has(k)) return false; seenChange.add(k); return true; });
   if (!rawChanges.length) { out.intent = 'unclear'; return out; }
   let rowBudget = 120;
   for (const ch of rawChanges) {

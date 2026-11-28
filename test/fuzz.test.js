@@ -11,6 +11,7 @@ test('fuzz: 1,500 random messages never crash the parser or the checks, each und
   const V = ('neha aman rohit sharma verma priya kunal meera dev isha sana vivek kal aaj parson monday friday se tak lunch dinner khana tiffin dabba roti chawal dal ' +
     'cancel band mat nahi na do teen ek double extra kam sirf total aur , . ? bhej dena chahiye bol rahi hoon here ji aunty sorry actually shayad agar tha kya note hata ' +
     'wapas normal theek hai dono bhi mera main hum ke saath 2 30 ko december नेहा कल लंच नहीं रोटी क्या jain kam teekha from tomorrow \' " ( ) / *').split(' ');
+  parseRules('Neha ka kal lunch cancel, नेहा को दो रोटी extra', cs, { today: '2026-11-28' }); // warm-up: the first call compiles the patterns (~150 ms), not what we time
   let seed = 5; const rnd = (n) => { seed = (seed * 16807) % 2147483647; return seed % n; };
   for (let i = 0; i < 1500; i++) {
     const text = Array.from({ length: 1 + rnd(i % 10 === 0 ? 250 : 20) }, () => V[rnd(V.length)]).join(rnd(5) ? ' ' : '').slice(0, 1500);

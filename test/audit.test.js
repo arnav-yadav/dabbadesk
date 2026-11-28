@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../server/db.js';
-import { createKitchen, seedDemoRoster, listCustomers, applyProposal, updateCustomer, markPacked, confirmCheck, getOrder, ledger } from '../server/domain.js';
+import { createKitchen, seedDemoRoster, listCustomers, applyProposal, prepareProposal, updateCustomer, markPacked, confirmCheck, getOrder, ledger } from '../server/domain.js';
 import { todayIST, addDays } from '../server/dates.js';
 
 function setup() {
@@ -54,4 +54,13 @@ test('pack refuses far dates, empty dabbas and a missing revision', () => {
   applyProposal(db, k, { intent: 'changes', changes: [{ customer_id: aman.id, start: day, end: day, meals: ['lunch'], dabbas: { op: 'set', value: 0 } }] });
   assert.throws(() => markPacked(db, k, aman.id, day, 'lunch', 'packer', getOrder(db, k.id, aman, day, 'lunch').revision), e => e.code === 'nothing_to_pack');
   markPacked(db, k, aman.id, today, 'lunch', 'packer', getOrder(db, k.id, aman, today, 'lunch').revision); // today is fine
+});
+
+test('an identical change listed twice is one change (Sarvam AI output on real voice note C14)', () => {
+  const { db, k, by, day } = setup();
+  const ch = { who: 'Neha', start: day, end: addDays(day, 1), meals: ['dinner'], dabbas: { op: 'set', value: 0 }, extra: null, note: '' };
+  const p = prepareProposal(db, k, { intent: 'changes', changes: [ch, { ...ch }] });
+  assert.equal(p.changes.length, 1);
+  const other = prepareProposal(db, k, { intent: 'changes', changes: [ch, { ...ch, meals: ['lunch'] }] });
+  assert.equal(other.changes.length, 2, 'different changes stay');
 });
