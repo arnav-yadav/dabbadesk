@@ -83,6 +83,9 @@ export function normalizeText(text) {
       if (!words.some(isDow)) return m;
       return words.length === 2 && words.every(isDow) && seps[0] !== '/' ? `${words[0]} se ${words[1]} tak` : ' dowpair_unread ';
     })
+    // "एक से पांच दिसंबर", "ek se paanch december": number words in a date range before a month become digits
+    .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das|\d{1,2})\s+(से|se)\s+(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das|\d{1,2})\s+(दिसंबर|दिसम्बर|december|dec|जनवरी|january|jan)(?=\s|$)/gu,
+      (m, a, se, b, mon) => { const N = { 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 }; return ` ${N[a] ?? a} ${se} ${N[b] ?? b} ${mon}`; })
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
 }
@@ -745,7 +748,7 @@ const RELATION = new RegExp(`(?:^|\\s)(?:ki|ka|ke|uski|uska|unki|unka|uske|unke|
 // all different customers named in a clause; a first name followed by an unknown word ("Isha Gupta") is passed whole,
 // so the matcher offers instead of assuming
 const NAME_STOP = new Set(['speaking', 'sorry', 'tabiyat', 'tabiyet', 'hu', 'i', 'im', 'its', 'just', 'this', 'side', 'my', 'so', 'from', 'by', 'hoon', 'hu', 'hun', 'said', 'says', 'told', 'asked', 'wrote', 'messaged', 'called', 'bola', 'boli', 'boli', 'da', 'di', 'de', 'nu', 'needs', 'need', 'will', 'wants', 'want', 'has', 'have', 'isnt', 'doesnt', 'would', 'should', 'can', 'cant', 'wont', 'won', 'did', 'does', 'was', 'and', 'ka', 'ki', 'ke', 'ko', 'ne', 'se', 'ji', 'here', 'bol', 'boli', 'bola', 'ki', 'mummy', 'papa', 'ka', 'ko', 'the', 'is', 'for', 'tomorrow', 'today', 'na', 'nai', 'nahin', 'ko', 'kal', 'ka', 'jee', 'didi', 'bhaiya', 'bhai', 'aunty', 'auntie', 'madam', 'mam', 'sir', 'uncle', 'bhi',
-  'aur', 'and', 'dono', 'both', 'please', 'pls', 'bol', 'here', 'ka', 'kal', 'aaj', 'parson', 'lunch', 'dinner', 'khana', 'tiffin', 'dabba', 'ko', 'ne',
+  'aur', 'and', 'dono', 'both', 'please', 'pls', 'bol', 'here', 'ka', 'kal', 'aaj', 'parson', 'lunch', 'dinner', 'khana', 'tiffin', 'dabba', 'ko', 'ne', 'parso', 'parsoo', 'parsu', 'parsoon', 'kl', 'tmrw', 'tomorow', 'aj', 'abhi', 'roz', 'lunch,', 'dinner,',
   'mein', 'me', 'ke', 'liye', 'wala', 'wali', 'hai', 'hain', 'ho', 'toh', 'to', 'is', 'ka', ',', 'roti', 'extra', 'double', 'cancel', 'band', 'mat', 'nahi', 'skip',
   'की', 'का', 'के', 'को', 'ने', 'जी', 'भी', 'और']);
 function findAllWho(clause, names) {
@@ -956,7 +959,7 @@ function findNotes(c) {
   const take = (re, label) => { rest = rest.replace(re, (...m) => { const l = label(m); if (!l) return m[0]; notes.push(l); return ' '; }); };
   const putVerb = /^\s*(dena|de|do|dijiye|dalna|daalna|dal|daal)\b/u;   // "roti extra daal dena": daal = put, not lentils
   // "do roti extra daal dena": daal = put (only when roti were just mentioned); "extra dal dena" = give extra dal
-  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) && /(roti|rotiyan|chapati|phulka|रोटी)\s+(extra|zyada)\s*$/u.test(m.at(-1).slice(0, m.at(-2) + m[0].length).replace(/(?:daal|dal)\s*$/u, '').trim() + ' ') ? null : `extra ${ITEM_NAME(m[1])}`);
+  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) && new RegExp(`(?:roti|rotiyan|chapati|phulka|रोटी|${ITEM_ALT})\\s+(?:extra|zyada)\\s*$`, 'u').test(m.at(-1).slice(0, m.at(-2) + m[0].length).replace(/(?:daal|dal)\s*$/u, '').trim() + ' ') ? null : `extra ${ITEM_NAME(m[1])}`);
   take(new RegExp(`(?:^|\\s)(?:${NEG})\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
   // one or more items then the negation: "chawal mat bhejna", "pyaaz lahsun nahi", "dal aur chawal nahi"
   take(new RegExp(`(?:^|\\s)((?:${ITEM_ALT})(?:\\s+(?:aur|,|and)?\\s*(?:${ITEM_ALT}))*)\\s+(?:(?:ko|ka|ki|bhi|wala|wali|bilkul|ekdum|toh|to|bhi|mein|me|ke|saath|बिल्कुल|तो)\\s+)*(?:${NEG})(?:\\s+(?:dena|daalna|dalna|bhejna|bhejo|chahiye|karna|rakhna))?(?=\\s|$)`, 'gu'),
@@ -978,6 +981,8 @@ const CLEAR_NOTE = /(?:^|\s)(?:note|notes|नोट)\s+(?:hata|hatao|hata do|cle
 
 function findOps(c) {
   if (CLEAR_NOTE.test(c)) return { note: { op: 'clear' } };
+  // "dal zyada chawal kam", "chawal kam dal extra": an amount word between two items could belong to either → ask
+  if (new RegExp(`(?:^|\\s)(?:${ITEM_ALT})\\s+(?:(?:thoda|thodi)\\s+)?(?:zyada|jyada|extra|kam|less|more|double|एक्स्ट्रा|ज्यादा|कम)\\s+(?:(?:aur|and|,|और)\\s+)?(?:${ITEM_ALT})(?!\\s+(?:dena|de|do|dijiye|dalna|daalna|देना|दो))(?=\\s|$)`, 'u').test(c)) return 'unclear_item';
   const { notes, rest } = findNotes(c);
   const ops = findCountOps(rest);
   // "chawal ... nahi" phrased in a way we didn't catch: an item word next to a cancel is never a whole-dabba cancel

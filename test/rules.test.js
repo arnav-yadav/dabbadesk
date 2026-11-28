@@ -778,3 +778,11 @@ test('review 4: "name:" with someone else named, L/D count + cancel in one breat
     'Neha kal off pakka nahi', 'Neha kal off lagta hai', 'Neha mon off ke baad', 'Rohit S aur V kal lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
   for (const t of ['Neha kal off kar do', 'Neha ka kal dinner cancel kar do lunch theek hai', 'aman bol raha hu 9 december ko lunch dinner dono band']) assert.equal(prep(ctx, t).ready, true, t);
 });
+
+test('review 5: an amount word between two items asks (never pairs it with the wrong one); "dahi extra daal dena" is a put verb', () => {
+  const ctx = setup();
+  for (const t of ['Neha kal dal thoda zyada chawal kam', 'Neha kal chawal kam dal zyada', 'Neha kal lunch dal extra chawal kam']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.deepEqual(parse('kunal here, kal lunch mein dahi extra daal dena', ctx.customers).changes.map(c => c.note?.value), ['extra dahi']);
+  assert.deepEqual(parse('प्रिया बोल रही हूं एक से पांच दिसंबर तक खाना बंद', ctx.customers).changes.map(c => [c.start, c.end]), [['2026-12-01', '2026-12-05']]);
+  assert.equal(prep(ctx, 'priya parso lunch mein 2 roti zyada aur dinner mein 1 roti kam').ready, true);
+});

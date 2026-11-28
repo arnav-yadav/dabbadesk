@@ -1,0 +1,150 @@
+नेहा बोल रही हूँ कल लंच मत भेजना ## Neha 29 L d0
+आंटी मैं अमन कल का खाना नहीं चाहिए ## Aman 29 LD d0
+प्रिया आज डिनर नहीं लूँगी ## Priya 28 D d0
+देव कल रात को दो रोटी और ज्यादा भेज देना ## Dev 29 D e+2
+कुणाल परसों से तीन दिन खाना बंद रखना ## Kunal 30-D2 LD d0
+ईशा कल लंच में दो डिब्बे भेज देना मेहमान आ रहे हैं ## Isha 29 L d2
+विवेक कल रात की रोटी नहीं चाहिए ## Vivek 29 D e-1
+मीरा परसों डिनर नहीं चाहिए ## Meera 30 D d0
+रोहित शर्मा कल दोपहर का टिफिन कैंसल ## Rohit Sharma 29 L d0
+नेहा सोमवार से फिर नॉर्मल कर देना ## RESUME
+अमन कल खाना कम तीखा बनाना ## Aman 29 LD nt
+प्रिया कल लंच में प्याज़ मत डालना ## Priya 29 L nt
+कुणाल कल लंच एक बजे तक भेज देना ## Kunal 29 L nt
+देव दो दिसंबर को डिनर बंद ## Dev D2 D d0
+आंटी कल खाना मत भेजना ## ASK
+विवेक आज रात एक रोटी एक्स्ट्रा ## Vivek 28 D e+1
+सना कल लंच कैंसल और डिनर में थोड़ा कम तेल ## Sana 29 L d0; Sana 29 D nt
+ईशा चार से छह दिसंबर लंच नहीं चाहिए ## Isha D4-D6 L d0
+नमस्ते आंटी आज का खाना कैसा था बहुत अच्छा ## NONE
+रोहित कल लंच नहीं चाहिए ## ASK
+नेहा और प्रिया दोनों कल डिनर नहीं लेंगी ## Neha 29 D d0; Priya 29 D d0
+मीरा कल से दो दिन लंच भी चाहिए ## ASK
+मेरा नाम तान्या है मुझे कल से टिफिन चाहिए ## ASK
+अमन परसों रात दो डिब्बे चाहिए दोस्त आ रहा है ## Aman 30 D d2
+कुणाल कल सुबह दोपहर का खाना पैक करके रखना आठ बजे आऊंगा ## Kunal 29 L nt
+देव आज डिनर में रोटी दो की जगह चार ## Dev 28 D e+2
+प्रिया तीन दिसंबर से पांच दिसंबर तक खाना बंद ## Priya D3-D5 LD d0
+सना आज रात खाना नहीं आएगा क्या ## ASK
+विवेक कल लंच बंद रात का चालू ## Vivek 29 L d0
+रोहित शर्मा कल डिनर बिना लहसुन ## Rohit Sharma 29 D nt
+देव परसों लंच में एक रोटी कम ## Dev 30 L e-1
+आंटी मैं ईशा कल सब बंद सोमवार से चालू कर देना ## Isha 29 LD d0
+आज की बात ठीक है धन्यवाद आंटी ## NONE
+अमन कल लंच दो बजे और डिनर आठ बजे के बाद ## Aman 29 L nt; Aman 29 D nt
+मीरा आज डिनर में डबल सब्जी ## Meera 28 D nt
+प्रिया दिसंबर एक को लंच कैंसल ## Priya D1 L d0
+कुणाल कल दोपहर तीन डिब्बे ## Kunal 29 L d3
+सना का परसों खाना बंद करना ## Sana 30 LD d0
+रोहित वर्मा कल लंच नहीं चाहिए ## Rohit Verma 29 L d0
+नेहा कल का पता बदल गया है नया पता भेजती हूँ ## ASK
+देव सात दिसंबर से रोज़ की दो रोटी बंद ## ASK
+ईशा कल लंच में एक रोटी ज्यादा ## Isha 29 L e+1
+अमन आज रात नहीं आएगा पर कल सब नॉर्मल ## Aman 28 D d0
+विवेक पाँच दिसंबर को डिनर नहीं चाहिए ## Vivek D5 D d0
+सना कल लंच जल्दी भेज देना बारह बजे तक ## Sana 29 L nt
+neha kal L off ## Neha 29 L d0
+aman 29 D cancel ## Aman 29 D d0
+dev parson D +1 roti ## Dev 30 D e+1
+priya D1-D3 LD off ## Priya D1-D3 LD d0
+kunal kal L 2 dabba ## Kunal 29 L d2
+meera aaj D off ## Meera 28 D d0
+isha 30 L less spicy ## Isha 30 L nt
+vivek kal roti 0 both ## Vivek 29 LD e-1
+sana D2 D off ## Sana D2 D d0
+rohit sharma kal LD 2 dabba ## Rohit Sharma 29 LD d2
+rohit v parson L off ## Rohit Verma 30 L d0 ASKOK
+neha back to normal D4 ## RESUME
+aman kal D 8pm ## Aman 29 D nt
+dev kal L no onion, D 1 roti less ## Dev 29 L nt; Dev 29 D e-1
+priya 29-30 L off ## Priya 29-30 L d0
+kunal D3 D4 sab band ## Kunal D3-D4 LD d0
+vivek aaj D +2 roti ## Vivek 28 D e+2
+isha kal ??? ## ASK
+sana 3 dabba D parson ## Sana 30 D d3
+meera kal D kam teekha ## Meera 29 D nt
+new: pooja kal se L chahiye ## ASK
+aman L off D5 ## Aman D5 L d0
+no change today all ok ## NONE
+dev D6 LD off ## Dev D6 LD d0
+rohit s kal L bina pyaaz ## Rohit Sharma 29 L nt
+Hi aunty, Neha here. Kal lunch nahi chahiye, office trip hai. Thanks! ## Neha 29 L d0
+Namaste aunty ji, Aman bol raha hu, kal ghar pe nahi hunga to dono time ka khana mat bhejna. Dhanyawad ## Aman 29 LD d0
+aunty priya here, parson dinner skip pls ## Priya 30 D d0
+Good morning aunty, Kunal. Kal lunch me 2 dabba bhej dena, mama aa rahe hain ## Kunal 29 L d2
+Aunty Dev this side, aaj raat roti 2 aur extra chahiye bhookh zyada hai lol ## Dev 28 D e+2
+hello aunty, isha. 1 se 3 december tak lunch band rakhna, exam hai. thanks ## Isha D1-D3 L d0
+Aunty kal sabzi kam teekha banana please - Sana ## Sana 29 LD nt
+Vivek here. Kal dinner me roti nahi chahiye, diet pe hu ## Vivek 29 D e-1
+Meera bol rahi hu aunty, parson dinner me bina pyaaz ## Meera 30 D nt
+aunty monday se normal kar dena - Neha ## RESUME
+Hi aunty! Rohit Sharma. Kal dinner cancel kar do pls, friend ke yaha party ## Rohit Sharma 29 D d0
+aunty rohit verma, kal lunch mat bhejna, thoda bimar hu ## Rohit Verma 29 L d0
+Aunty Aman, kal lunch 1 baje tak bhej sakti ho? meeting hai ## Aman 29 L nt
+kal se 3 din ke liye bahar ja rahi hu, khana band. Priya ## Priya 29-D1 LD d0
+Aunty ji namaste, Kunal bol raha. Parson lunch nahi chahiye aur dinner me ek roti extra dena ## Kunal 30 L d0; Kunal 30 D e+1
+Dev here, kal lunch me 1 roti kam kar dena, thanks ## Dev 29 L e-1
+Hello aunty, Isha. Aaj ka khana bahut tasty tha, thank you :) ## NONE
+aunty sana, kal dinner me 2 dabba bhej dena guest hai ## Sana 29 D d2
+Aunty, kal ka khana cancel ## ASK
+Vivek bol raha hu, aaj dinner nahi chahiye, kal se normal ## Vivek 28 D d0
+Meera here aunty, kal se lunch bhi chahiye mujhe, shift change hua ## ASK
+Hi aunty Rohit kal dinner nahi chahiye ## ASK
+Aunty Neha, kal ka lunch late bhejna 2 baje, mai late aaungi ## Neha 29 L nt
+aunty priya, kal dinner bina lahsun ke ## Priya 29 D nt
+Namaste aunty, Kunal. 2 se 4 december dinner cancel, shaadi me ja raha hu ## Kunal D2-D4 D d0
+aunty parso dinner me 3 dabba chahiye, Aman ## Aman 30 D d3
+Dev, aaj lunch cancel aur kal dinner me 1 roti extra, thanks ## Dev 28 L d0; Dev 29 D e+1
+aunty good evening, Isha here. Kal sunday hai to lunch nahi chahiye ## Isha 29 L d0
+Sana bol rahi hu, parson se roz ki ek roti extra ## ASK
+aunty vivek. kal lunch roti 2 extra ## Vivek 29 L e+2
+Aunty hi, Meera. Aaj dinner thoda jaldi 7 baje tak bhejna ## Meera 28 D nt
+Neha: Aaj dinner ke baad lunch ka bill bhej dena ## NONE
+hello aunty ji, Aman bol rha hu. kal dono time kam mirch pls ## Aman 29 LD nt
+Rohit Sharma here aunty, parson lunch dinner dono band, out of station ## Rohit Sharma 30 LD d0
+Aunty ye Priya, 1 dec ko lunch me 2 dabba chahiye cousin aayegi ## Priya D1 L d2
+Kunal here. Kal lunch cancel kal. sorry typo kal dinner cancel nahi, only lunch ## Kunal 29 L d0
+aunty monday se ghar ka khana chalu karna, wapas aa gaya hu - Dev ## RESUME
+Hi aunty, Isha. 4 dec dinner band, 5 dec lunch band ## Isha D4 D d0; Isha D5 L d0
+Aunty sana, aaj lunch ki roti thodi kam rakhna ## ASK
+Vivek: kal dinner me bhindi mat dena, allergy hai ## Vivek 29 D nt
+Aunty maine kal bataya tha na, wahi karna ## ASK
+Meera aunty, kal se 2 din dinner nahi, bahar hu ## Meera 29-30 D d0
+Aunty namaste! Neha. Parson lunch me 2 dabba aur dinner cancel pls ## Neha 30 L d2; Neha 30 D d0
+Aman here, aaj raat 1 roti extra dena ## Aman 28 D e+1
+Hi Aunty, my friend Tanya wants tiffin from tomorrow lunch, can I give her your number? ## ASK
+Priya, kal subah mere liye lunch jaldi 11:30 tak ready rakhna, train hai ## Priya 29 L nt
+Kunal bol raha hu, 3 dec se 5 dec tak dono time cancel. Sunday se normal ## Kunal D3-D5 LD d0
+aunty dev, kal dinner roti 2 kam ## Dev 29 D e-2
+Isha ji ko bata dena kal lunch nahi lengi ## Isha 29 L d0 ASKOK
+Rohit Sharma aur Rohit Verma dono kal lunch nahi lenge - Rohit Sharma ## Rohit Sharma 29 L d0; Rohit Verma 29 L d0 ASKOK
+Neha aur Priya kal dinner me 1 extra roti chahiye ## Neha 29 D e+1; Priya 29 D e+1
+Aman Kunal dono parson lunch cancel, ek hi office ja rahe ## Aman 30 L d0; Kunal 30 L d0
+Aunty Sana bol rahi, kal lunch me thoda kam namak ## Sana 29 L nt
+Vivek: parson lunch cancel, dinner me paneer mat bhejna ## Vivek 30 L d0; Vivek 30 D nt
+Hii aunty, Meera. Kal dinner 8 baje ke baad bhejna ## Meera 29 D nt
+aunty kal ka khana ok hai na? ## NONE
+Dev bol raha hu aunty, 2 dec se 4 dec ghar pe nahi hu, sab cancel ## Dev D2-D4 LD d0
+Aunty pls aaj dinner mat bhejna. Isha ## Isha 28 D d0
+Sana here, 3 dabba lunch kal, family aa rahi hai ## Sana 29 L d3
+Hello aunty ji, parson dinner me roti ek kam, Vivek ## Vivek 30 D e-1
+Priya: monday se lunch normal, kal aur parson lunch off ## Priya 29-30 L d0
+aunty ye mera pehla message hai, Anjali, kal se dinner start karna hai ## ASK
+Aman. kal lunch mein bina pyaaz aur parson cancel. thx ## Aman 29 L nt; Aman 30 LD d0
+Kunal here, parso se normal kar dena aunty ## RESUME
+Aunty sorry late msg, aaj dinner nahi aana chahiye tha cancel ## ASK
+Neha, aaj lunch bhej do bas dinner nahi, bahar hu ## Neha 28 D d0
+aunty rohit verma, 3 dec ko lunch 2 dabba ## Rohit Verma D3 L d2
+Aunty mera kal ka dinner Meera ke saath bhej dena ## ASK
+Hi Dev here, kal lunch teekha chahiye extra ## Dev 29 L nt
+Aunty Isha, 6 dec ko dono time 2-2 dabba, parivar aa raha ## Isha D6 LD d2
+Priya bol rahi hu, parson lunch 1 baje tak aur roti 1 extra ## Priya 30 L e+1+nt
+Sana. kal dinner cancel, parson lunch cancel ## Sana 29 D d0; Sana 30 L d0
+Aunty happy birthday for yesterday! kal party me aana ## NONE
+Vivek: kal lunch aur dinner dono me roti 2 extra ## Vivek 29 LD e+2
+aunty aman, kal lunch nai chahiye. waise paneer ka rate kya hai ## Aman 29 L d0
+namaste aunty. kal dinner late 9 baje, aur parson lunch cancel - Neha ## Neha 29 D nt; Neha 30 L d0
+Meera: kal dinner 2 dabba, behen aayi hai ## Meera 29 D d2
+aunty Rohit Sharma, parson se 3 din tiffin band ## Rohit Sharma 30-D2 LD d0
+Hi, Kunal. Aaj lunch me roti kam thi next time zyada dena ## NONE
+Isha: kal lunch nahi, parson se normal ## Isha 29 L d0
