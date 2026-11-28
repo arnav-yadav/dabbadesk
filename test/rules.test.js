@@ -589,3 +589,13 @@ test('review 25: Hindi-script "don\'t cancel", "kal se" at the end, "kal tak", "
     'Neha lunch double off kal', 'Neha lunch off kal wapas aayegi']) assert.equal(prep(ctx, t).ready, false, t);
   assert.equal(prep(ctx, 'Neha ka kal lunch band, monday se normal').ready, true);
 });
+
+test('relative ranges ("kal se parson tak") and a return said with the cancel ("aaj band, kal wapas aa jaungi")', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.dabbas?.op === 'default' ? 'resume' : c.dabbas?.value ?? null]);
+  assert.deepEqual(rows('Neha kal se parson tak lunch band'), [['Neha', '2026-11-29', '2026-11-30', 0]]);
+  assert.deepEqual(rows('Neha ka aaj se kal tak lunch band'), [['Neha', '2026-11-28', '2026-11-29', 0]]);
+  assert.deepEqual(rows('Neha aaj lunch band kal wapas aa jaungi'), [['Neha', '2026-11-28', '2026-11-28', 0]]);
+  assert.deepEqual(rows('आंटी देव बोल रहा हूं कल लंच कैंसल कर दो और परसों से फिर चालू कर देना'), [['Dev', '2026-11-29', '2026-11-29', 0], ['Dev', '2026-11-30', '2026-11-30', 'resume']]);
+  for (const t of ['Neha ka parson se kal tak lunch band', 'Neha aaj dinner nahi kal bhi nahi', 'Neha lunch off kal wapas aayegi']) assert.equal(prep(ctx, t).ready, false, t);
+});

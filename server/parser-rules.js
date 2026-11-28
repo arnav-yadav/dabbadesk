@@ -685,7 +685,13 @@ function findDates(c, today) {
   }
   if (/range_aaj_kal/.test(c)) return { start: today, end: addDays(today, 1) };
   // two different day words in one breath ("aaj dinner nahi kal bhi nahi"), we don't merge or pick → ask
-  const dayWords = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(c)).length;
+  // "aaj se kal tak", "kal se parson tak": a range of relative days
+  { const m = c.match(/(?:^|\s)(aaj|kal|आज|कल)\s+(?:se|from)\s+(kal|parson|parso|कल|परसों)\s+(?:tak|till)(?=\s|$)/u);
+    if (m) { const off = (w) => (/^(?:aaj|आज)$/u.test(w) ? 0 : /^(?:kal|कल)$/u.test(w) ? 1 : 2); if (off(m[2]) > off(m[1])) return { start: addDays(today, off(m[1])), end: addDays(today, off(m[2])) }; return 'unread'; } }
+  // a relative day said as a return ("aaj band, kal wapas aa jaungi") is not a second day for this change
+  const dayWordsRaw = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(c)).length;
+  const cNoReturn = dayWordsRaw < 2 ? c : c.replace(/(?:^|\s)(?:kal|kl|tomorrow|parson|parso|कल|परसों)\s+(?:se\s+)?(?:phir\s+)?(?:wapas|vapas|normal|chalu|chaalu)(?:\s+(?:aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aayegi|aayega|ho\s+jayega|kar\s+dena))?(?=\s|$)/gu, ' ');
+  const dayWords = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(cNoReturn)).length;
   if (dayWords > 1) return 'unread';
   // "kal lunch nahi lengi monday dinner nahi": a relative day and a weekday in one breath → ask
   if (dayWords === 1) {
@@ -714,9 +720,9 @@ function findDates(c, today) {
   const iso = c.match(/\d{4}-\d{2}-\d{2}/);
   let start = null;
   if (iso && isDate(iso[0])) start = iso[0];
-  else if (wb('parson|parso|parsoon|परसों|परसो').test(c) || /day after( tomorrow)?/.test(c)) start = addDays(today, 2);
-  else if (wb('kal|kl|tomorrow|tmrw|कल').test(c)) start = addDays(today, 1);
-  else if (wb('aaj|aj|today|tonight|आज').test(c)) start = today;
+  else if (wb('parson|parso|parsoon|परसों|परसो').test(cNoReturn) || /day after( tomorrow)?/.test(c)) start = addDays(today, 2);
+  else if (wb('kal|kl|tomorrow|tmrw|कल').test(cNoReturn)) start = addDays(today, 1);
+  else if (wb('aaj|aj|today|tonight|आज').test(cNoReturn)) start = today;
   else for (const [alts, dow] of DOW) if (wb(alts).test(c)) { if (dow === todayDow || /(?:^|\s)(?:tak|till|until)(?=\s|$)/u.test(c)) return 'unread'; start = nextWeekday(today, dow); break; }
   // "2 din ke liye band", "ek hafte" with no start day: from when? → ask (never shrink it to one day)
   if (!start && (new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c) || /(hafte|hafta|week|हफ्ते|हफ़्ते)/u.test(c))) return 'unread';
