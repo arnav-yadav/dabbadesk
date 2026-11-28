@@ -29,10 +29,9 @@ function limit(key, max, windowMs) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k); }, 10 * 60 * 1000).unref();
 const HOUR = 60 * 60 * 1000;
-// recently applied note ids → result, so a double tap or network retry never applies a change twice
 const ledgerCache = new Map();
-const applied = new Map();
-setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [k, v] of applied) if (v.at < cut) applied.delete(k); }, 5 * 60 * 1000).unref();
+// applied note ids live in the DB (survive restarts); keep two days of them
+setInterval(() => { db.prepare('DELETE FROM applied_notes WHERE at < ?').run(new Date(Date.now() - 2 * 86400e3).toISOString()); }, 60 * 60 * 1000).unref();
 
 // ---------- helpers ----------
 function loadDotEnv() {
@@ -149,8 +148,6 @@ const routes = {
   'POST /api/settings': async (req) => {
     const s = requireSession(req, 'owner');
     const body = await json(req);
-    if (body.lang) db.prepare('UPDATE kitchens SET lang = ? WHERE id = ?').run(A.safeLang(body.lang), s.kitchen_id);
-    if (body.name) db.prepare('UPDATE kitchens SET name = ? WHERE id = ?').run(String(body.name).trim().slice(0, 60), s.kitchen_id);
     // roti in a normal dabba (all meals, or lunch / dinner separately) and price per extra roti
     // validate everything first, then write: a bad value never leaves half the settings saved
     const ints = [['roti_per_dabba', 20, 'Roti per dabba'], ['roti_lunch', 20, 'Lunch roti per dabba'], ['roti_dinner', 20, 'Dinner roti per dabba'], ['roti_price', 200, 'Price per extra roti']]
@@ -159,6 +156,8 @@ const routes = {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new D.DomainError('invalid', `${label} must be 0–${max}.`);
         return [key, n];
       });
+    if (body.lang) db.prepare('UPDATE kitchens SET lang = ? WHERE id = ?').run(A.safeLang(body.lang), s.kitchen_id);
+    if (body.name) db.prepare('UPDATE kitchens SET name = ? WHERE id = ?').run(String(body.name).trim().slice(0, 60), s.kitchen_id);
     for (const [key, n] of ints) db.prepare(`UPDATE kitchens SET ${key} = ? WHERE id = ?`).run(n, s.kitchen_id);
     if (['roti_per_dabba', 'roti_lunch', 'roti_dinner', 'roti_price'].some(k => body[k] !== undefined)) bumpVersion(db, s.kitchen_id); // other phones refresh counts
     return me(s);
@@ -226,10 +225,14 @@ const routes = {
     limit(`apply:${s.kitchen_id}`, 600, HOUR);
     const body = await json(req);
     const source = ['voice', 'voice_note', 'typed', 'browser_mic'].includes(body.source) ? body.source : 'typed';
-    const noteKey = body.note_id ? `${s.kitchen_id}:${String(body.note_id).slice(0, 64)}` : null;
-    if (noteKey && applied.has(noteKey)) return { ...applied.get(noteKey).result, repeated: true };
+    // every save needs a note id (the app makes one per card) so a double tap or retry is applied once
+    const noteId = typeof body.note_id === 'string' || typeof body.note_id === 'number' ? String(body.note_id).slice(0, 64) : '';
+    if (!noteId) throw new D.DomainError('invalid', 'Missing note_id.');
+    const seen = db.prepare('SELECT result FROM applied_notes WHERE kitchen_id = ? AND note_id = ?').get(s.kitchen_id, noteId);
+    if (seen) return { ...JSON.parse(seen.result), repeated: true };
+    // apply and remember it together (synchronous, so no second request can slip in between)
     const result = D.applyProposal(db, kitchenOf(s), body.raw, { actor: 'owner', source, transcript: typeof body.text === 'string' ? body.text : null });
-    if (noteKey) applied.set(noteKey, { result, at: Date.now() });
+    db.prepare('INSERT OR REPLACE INTO applied_notes (kitchen_id, note_id, result, at) VALUES (?, ?, ?, ?)').run(s.kitchen_id, noteId, JSON.stringify(result), new Date().toISOString());
     return result;
   },
   'POST /api/undo': async (req) => {
@@ -248,7 +251,7 @@ const routes = {
     const s = requireSession(req);
     limit(`check:${s.kitchen_id}`, 2000, HOUR);
     const b = await json(req);
-    D.confirmCheck(db, kitchenOf(s), String(b.customer_id ?? ''), b.date, b.meal, actorOf(s));
+    D.confirmCheck(db, kitchenOf(s), String(b.customer_id ?? ''), b.date, b.meal, actorOf(s), b.revision);
     return { ok: true };
   },
   'POST /api/tts': async (req) => {
@@ -291,7 +294,8 @@ function serveStatic(req, res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, { error: 'bad_request' }); }
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('referrer-policy', 'same-origin');
   res.setHeader('permissions-policy', 'microphone=(self), contacts=(self)');

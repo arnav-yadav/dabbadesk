@@ -96,6 +96,15 @@ CREATE TABLE IF NOT EXISTS plan_history (
   PRIMARY KEY (customer_id, from_date)
 );
 
+-- note ids already applied → their result, so a double tap, a network retry or a retry after a restart never applies twice
+CREATE TABLE IF NOT EXISTS applied_notes (
+  kitchen_id TEXT NOT NULL REFERENCES kitchens(id) ON DELETE CASCADE,
+  note_id TEXT NOT NULL,
+  result TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (kitchen_id, note_id)
+);
+
 CREATE TABLE IF NOT EXISTS kitchen_version (
   kitchen_id TEXT PRIMARY KEY REFERENCES kitchens(id) ON DELETE CASCADE,
   version INTEGER NOT NULL DEFAULT 0

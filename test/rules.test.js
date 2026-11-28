@@ -84,7 +84,7 @@ test('A08 add customer by voice', () => {
 
 test('apply, pack, late cancel → needs check; ledger counts skip in rupees', () => {
   const ctx = setup();
-  markPacked(ctx.db, ctx.kitchen, ctx.customers.find(c => c.name === 'Neha').id, TODAY, 'lunch', 'packer');
+  markPacked(ctx.db, ctx.kitchen, ctx.customers.find(c => c.name === 'Neha').id, TODAY, 'lunch', 'packer', 0, TODAY);
   const res = applyProposal(ctx.db, ctx.kitchen, parse('Neha ka aaj lunch cancel', ctx.customers), { today: TODAY });
   assert.equal(res.applied.length, 1);
   assert.equal(res.applied[0].needs_check, true);
@@ -125,7 +125,7 @@ test('notes: skipping an item never cancels the dabba; notes join, clear, and fl
   assert.equal(parse('Rahul Jain ka kal lunch cancel', ctx.customers).changes[0].note, null, 'Jain surname');
   const day = '2026-11-29';
   const neha = ctx.customers.find(c => c.name === 'Neha');
-  markPacked(ctx.db, ctx.kitchen, neha.id, day, 'lunch', 'packer');
+  markPacked(ctx.db, ctx.kitchen, neha.id, day, 'lunch', 'packer', 0, TODAY);
   applyProposal(ctx.db, ctx.kitchen, parse('Neha ko kal lunch mein chawal mat bhejna', ctx.customers), { today: TODAY });
   applyProposal(ctx.db, ctx.kitchen, parse('Neha ko kal lunch mein kam teekha', ctx.customers), { today: TODAY });
   let row = board(ctx.db, ctx.kitchen, day).meals.lunch.rows.find(r => r.name === 'Neha');

@@ -25,11 +25,11 @@ for (const mode of MODES) {
       const b = await (await fetch('/api/board?date=' + document.querySelector('[data-action=date]').dataset.date)).json();
       const neha = b.meals.lunch.rows.find(r => r.name === 'Neha');
       const aman = b.meals.lunch.rows.find(r => r.name === 'Aman');
-      for (const r of [neha, aman]) await fetch('/api/pack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ customer_id: r.customer_id, date: b.date, meal: 'lunch' }) });
+      for (const r of [neha, aman]) await fetch('/api/pack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ customer_id: r.customer_id, date: b.date, meal: 'lunch', revision: r.revision }) });
       const p = await (await fetch('/api/parse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Neha ka aaj lunch cancel' }) })).json();
-      await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ raw: p.raw, text: 'Aunty, Neha here, aaj ka lunch cancel kar do please', source: 'voice_note' }) });
+      await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note_id: 'screens-p', raw: p.raw, text: 'Aunty, Neha here, aaj ka lunch cancel kar do please', source: 'voice_note' }) });
       const q = await (await fetch('/api/parse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Rohit Sharma ka kal lunch cancel, aur Dev ko kal lunch mein do roti extra' }) })).json();
-      await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ raw: q.raw, text: 'Rohit Sharma ka kal lunch cancel, aur Dev ko kal lunch mein do roti extra', source: 'voice' }) });
+      await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note_id: 'screens-q', raw: q.raw, text: 'Rohit Sharma ka kal lunch cancel, aur Dev ko kal lunch mein do roti extra', source: 'voice' }) });
     })()`);
     await c.evaluate('document.querySelectorAll("[data-action=date]")[1].click()');
     await sleep(700); await c.click('[data-meal=lunch]'); await sleep(200);

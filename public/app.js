@@ -991,7 +991,7 @@ document.addEventListener('click', async (e) => {
       {
         const row = S.board?.meals[S.meal].rows.find(r => r.customer_id === el.dataset.id);
         el.disabled = true;
-        try { await api(`/api/${a}`, { method: 'POST', body: { customer_id: el.dataset.id, date: S.date, meal: S.meal, revision: a === 'pack' ? row?.revision : undefined } }); await loadView(); }
+        try { await api(`/api/${a}`, { method: 'POST', body: { customer_id: el.dataset.id, date: S.date, meal: S.meal, revision: row?.revision } }); await loadView(); }
         catch (err) { toast(err.message, 'bad'); if (err.status === 409) await loadView(); else el.disabled = false; }
       }
       break;

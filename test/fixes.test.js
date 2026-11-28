@@ -23,7 +23,8 @@ test('#4 packing a dabba that changed since the packer looked → 409, not a sil
   applyProposal(db, k, { intent: 'changes', changes: [{ customer_id: aman.id, start: day, end: day, meals: ['lunch'], dabbas: { op: 'set', value: 0 } }] });
   assert.throws(() => markPacked(db, k, aman.id, day, 'lunch', 'packer', seen), (e) => e.status === 409);
   const fresh = board(db, k, day).meals.lunch.rows.find(r => r.name === 'Aman').revision;
-  markPacked(db, k, aman.id, day, 'lunch', 'packer', fresh); // with the current revision it works
+  // with the current revision it is accepted, but a cancelled dabba has nothing to pack
+  assert.throws(() => markPacked(db, k, aman.id, day, 'lunch', 'packer', fresh), (e) => e.code === 'nothing_to_pack');
 });
 
 test('#5 editing price/plan later does not rewrite earlier months; removed customers stay in their months', () => {

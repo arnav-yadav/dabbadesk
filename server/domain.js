@@ -96,8 +96,24 @@ export function updateCustomer(db, kitchenId, customerId, input) {
   // new terms apply from today; earlier days keep the plan and price they had
   if (!db.prepare('SELECT 1 FROM plan_history WHERE customer_id = ?').get(c.id)) savePlan(db, c.id, istDate(c.created_at), c);
   savePlan(db, c.id, todayIST(), next);
+  flagPackedIfChanged(db, kitchenId, c.id);
   logEvent(db, kitchenId, 'owner', 'customer_updated', 'form', null, { name: next.name });
   bumpVersion(db, kitchenId);
+}
+
+// After a plan edit: any dabba already packed (today on) whose counts no longer match what was packed
+// goes back to the packer as "needs check" (and a new revision, so stale taps and old undos are refused).
+export function flagPackedIfChanged(db, kitchenId, customerId) {
+  const customer = db.prepare('SELECT * FROM customers WHERE id = ? AND kitchen_id = ?').get(customerId, kitchenId);
+  if (!customer) return 0;
+  let n = 0;
+  for (const r of db.prepare('SELECT date, meal FROM orders WHERE kitchen_id = ? AND customer_id = ? AND date >= ? AND packed_at IS NOT NULL').all(kitchenId, customerId, todayIST())) {
+    const o = getOrder(db, kitchenId, customer, r.date, r.meal);
+    if (o.dabbas === o.packed_dabbas && o.extra === o.packed_extra) continue;
+    db.prepare('UPDATE orders SET needs_check = 1, checked_at = NULL, revision = revision + 1 WHERE kitchen_id = ? AND customer_id = ? AND date = ? AND meal = ?').run(kitchenId, customerId, r.date, r.meal);
+    n++;
+  }
+  return n;
 }
 
 export function removeCustomer(db, kitchenId, customerId) {
@@ -469,25 +485,33 @@ export function undoChange(db, kitchen, eventId, { actor = 'owner' } = {}) {
 }
 
 // ---------- packing ----------
-export function markPacked(db, kitchen, customerId, date, meal, actor, expectedRevision) {
+export function markPacked(db, kitchen, customerId, date, meal, actor, expectedRevision, today = todayIST()) {
   if (!MEALS.includes(meal) || !isDate(date)) throw new DomainError('invalid', 'Invalid date or meal.');
+  if (date < addDays(today, -1) || date > addDays(today, 60)) throw new DomainError('invalid', 'Packing is only for yesterday to the next 60 days.');
   return tx(db, () => {
     const c = getCustomer(db, kitchen.id, customerId);
     const o = getOrder(db, kitchen.id, c, date, meal);
+    if (!(o.dabbas > 0)) throw new DomainError('nothing_to_pack', 'There is no dabba to pack here.', 409);
     // the packer must be packing what they saw; if the order changed meanwhile, make them look again
-    if (expectedRevision !== undefined && expectedRevision !== null && Number(expectedRevision) !== Number(o.revision || 0))
-      throw new DomainError('stale', 'This dabba just changed. Please look at the updated list.', 409);
-    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, revision: o.revision || 0, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_note: o.note ?? null, packed_at: nowIso(), needs_check: false, checked_at: null });
+    checkRevision(expectedRevision, o);
+    // a row created by packing still follows the plan (a later plan edit must reach it, and flag it)
+    writeOrder(db, kitchen.id, c.id, date, meal, { ...o, follows_plan: o.follows_plan ?? 1, revision: o.revision || 0, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_note: o.note ?? null, packed_at: nowIso(), needs_check: false, checked_at: null });
     logEvent(db, kitchen.id, actor, 'packed', 'tap', null, { name: c.name, date, meal, dabbas: o.dabbas, extra: o.extra });
     bumpVersion(db, kitchen.id);
   });
 }
 
-export function confirmCheck(db, kitchen, customerId, date, meal, actor) {
+function checkRevision(expected, o) {
+  if (expected === undefined || expected === null || Number(expected) !== Number(o.revision || 0))
+    throw new DomainError('stale', 'This dabba just changed. Please look at the updated list.', 409);
+}
+
+export function confirmCheck(db, kitchen, customerId, date, meal, actor, expectedRevision) {
   return tx(db, () => {
     const c = getCustomer(db, kitchen.id, customerId);
     const o = getOrder(db, kitchen.id, c, date, meal);
     if (!o.needs_check) throw new DomainError('no_check', 'Nothing to check for this dabba.');
+    checkRevision(expectedRevision, o); // confirm only what the packer actually saw
     writeOrder(db, kitchen.id, c.id, date, meal, { ...o, packed_dabbas: o.dabbas, packed_extra: o.extra, packed_note: o.note ?? null, packed_at: o.dabbas > 0 ? nowIso() : o.packed_at, needs_check: false, checked_at: nowIso() });
     logEvent(db, kitchen.id, actor, 'checked', 'tap', null, { name: c.name, date, meal, dabbas: o.dabbas, extra: o.extra });
     bumpVersion(db, kitchen.id);
