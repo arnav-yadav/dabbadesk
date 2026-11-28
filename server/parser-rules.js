@@ -166,6 +166,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  // "dinner chahiye tha, ab nahi chahiye": changed their mind about something — which meal now? → ask
+  if (/(?:^|\s)(?:chahiye|chaiye|lena|bhejna)\s+(?:tha|thi|the)(?=\s|$)[\s\S]*(?:^|\s)ab(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'correction' };
   // a lone "l" / "d" left after reading shorthand ("Neha D ke liye", "l nahi d chahiye"): an initial or a meal? → ask
   if (/(?:^|\s)[ld](?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'not_understood' };
   {
@@ -297,7 +299,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const changes = [];
   let carry = { who: null, start: null, end: null, meals: null };
   let pending = [];   // names said before the instruction: "Rahul aur Neha dono ka kal lunch cancel", each with its own date/meal
-  let lastWasList = false, unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null, oplessSet = false, oplessFrag = null;
+  let stmtWho = null, lastWasList = false, unclearItem = false, dangling = false, opDateSeen = null, reasonDate = false, speakerWho = null, oplessSet = false, oplessFrag = null;
   const ask = (question) => ({ intent: 'unclear', changes: [], question });
   for (const { text: clause, sentenceStart } of clauses) {
     const whoList = findAllWho(clause, names).filter(w => ![normalizeName(w).split(' ')[0], ...names.filter(e => e.who === w).map(e => e.form)].some(f => new RegExp(`(?:^|\\s)${escape(f)}\\s+(?:\\S+\\s+)?(?:ke|ki|ka)?\\s*(?:saath|sath|ghar|shaadi|shadi|birthday|party|yahan|paas)(?=\\s|$)|(?:^|\\s)with\\s+${escape(f)}(?=\\s|$)`, 'u').test(clause)));
@@ -368,7 +370,17 @@ export function parseRules(text, customers, { today, contextDate = null, context
       if (who && speaker) { carry = { ...carry, who }; speakerWho = who; continue; }      // "Neha bol rahi hoon": the default person, not an extra one
       if (OK_WORDS.test(clause)) { carry = { ...carry, who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end }; continue; }   // "lunch theek hai": nothing to change (its day still counts)
       // "Neha ka lunch rakhna, Aman ka dinner cancel": a keep statement is not "Neha too"
-      if (who && /(?:^|\s)(?:rakhna|rakho|rakhiye|chahiye|chaiye|aayega|aayegi|bhejna|bhej\s+dena|bhejte\s+rehna|dena|theek\s+hai|thik\s+hai|normal|chalega|same|रखना|चाहिए|भेजना|चलेगा)(?!\s+(?:mat|nahi|nahin|na|मत|नहीं))(?=\s|$)/u.test(clause) && !CANCEL.test(clause)) { carry = { who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end, meals: meals ?? carry.meals }; continue; }
+      if (who) {
+        // what's left once the name, particles, day and meal words are taken out
+        const names = new Set(normalizeName(who).split(' '));
+        const rest = clause.split(/\s+/u).filter(w => w && !names.has(w) && !/^(?:ka|ki|ke|ko|ne|se|bhi|aur|and|dono|both|both_meals|range_\S+|dowlist_\S+|lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|subah|raat|shaam|dopahar|ka|का|की|के|को|ने|भी|और|लंच|डिनर|खाना|टिफिन|कल|आज|परसों|रात|सुबह|,)$/u.test(w) && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)));
+        if (rest.length) {
+          // a statement about that person ("Neha ka lunch usual hi / rakhna / theek hai / lenge"): context only, never "Neha too";
+          // it also ends any names queued just before it ("Neha aur Aman ka kal lunch rakhna, Priya ka cancel")
+          const KEEP_WORDS = /^(?:rakhna|rakho|rakhiye|chahiye|chaiye|aayega|aayegi|aaega|aana|bhejna|bhejo|bhej|dena|bhejte|rehna|theek|thik|hai|hain|normal|chalega|chalta|rahega|rahegi|rahe|same|usual|wahi|vahi|waisa|vaisa|waise|vaise|hi|jaisa|chal|raha|as|it|is|yahi|ok|okay|fine|lagega|lena|leni|lungi|lunga|legi|lega|lenge|chalu|please|pls|ji|रखना|रखो|चाहिए|आएगा|आएगी|भेजना|ठीक|है|नॉर्मल|चलेगा|चलता|रहेगा|सेम|वैसा|वैसे|ही|वही|जैसा|लेगी|लेंगे|लूंगी|ओके)$/u;
+          if (!CANCEL.test(clause) && rest.every(w => KEEP_WORDS.test(w))) { pending = []; carry = { who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end, meals: meals ?? carry.meals }; stmtWho = who; continue; }
+        }
+      }
       if (who && who !== carry.who) { pending.push({ who, meals: meals ?? null, start: dates?.start ?? null, end: dates?.end ?? null }); if (sentenceStart) carry = { ...carry, meals: null }; }
       else if (dates && opDateSeen && dates.start !== opDateSeen) dangling = true;   // a second date with no instruction
       // "kal lunch aur parson dinner bhi cancel": two op-less fragments, one would silently overwrite the other → ask
@@ -382,6 +394,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
     if (ops === 'vague') return { intent: 'unclear', changes: [], question: 'quantity' };
     if (ops === 'unclear_item') { unclearItem = true; continue; }
     if (sentenceStart && who && who !== carry.who && !meals) carry = { ...carry, meals: null };
+    // a meal said in a keep statement about someone else doesn't carry to this person ("Neha ka lunch chahiye, Aman ka cancel")
+    if (stmtWho && who && who !== stmtWho && !meals) return ask('meal');
     // "Neha ka kal lunch, Aman ka parson lunch, dono cancel": "dono" = both people, not both meals
     const donoPeople = pending.length && !who && /(?:^|\s)(dono|both|दोनों)(?=\s|$)/u.test(clause) && !LUNCH.test(clause) && !DINNER.test(clause);
     const people = [...pending.map(x => x.who), ...(who ? [who] : [])].filter((x, k, arr) => arr.indexOf(x) === k);

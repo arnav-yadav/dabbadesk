@@ -664,3 +664,13 @@ test('review 29: a keep statement about one person never makes them a target of 
   assert.deepEqual(rows('Aman ko kal lunch chahiye, chawal nahi bas'), [['Aman', 'lunch', null, 'chawal nahi']]);
   assert.deepEqual(rows('Neha ka lunch aur Aman ka dinner kal cancel'), [['Neha', 'lunch', 0, null], ['Aman', 'dinner', 0, null]]);
 });
+
+test('review 30: a statement about one person ("usual hi", "ठीक है", "lenge") never queues them; a keep-clause meal does not carry to someone else', () => {
+  const ctx = setup();
+  for (const t of ['Neha ka lunch usual hi, Aman ka cancel kal', 'नेहा का लंच ठीक है, अमन का कल कैंसल', 'Neha aur Aman ka kal lunch rakhna, Priya ka cancel',
+    'Neha ka dinner chahiye tha, ab nahi chahiye kal', 'Neha ka kal lunch chahiye, Aman ka cancel']) {
+    const p = prep(ctx, t); assert.ok(!p.ready || p.changes.every(c => !['Neha'].includes(c.customer?.name)), t);
+  }
+  assert.deepEqual(parse('kal Neha ka lunch rakhna, Aman ka dinner cancel', ctx.customers).changes.map(c => c.who), ['Aman']);
+  assert.deepEqual(parse('Neha ka lunch aur Aman ka dinner kal cancel', ctx.customers).changes.map(c => c.who), ['Neha', 'Aman']);
+});
