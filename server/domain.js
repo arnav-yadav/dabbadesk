@@ -91,6 +91,9 @@ export function updateCustomer(db, kitchenId, customerId, input) {
     price: input.price !== undefined ? cleanCount(input.price, 5000, 'Price') : c.price,
     note: input.note !== undefined ? cleanNote(input.note) : c.note,
   };
+  const lower = (x) => String(x).trim().toLowerCase().replace(/\s+/g, ' ');
+  if (lower(next.name) !== lower(c.name) && listCustomers(db, kitchenId).some(o => o.id !== c.id && lower(o.name) === lower(next.name)))
+    throw new DomainError('duplicate', 'Another customer already has this name.');
   db.prepare(`UPDATE customers SET name = ?, lunch = ?, dinner = ?, extra_lunch = ?, extra_dinner = ?, price = ?, note = ? WHERE id = ? AND kitchen_id = ?`)
     .run(next.name, next.lunch, next.dinner, next.extra_lunch, next.extra_dinner, next.price, next.note, c.id, kitchenId);
   // new terms apply from today; earlier days keep the plan and price they had
@@ -410,7 +413,14 @@ function applyOps(before, dabbas, extra, def, note = null, perDabba = 4) {
 export function applyProposal(db, kitchen, raw, { actor = 'owner', source = 'voice', transcript = null, today = todayIST() } = {}) {
   return tx(db, () => {
     const prepared = prepareProposal(db, kitchen, raw, today);
-    if (!prepared.ready) throw new DomainError('not_ready', 'Some details are missing. Please complete the highlighted fields.');
+    if (!prepared.ready) {
+      // say what is actually wrong when it is something she can't fix on the card
+      const iss = (prepared.changes ?? []).flatMap(c => c.issues ?? []);
+      if (iss.includes('date_past')) throw new DomainError('date_past', 'That day has already passed.');
+      if (iss.includes('date_range')) throw new DomainError('date_range', 'Changes are only for the next 60 days.');
+      if (iss.includes('customer')) throw new DomainError('customer', 'This customer is no longer on the list.');
+      throw new DomainError('not_ready', 'Some details are missing. Please complete the highlighted fields.');
+    }
     if (prepared.intent === 'add_customer') {
       const nc = prepared.new_customer;
       const id = addCustomer(db, kitchen.id, nc, { actor, source, transcript });

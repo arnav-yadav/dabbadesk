@@ -33,7 +33,9 @@ async function api(path, { method = 'GET', body, raw, type } = {}) {
   setOnline(true);
   if (res.headers.get('content-type')?.startsWith('audio/')) return res.blob();
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.message || t('error')), { status: res.status, code: data.error });
+  // the server's messages are English; show ours in her language when we have one (err_<code> in i18n.js)
+  const ek = `err_${data.error}`;
+  if (!res.ok) throw Object.assign(new Error((data.error && t(ek) !== ek ? t(ek) : data.message) || t('error')), { status: res.status, code: data.error });
   return data;
 }
 function setOnline(on) {
@@ -1097,10 +1099,10 @@ document.addEventListener('click', async (e) => {
         const row = S.board?.meals[S.meal].rows.find(r => r.customer_id === el.dataset.id);
         el.disabled = true;
         try { await api(`/api/${a}`, { method: 'POST', body: { customer_id: el.dataset.id, date: S.date, meal: S.meal, revision: row?.revision } }); await loadView(); }
-        catch (err) { toast(err.message, 'bad'); if (err.status === 409) await loadView(); else el.disabled = false; }
+        catch (err) { toast(err.message, 'bad'); if (err.status === 409 || err.code === 'customer') await loadView(); else el.disabled = false; }
       }
       break;
-    case 'quick-edit': quickEdit(el.dataset.id); break;
+    case 'quick-edit': if (S.date < S.me.today) { toast(t('err_date_past'), 'bad'); break; } quickEdit(el.dataset.id); break;
     case 'q': { const k = el.dataset.k; const per = S.board?.meals[S.meal].totals.roti_per_dabba ?? 4; const n = document.querySelector('[data-q-note]'); if (n) S.quick.draft.note = n.value;
       S.quick.draft[k] = Math.max(k === 'dabbas' ? 0 : -per, Math.min(k === 'dabbas' ? 10 : 20, S.quick.draft[k] + Number(el.dataset.d))); S.quick.draw(); break; }
     case 'q-save': saveQuick(false); break;
@@ -1127,6 +1129,8 @@ document.addEventListener('click', async (e) => {
     case 'add-customer-form': S.proposal = { intent: 'add_customer', text: '', parser: 'form', source: 'typed', ready: false, new_customer: { name: '', lunch: 1, dinner: 1, extra: 0, price: null, price_missing: true, issues: ['name'] } }; renderSheet(); break;
     case 'edit-customer': editCustomer(el.dataset.id); break;
     case 'remove-customer':
+      // two taps: the first asks "Pakka hatao?", the second (within 4 s) removes
+      if (el.dataset.armed !== '1') { el.dataset.armed = '1'; el.textContent = t('remove_confirm'); setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = t('remove'); } }, 4000); break; }
       await api(`/api/customers/${el.dataset.id}`, { method: 'DELETE' }).catch(err => toast(err.message, 'bad'));
       document.getElementById('sheet').hidden = true; S.customerList = null; await loadView(); break;
     case 'import-contacts': importContacts(); break;
@@ -1226,7 +1230,7 @@ function editCustomer(id) {
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>${mealName('lunch')} (${t('dabbe')})<input name="lunch" type="number" inputmode="numeric" min="0" max="10" value="${c.lunch}"></label>
       <label>${mealName('dinner')} (${t('dabbe')})<input name="dinner" type="number" inputmode="numeric" min="0" max="10" value="${c.dinner}"></label></div>
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>${t('extra_roti')}<input name="extra" type="number" inputmode="numeric" min="0" max="20" value="${Math.max(c.extra_lunch, c.extra_dinner)}"></label>
-      <label>${t('price_per_meal')}<input name="price" type="number" inputmode="numeric" min="0" max="5000" value="${c.price}"></label></div>
+      <label>${t('price_per_meal')}<input name="price" type="number" inputmode="numeric" min="1" max="5000" required value="${c.price || ''}"></label></div>
       <label>${t('always_note')}<input name="note" value="${esc(c.note || '')}" maxlength="80" placeholder="${esc(t('always_note_ph'))}"></label>
       <div class="sheet-actions"><button class="btn danger" type="button" data-action="remove-customer" data-id="${c.id}">${t('remove')}</button><button class="btn primary" type="submit">${icon('check')}<span>${t('save')}</span></button></div>
     </form></div>`;
@@ -1245,4 +1249,16 @@ async function importContacts() {
 
 window.addEventListener('online', () => loadView());
 window.addEventListener('offline', () => setOnline(false));
+
+// Phone Back button: close an open card first, then return to the home list; only from there does Back leave the app
+history.replaceState({ dd: 'base' }, '');
+history.pushState({ dd: 'app' }, '');
+window.addEventListener('popstate', () => {
+  const sheet = document.getElementById('sheet');
+  const home = S.me?.role === 'owner' ? 'board' : 'packer';
+  if (sheet && !sheet.hidden) { S.proposal = null; S.quick = null; sheet.hidden = true; }
+  else if (S.me && S.view !== home) { if (S.recording) stopMic(); S.find = ''; S.view = home; render(); loadView(); }
+  else { history.back(); return; }   // already home with nothing open: leave
+  history.pushState({ dd: 'app' }, '');
+});
 boot();

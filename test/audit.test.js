@@ -64,3 +64,11 @@ test('an identical change listed twice is one change (Sarvam AI output on real v
   const other = prepareProposal(db, k, { intent: 'changes', changes: [ch, { ...ch, meals: ['lunch'] }] });
   assert.equal(other.changes.length, 2, 'different changes stay');
 });
+
+test('browser edge cases: rename to an existing name is refused; a past-day change says the day has passed', () => {
+  const { db, k, by, today } = setup();
+  assert.throws(() => updateCustomer(db, k.id, by('Sana').id, { name: 'neha' }), e => e.code === 'duplicate');
+  updateCustomer(db, k.id, by('Sana').id, { name: 'Sana Khan' });   // a new name is fine
+  const past = addDays(today, -3);
+  assert.throws(() => applyProposal(db, k, { intent: 'changes', changes: [{ customer_id: by('Aman').id, start: past, end: past, meals: ['lunch'], dabbas: { op: 'set', value: 0 } }] }), e => e.code === 'date_past');
+});
