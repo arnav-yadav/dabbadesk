@@ -186,6 +186,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const out = t2.replace(re, (m) => (BUSY.test(m) || twoDays(m) ? m : ' ')).replace(pay, (m) => (/(?:^|\s)(?:lunch|dinner|cancel|band|nahi|mat|roti|dabba|लंच|डिनर|कैंसल|नहीं|मत)(?=\s|$)/u.test(m) || twoDays(m) ? m : ' '));
     return new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'u').test(out) && out !== t ? out : t;
   })();
+  let protectedTextSigned = null;
   const protectedText = tReason
     .replace(/(?:lunch|लंच|dinner|डिनर)\s*(?:or|ya)\s*(?:dinner|डिनर|lunch|लंच)/gu, ' dowpair_unread ')   // "lunch ya dinner": either → ask
     .replace(/(?:lunch|लंच)\s*(aur|and|और|\+|&|,)\s*(?:dinner|डिनर)/gu, ' both_meals ')
@@ -208,7 +209,15 @@ export function parseRules(text, customers, { today, contextDate = null, context
     .replace(/((?:bol|bolra|bolri)\s+(?:raha|rahi|rahe)\s+(?:hoon|hu|hun|hain|hai)|(?:\s|^)(?:here|speaking|this side))(?=\s)/gu, '$1 ,');
   // commas split too ("Rohit ka kal lunch cancel, Neha ko do roti extra"); shared who/date/meal carry over between clauses
   // sentences first; a new person in a NEW sentence doesn't inherit the last person's meals ("Kal Neha ka lunch nahi. Aman ko chawal nahi")
-  const clauses = protectedText.split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और|lekin|but|magar|just|anyway|toh)\s/u)
+  // "Tomorrow lunch cancel please, Neha" / "kal ka khana band, Neha": a name alone at the end is the sender
+  {
+    const parts = protectedText.split(/\s,\s/u);
+    const last = parts[parts.length - 1]?.trim() ?? '';
+    if (parts.length > 1 && last && findAllWho(last, buildNameIndex(customers)).length === 1
+      && last.split(/\s+/u).every(w => TITLES.has(w) || /^(?:thanks|thank|you|ji|jee|aunty|aunti|regards|from|here|-)$/u.test(w) || buildNameIndex(customers).some(e => e.form.split(' ').includes(w))))
+      protectedTextSigned = `${last} here , ${parts.slice(0, -1).join(' , ')}`;
+  }
+  const clauses = (protectedTextSigned ?? protectedText).split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और|lekin|but|magar|just|anyway|toh)\s/u)
     .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
 
   if (clauses.length > 30) return { intent: 'unclear', changes: [], question: 'not_understood' };
@@ -665,7 +674,7 @@ function findDates(c, today) {
   if (/(?:^|\s)(?:sat|sun)\s+(?:ko|ka|ki|ke|bhi|wala|wale|wali|tak|se)(?=\s|$)/u.test(c)) return 'unread';
   // open-ended "kal se" / "from Monday" (no "tak", no duration) is a plan change, not a day → ask (resuming is fine)
   if (/(?:^|\s)(?:se|from)(?=\s)/u.test(c) && !new RegExp(`(?:^|\\s)(?:${DOW_ALL})\\s+se\\s+(?:${DOW_ALL})(?=\\s|$)`, 'u').test(c) && !/(?:^|\s)(?:normal|wapas|vapas|chalu|as usual)(?=\s|$)/u.test(c) && !/(?:^|\s)(?:tak|till|until|to)(?=\s|$)/u.test(c) && !new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)`, 'u').test(c) && !/(hafte|hafta|week)/u.test(c) && !RESUME.test(c)) {
-    if (/(?:^|\s)(?:kal|aaj|parson|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar)\s+se(?=\s|$)|(?:^|\s)from\s+(?:tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/u.test(c)) return 'unread';
+    if (/(?:^|\s)(?:kal|aaj|parson|कल|आज|परसों|परसो|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar)\s+se(?=\s|$)|(?:^|\s)from\s+(?:tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/u.test(c)) return 'unread';
   }
   if (DATE_UNREAD.test(c) || /(?:^|\s)\d{1,2}\s*(?:se|to|-)\s*\d{1,2}(?=\s|$)/u.test(c)) return 'unread';
   // two weekdays: "Monday se Friday tak" is a range; any other pair we can't read safely
@@ -751,7 +760,7 @@ function findOps(c) {
   const ops = findCountOps(rest);
   // "chawal ... nahi" phrased in a way we didn't catch: an item word next to a cancel is never a whole-dabba cancel
   if (ops && ops !== 'vague' && ops !== 'conflict' && ops.dabbas?.value === 0 && new RegExp(`(?:^|\\s)(?:${ITEM_ALT}|roti|rotis|rotiyan|chapati|phulka|रोटी)(?=\\s|$)`, 'u').test(rest)) return 'unclear_item';
-  if (new RegExp(`(?:^|\\s)(?:roti|rotis|rotiyan|chapati|phulka|रोटी)\\s+(?:zyada|jyada|extra|kam|less|more)(?=\\s|$)|(?:^|\\s)(?:zyada|jyada|extra|kam)\\s+(?:roti|rotis|रोटी)(?=\\s|$)`, 'u').test(rest) && !(ops && ops !== 'vague' && ops.extra)) return 'vague';
+  if (new RegExp(`(?:^|\\s)(?:roti|rotis|rotiyan|chapati|phulka|रोटी)\\s+(?:zyada|jyada|extra|kam|less|more|कम|एक्स्ट्रा)(?=\\s|$)|(?:^|\\s)(?:zyada|jyada|extra|kam|कम|एक्स्ट्रा)\\s+(?:roti|rotis|रोटी)(?=\\s|$)`, 'u').test(rest) && !(ops && ops !== 'vague' && ops.extra)) return 'vague';
   if (ops === 'vague') return notes.length ? { note: { op: 'add', value: notes.join(' · ') } } : 'vague';
   if (!notes.length) return ops;
   return { ...(ops || {}), note: { op: 'add', value: notes.join(' · ') } };

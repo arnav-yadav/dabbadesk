@@ -655,7 +655,7 @@ function opText(ch) {
   else if (ch.note?.value) parts.push(`“${ch.note.value}”`);
   return parts.join(' · ');
 }
-const ISSUE_TEXT = () => ({ date: t('issue_date'), date_past: t('issue_date'), date_range: t('issue_date'), meal: t('issue_meal'), quantity: t('issue_quantity'), extra_below_zero: t('issue_below_zero'), note: t('issue_note'), no_dabba: t('issue_no_dabba') });
+const ISSUE_TEXT = () => ({ date: t('issue_date'), date_past: t('issue_date'), date_range: t('issue_date'), meal: t('issue_meal'), quantity: t('issue_quantity'), extra_below_zero: t('issue_below_zero'), note: t('issue_note'), no_dabba: t('issue_no_dabba'), not_taken: t('issue_not_taken') });
 function changeState(ch) {
   const r = ch.rows[0];
   if (!r) return null;

@@ -347,13 +347,15 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     }
     // a note for a meal she doesn't get would save nothing: say so instead of a silent "nothing changed"
     if (customer && note && !dabbas && !extra && !rows.length && !issues.length) issues.push('no_dabba');
+    // "Meera ka kal lunch band" when Meera only takes dinner: nothing to cancel — say so instead of a no-op "pehle se" card
+    if (customer && dabbas?.op === 'set' && dabbas.value === 0 && rows.length && rows.every(x => x.not_in_plan) && !issues.length) issues.push('not_taken');
     out.changes.push({
       who: ch.who ?? null, customer: customer ? { id: customer.id, name: customer.name } : null,
       candidates: candidates.map(c => ({ id: c.id, name: c.name })), start, end, meals, dabbas, extra, note,
       issues: [...new Set(issues)], rows,
     });
   }
-  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'note', 'no_dabba', 'too_many']);
+  const blocking = new Set(['customer', 'customer_ambiguous', 'customer_unknown', 'date', 'date_past', 'date_range', 'meal', 'quantity', 'note', 'no_dabba', 'not_taken', 'too_many']);
   out.ready = out.changes.length > 0 && out.changes.every(c => !c.issues.some(i => blocking.has(i)));
   return out;
 }

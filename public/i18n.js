@@ -173,6 +173,7 @@ const T = {
   always_note_ph: ['जैसे: जैन, प्याज़ नहीं', 'Jaise: Jain, pyaaz nahi', 'e.g. Jain, no onion'],
   issue_no_dabba: ['इस दिन इस खाने का डब्बा नहीं जाता, नोट किस पर लगाएँ?', 'Is din is khane ka dabba nahi jaata. Note kis par lagayein?', 'No dabba goes for this meal that day, so the note has nothing to attach to.'],
   issue_note: ['नोट खाली है', 'Note khali hai', 'The note is empty'],
+  issue_not_taken: ['ये खाना इनके प्लान में नहीं है, बंद करने को कुछ नहीं', 'Ye khana inke plan mein nahi hai, band karne ko kuch nahi', 'They don\'t take this meal, so there is nothing to cancel'],
   op_total: ['कुल', 'Kul', 'Total'],
   roti_price: ['एक्स्ट्रा रोटी का दाम', 'Extra roti ka daam', 'Price per extra roti'],
   roti_price_note: ['ग्राहक की आम रोटी से ज़्यादा रोटी हिसाब में जुड़ती हैं। कम रोटी पर पैसे नहीं घटते।', 'Customer ki aam roti se zyada roti hisaab mein judti hain. Kam roti par paise nahi ghat-te.', 'Roti above a customer\'s usual count are added to the bill. Fewer roti are not refunded.'],

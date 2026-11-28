@@ -549,3 +549,16 @@ test('code review 21: delivery complaints are not instructions; a resume that le
   for (const t of ['Neha kal लंच cancel डिनर ठीक है', 'Neha ka kal lunch band, monday se normal', 'hello aunty isha here Sunday ko dinner mein jain khana bana dena mummy aayi hain',
     'आंटी रोहित शर्मा बोल रहा हूं आज डिनर में दो डब्बे भेज देना भाई आया है']) assert.equal(prep(ctx, t).ready, true, t);
 });
+
+test('review 22: a signed name at the end is the sender; a meal they do not take explains itself; Hindi-script roti kam / "से बंद" ask', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null]);
+  assert.deepEqual(rows('Tomorrow lunch cancel please, Neha'), [['Neha', '2026-11-29', 'lunch', 0]]);
+  assert.deepEqual(rows('Kal ka khana band, Neha'), [['Neha', '2026-11-29', 'lunch+dinner', 0]]);
+  assert.equal(prep(ctx, 'kal lunch cancel, Rohit').ready, false);   // which Rohit?
+  for (const t of ['Meera ka kal lunch band', 'Rohit Verma ka kal dinner band', 'रोहित वर्मा का कल डिनर बंद']) {
+    const p = prep(ctx, t); assert.equal(p.ready, false, t); assert.ok(p.changes[0].issues.includes('not_taken'), t);
+  }
+  assert.equal(prep(ctx, 'Meera ka kal khana band').ready, true);
+  for (const t of ['कल लंच में रोटी कम और सब्जी ज्यादा प्रिया', 'अमन परसों से लंच बंद रखना', 'कुणाल का डिनर कल से बंद']) assert.equal(prep(ctx, t).ready, false, t);
+});
