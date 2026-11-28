@@ -1,0 +1,120 @@
+hi aunty main neha bol rahi hu kal lunch nahi chahiye bahar jaana hai thanks ## Neha 29 L d0
+good morning aunty aman here aaj dinner mein 2 dabba bhej dena cousin aaya hai ## Aman 28 D d2
+namaste aunty priya bol rahi hu parson lunch band rakhna exam hai bahut busy hu ## Priya 30 L d0
+aunty kunal this side tuesday ko dinner nahi lunga shaadi mein jaana hai ## Kunal D1 D d0
+hello aunty meera bol rahi hu kal dinner mein ek extra dabba chahiye dost aayegi ## Meera 29 D d2
+hi aunty isha here aaj lunch mein khana thoda halka bana dena bukhar hai ## Isha 28 L nt
+aunty sana bol rahi hu friday ko dono time khana mat bhejna ghar ja rahi hu ## Sana D4 LD d0
+hi aunty vivek bol raha hu kal lunch mein roti ek zyada bhej dena thanks ## Vivek 29 L e+1
+dev bol raha hu aaj dinner mein roti ek kam kar dena diet pe hu ## Dev 28 D e-1
+rohit sharma here kal dinner cancel kar do outstation hu ## Rohit Sharma 29 D d0
+aunty main rohit verma bol raha hu parson lunch nahi chahiye ## Rohit Verma 30 L d0
+hi aunty rohit bol raha hu kal lunch band kar dena ## ASK
+hello aunty neha parson se do din ke liye khana band rakhna ghar ja rahi hu ## Neha 30-D1 LD d0
+aman here aaj se teen din lunch nahi chahiye training hai ## Aman 28-30 L d0
+namaste aunty priya kal pooja hai lunch mein bina pyaaz lehsun ka khana dena ## Priya 29 L nt
+aunty kunal bol raha hu wednesday dinner mein 3 dabba bhej dena guests aa rahe hain ## Kunal D2 D d3
+meera here parson dinner nahi chahiye ekadashi ka vrat hai ## Meera 30 D d0
+hi aunty isha bol rahi hu kal dinner mein teekha kam rakhna ## Isha 29 D nt
+sana here sunday ko lunch cancel kar dena mama ke yahan jaana hai ## Sana 29 L d0
+vivek here aaj dinner nahi lunga office party hai ## Vivek 28 D d0
+dev bol raha hu kal lunch 2 dabba chahiye aur roti ek zyada ## Dev 29 L d2+e+1
+good evening aunty neha here parson dinner mein dal kam namak wali dena dad ki tabiyat theek nahi ## Neha 30 D nt
+rohit sharma here kal lunch cancel dinner chalega ## Rohit Sharma 29 L d0
+hi aunty aman bol raha hu thursday ko lunch aur dinner dono band ## Aman D3 LD d0
+priya here 5 tarikh ko dinner nahi chahiye birthday party hai ## Priya D5 D d0
+kunal bol raha hu 2 december se 4 december tak lunch band rakhna conference hai ## Kunal D2-D4 L d0
+meera here saturday dinner mein do dabba chahiye bhai aa raha hai thank you meera ## Meera D5 D d2
+isha bol rahi hu aaj lunch mein ek extra dabba bhej dena sister aayi hai ## Isha 28 L d2
+sana here aaj dinner cancel kar dena sar dard hai ## Sana 28 D d0
+vivek here monday ko dinner mein roti ek kam bhejna ## Vivek 30 D e-1
+dev here kal dinner skip karna hai fast hai thanks ## Dev 29 D d0
+rohit verma bol raha hu kal lunch mein 2 dabba bhej dena dost aa raha hai ## Rohit Verma 29 L d2
+neha here 9 december ko lunch band karna hai exam ke liye leave hai ## Neha D9 L d0
+aman bol raha hu kal lunch jaldi pack kar dena subah nikalna hai ## Aman 29 L nt
+priya here parson dinner mein sirf sabzi aur roti dena chawal nahi ## Priya 30 D nt
+kunal here sunday dinner cancel aur monday lunch bhi cancel business trip hai ## Kunal 29 D d0; Kunal 30 L d0
+isha here friday ko lunch band rakhna doctor appointment hai ## Isha D4 L d0
+sana bol rahi hu kal dono time ek ek dabba extra dena mehmaan hain ## Sana 29 LD d2
+meera here aaj dinner cancel kar do tabiyat kharab hai thanks aunty ## Meera 28 D d0
+rohit sharma here parson lunch aur dinner dono 2 dabba bhejna ghar pe party hai ## Rohit Sharma 30 LD d2
+vivek here kal se do din ke liye gaon ja raha hu khana band ## Vivek 29-30 LD d0
+dev here aaj lunch mein roti ek zyada dena match hai ## Dev 28 L e+1
+neha here tuesday lunch mein ek dabba extra aur dinner cancel ## Neha D1 L d2; Neha D1 D d0
+aman here aaj lunch skip karna lekin dinner normal ## Aman 28 L d0
+priya here wednesday ko lunch dinner mein khana nahi chahiye ek din ka upvas ## Priya D2 LD d0
+kunal here kal lunch mein kam oil wala khana dena doctor ne bola hai ## Kunal 29 L nt
+isha here sunday dinner mein 2 dabba bhej dena bahut thanks isha ## Isha 29 D d2
+sana here aaj dinner mein roti ke saath chawal bhi bhej dena birthday hai mera ## Sana 28 D nt
+meera here kal dinner nahi parson dinner 2 dabba ## Meera 29 D d0; Meera 30 D d2
+rohit verma here aaj lunch cancel kal normal ## Rohit Verma 28 L d0
+नमस्ते आंटी मैं नेहा बोल रही हूं कल लंच कैंसल कर दो ## Neha 29 L d0
+हेलो आंटी अमन बोल रहा हूं आज डिनर में दो डब्बा भेज देना ## Aman 28 D d2
+आंटी प्रिया बोल रही हूं परसों डिनर नहीं चाहिए शादी में जाना है ## Priya 30 D d0
+कुणाल बोल रहा हूं सोमवार को लंच बंद रखना ## Kunal 30 L d0
+मीरा बोल रही हूं कल डिनर में एक एक्स्ट्रा डब्बा चाहिए दोस्त आ रही है ## Meera 29 D d2
+इशा बोल रही हूं आज लंच कैंसल बुखार है ## Isha 28 L d0
+सना बोल रही हूं कल का खाना बंद रखना ## Sana 29 LD d0
+विवेक बोल रहा हूं आज डिनर में रोटी एक ज्यादा भेज देना ## Vivek 28 D e+1
+देव बोल रहा हूं कल लंच में रोटी एक कम कर देना ## Dev 29 L e-1
+रोहित शर्मा बोल रहा हूं कल डिनर कैंसल ## Rohit Sharma 29 D d0
+रोहित वर्मा बोल रहा हूं परसों लंच कैंसल कर दीजिए ## Rohit Verma 30 L d0
+आंटी रोहित बोल रहा हूं आज लंच नहीं चाहिए ## ASK
+नेहा बोल रही हूं मंगलवार को डिनर में कम मिर्च डालना ## Neha D1 D nt
+अमन बोल रहा हूं कल से तीन दिन लंच बंद रखना टूर पर जा रहा हूं ## Aman 29-D1 L d0
+प्रिया बोल रही हूं शुक्रवार को लंच और डिनर दोनों बंद ## Priya D4 LD d0
+कुणाल बोल रहा हूं आज डिनर में तीन डब्बा भेजना मेहमान आए हैं ## Kunal 28 D d3
+मीरा बोल रही हूं बुधवार को डिनर कैंसल व्रत है ## Meera D2 D d0
+इशा बोल रही हूं परसों लंच में दो डब्बा भेज देना ## Isha 30 L d2
+सना बोल रही हूं आज डिनर में खाना हल्का बनाना तबीयत ठीक नहीं ## Sana 28 D nt
+विवेक बोल रहा हूं कल लंच कैंसल गांव जा रहा हूं ## Vivek 29 L d0
+देव बोल रहा हूं आज लंच में दो डब्बा और रोटी एक ज्यादा ## Dev 28 L d2+e+1
+रोहित शर्मा बोल रहा हूं परसों लंच और डिनर दोनों कैंसल ## Rohit Sharma 30 LD d0
+नेहा बोल रही हूं 5 दिसंबर को डिनर बंद रखना ## Neha D5 D d0
+अमन बोल रहा हूं रविवार को लंच में बिना प्याज का खाना देना ## Aman 29 L nt
+प्रिया बोल रही हूं कल लंच कैंसल और परसों डिनर कैंसल ## Priya 29 L d0; Priya 30 D d0
+कुणाल बोल रहा हूं दो दिसंबर से चार दिसंबर तक डिनर बंद रखना ## Kunal D2-D4 D d0
+मीरा बोल रही हूं आज डिनर कैंसल कर दो ## Meera 28 D d0
+इशा बोल रही हूं गुरुवार को डिनर में एक एक्स्ट्रा डब्बा भेजना ## Isha D3 D d2
+सना बोल रही हूं कल डिनर में रोटी की जगह चावल देना ## Sana 29 D nt
+आंटी बोल रही हूं कल खाना नहीं चाहिए ## ASK
+Neha ka kal ka lunch cancel kar do ## Neha 29 L d0
+Aman ko aaj dinner mein do dabba dena ## Aman 28 D d2
+Rohit Verma ka parson lunch band kar do ## Rohit Verma 30 L d0
+Rohit ka kal ka dinner cancel kar do ## ASK
+Priya ka kal se do din khana band ## Priya 29-30 LD d0
+Kunal ke liye Wednesday dinner mein ek extra dabba likh do ## Kunal D2 D d2
+Dev ko aaj lunch mein roti ek kam do ## Dev 28 L e-1
+Meera ka dinner aaj cancel kar do ## Meera 28 D d0
+Isha ka friday ka lunch band kar do ## Isha D4 L d0
+Sana ko kal lunch mein dahi zyada dena note likh do ## Sana 29 L nt
+Vivek ki parson lunch mein roti ek zyada kar do ## Vivek 30 L e+1
+Rohit Sharma ka aaj dinner band aur kal lunch bhi band ## Rohit Sharma 28 D d0; Rohit Sharma 29 L d0
+Neha ko 3 dec se 5 dec tak dinner nahi dena ## Neha D3-D5 D d0
+Aman ke liye sunday lunch mein teen dabba kar do ## Aman 29 L d3
+Kunal ka kal ka khana cancel kar do ## Kunal 29 LD d0
+Priya ke dinner mein kal bina lehsun ka khana dena likh lo ## Priya 29 D nt
+Dev ka parson dinner cancel kar do ## Dev 30 D d0
+Rohit Verma ko kal lunch mein ek aur dabba dena ## Rohit Verma 29 L d2
+Meera ka monday dinner do dabba kar do ## Meera 30 D d2
+Isha ko aaj lunch aur dinner dono mein ek ek extra dabba ## Isha 28 LD d2
+aunty kal ke liye kuch change karna hai ## ASK
+hi main bol raha hu kal khana mat bhejna ## ASK
+namaste aunty neha bol rahi hu khana thoda alag chahiye ## ASK
+aunty thoda kam kar dena ## ASK
+aman here kal ya parson lunch cancel kar dena pakka nahi pata ## ASK
+priya hu aunty aaj ka khana abhi tak nahi aaya ## NONE
+kunal bol raha hu thank you aunty khana bahut accha tha ## NONE
+meera here aunty kal ka menu kya hai ## NONE
+isha bol rahi hu shayad parson nahi aaungi dekhti hu baad mein batati hu ## NONE
+sana here ek extra dabba chahiye ## ASK
+vivek here parson ka cancel kar dena ## Vivek 30 LD d0 ASKOK
+dev bol raha hu roti thodi zyada chahiye ## ASK
+aunty rohit sharma bol raha hu next week ka khana band rakhna ## ASK
+mera kal ka dinner ## ASK
+hello hello aunty sunai de raha hai ## NONE
+neha here kal lunch ya dinner ek cancel karna hai ## ASK
+aunty ghar mein mehmaan aa rahe hain dabba badha dena ## ASK
+अमन बोल रहा हूं कुछ दिन के लिए बाहर हूं ## ASK
+आंटी वो कल वाला कर देना जैसा पिछली बार किया था ## ASK
+kunal here kal dinner mein ek aur ## ASK
