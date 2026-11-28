@@ -68,7 +68,7 @@ export function normalizeText(text) {
     .replace(new RegExp(`(?<=(?:^|\\s)(?:kal|aaj|parson|parso|${DOW.map(([x]) => x).join('|')})\\s)([ld])(?=\\s|$|,)`, 'gu'), (m, x) => (x === 'l' ? 'lunch' : 'dinner'))
     .replace(/(?<=^|\s)([ld])(?=\s+(?:\d+|ek|do|teen|char|chaar|kam|no|normal|nahi|off|cancel|band)(?:\s|$|,))/gu, (m, x) => (x === 'l' ? 'lunch' : 'dinner'))
     // "Sana parson full off", "friday ko dono time off", "R Sharma kal off": the whole day off ("kal mera off hai" is a reason)
-    .replace(new RegExp(`(?<=(?:^|\\s)(?:kal|aaj|parson|parso|${DOW.map(([x]) => x).join('|')})(?:\\s+ko)?\\s)(?:(?:full|pura|poora|puri|dono\\s+time|all\\s+day)\\s+)?off(?!\\s+(?:hai|h|he|tha|thi|rahega|rahegi|hoga|hogi))(?=\\s|$|[,.])`, 'gu'), 'khana cancel')
+    .replace(new RegExp(`(?<=(?:^|\\s)(?:kal|aaj|parson|parso|${DOW.map(([x]) => x).join('|')})(?:\\s+ko)?\\s)(?:(?:full|pura|poora|puri|dono\\s+time|all\\s+day)\\s+)?off(?=\\s*(?:$|[,.]|(?:please|pls|plz|kar\\s+do|kar\\s+dena|kardo|aunty|aunti|ji)(?:\\s|$|[,.])))`, 'gu'), 'khana cancel')
     .replace(/(?<=^|\s)(lunch|dinner)\s+x2(?=\s|$)/gu, '$1 double')
     .replace(/(?<=^|\s)l\s+(?=(?:mein|me)(?:\s|$))/gu, 'lunch ').replace(/(?<=^|\s)d\s+(?=(?:mein|me)(?:\s|$))/gu, 'dinner ')
     // "lunch off", "off lunch", "लंच ऑफ": a cancel only next to a meal ("kal mera off hai" is a day off, a reason)
@@ -183,6 +183,10 @@ function expandInitials(t, customers) {
 }
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
   const t = romanizeNames(expandInitials(normalizeText(text), customers), customers);
+  // "Neha: kal Aman ka lunch cancel mera nahi": a "name:" prefix with someone else named — who is the change for? → ask
+  if (/^\s*(?:[\p{L}\p{M}]+\s+){0,2}[\p{L}\p{M}]+\s*(?::|\s[-–]\s)/u.test(String(text ?? '')) && / here , /u.test(t) && findAllWho(t, buildNameIndex(customers)).length >= 2) return { intent: 'unclear', changes: [], question: 'who' };
+  // "Rohit S aur V": a lone initial in a list can't be matched → ask (never drop that person)
+  if (/(?:^|\s)(?:aur|and|&|और|,)\s+[b-ce-hj-km-z](?=\s|$)/u.test(t) || /(?:^|\s)[b-ce-hj-km-z]\s+(?:aur|and|&|और|,)(?=\s)/u.test(t)) return { intent: 'unclear', changes: [], question: 'who' };
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
   if (NEW_CUSTOMER.test(t)) {
     // only a clean "naya customer <name>, <meals>, <roti>, <price>": anything else in the same breath (another customer's change,
@@ -396,6 +400,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
       ops = null; if (who) carry = { ...carry, who }; if (dates) reasonDate = true; continue;   // a reason: skip it (it may name the person)
     }
     if (ops === 'conflict') return ask('quantity');
+    // "Neha parson L 2 D nahi", "lunch kam dinner band": a count and a cancel for two meals in one breath → which goes where? ask
+    if (LUNCH.test(clause) && DINNER.test(clause) && CANCEL.test(clause) && new RegExp(`(?:lunch|dinner|लंच|डिनर)\\s+(?:(?:mein|me|में)\\s+)?(?:\\d+|${NUM_WORD}|kam|extra|zyada|double)(?=\\s|$)|(?:^|\\s)(?:\\d+|${NUM_WORD})\\s+(?:dabba|dabbe|roti|rotis|tiffin|डब्बा|डब्बे|रोटी)(?=\\s|$)`, 'u').test(clause)) return ask('quantity');
     // "kal 3 dabba lunch 2 dabba dinner": two counts for two meals in one breath → ask (we'd apply one to both)
     if ((ops?.dabbas || ops?.extra) && LUNCH.test(clause) && DINNER.test(clause) && (clause.match(new RegExp(`(?:^|\\s)${NUM_RE}(?=\\s|$)`, 'gu')) || []).length >= 2) return ask('quantity');
     // "1 extra tiffin": which meal? ("tiffin"/"khana" alone isn't a meal for an add)

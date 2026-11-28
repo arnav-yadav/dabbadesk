@@ -771,3 +771,10 @@ test('round 11 shorthand: L/D next to a day or count, "name:" sender, "kal off",
   assert.deepEqual(rows('aman: kal lunch cancel, parso dinner mein 2 dabba'), [['Aman', '2026-11-29', 'lunch', 0, null], ['Aman', '2026-11-30', 'dinner', 2, null]]);
   for (const t of ['meera: sat sun dinner band', 'Neha D ke liye kal lunch cancel', 'kal mera off hai neha lunch bhejna', 'Neha sun ko lunch cancel', 'Rohit kal off']) assert.equal(rows(t), 'ASK', t);
 });
+
+test('review 4: "name:" with someone else named, L/D count + cancel in one breath, "kal off" with a hedge, a lone initial in a list ask', () => {
+  const ctx = setup();
+  for (const t of ['Neha: kal Aman ka lunch cancel mera nahi', 'Aman: meri behen Neha kal lunch cancel', 'Neha parson L 2 D nahi', 'Neha kal L nahi D 2', 'Neha L band D do', 'Neha L kam D band',
+    'Neha kal off pakka nahi', 'Neha kal off lagta hai', 'Neha mon off ke baad', 'Rohit S aur V kal lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
+  for (const t of ['Neha kal off kar do', 'Neha ka kal dinner cancel kar do lunch theek hai', 'aman bol raha hu 9 december ko lunch dinner dono band']) assert.equal(prep(ctx, t).ready, true, t);
+});
