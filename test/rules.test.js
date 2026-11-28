@@ -830,3 +830,11 @@ test('review 8: a timing note only for the last request, one meal, hours 1-12, n
   const ctx = setup();
   for (const t of ['Neha kal lunch 1 baje tak bhejna aur dinner bhi', 'Neha lunch aur dinner 8 baje bhejna', 'Neha lunch / dinner 8 baje bhejna', 'Neha lunch 15 baje bhejna', 'Neha dinner jaldi late bhejna']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('round 13 (unseen): resuming never adds a meal outside the plan; a Hindi name before दोनों is a name; an unknown name in a list asks', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'रोहित वर्मा कल से टिफिन फिर शुरू कर दो');
+  assert.ok(!p.changes.some(c => c.rows.some(r => r.meal === 'dinner' && r.after.dabbas > 0)));
+  assert.deepEqual(parse('नेहा और आमन दोनों कल लंच नहीं लेंगे', ctx.customers).changes.map(c => c.who), ['Neha', 'Aman']);
+  assert.equal(prep(ctx, 'Neha aur Amann dono kal lunch cancel').ready, false);
+});

@@ -374,7 +374,7 @@ function applyOps(before, dabbas, extra, def, note = null, perDabba = 4) {
   let d = before.dabbas, e = before.extra, n = before.note ?? null, clamped = false;
   if (dabbas?.op === 'set') d = dabbas.value;
   if (dabbas?.op === 'add') d = Math.min(10, d + dabbas.value);   // "ek dabba extra": one more than she gets that day
-  if (dabbas?.op === 'default') { d = def.dabbas || 1; e = def.extra; }
+  if (dabbas?.op === 'default') { d = def.dabbas ?? 1; e = def.extra; }   // back to the plan: a meal not in the plan stays 0
   if (extra?.op === 'set') e = extra.value;
   if (extra?.op === 'add') e = e + extra.value;
   if (extra?.op === 'total') e = extra.value - perDabba * Math.max(1, d);

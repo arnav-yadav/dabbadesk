@@ -195,7 +195,7 @@ function romanizeNames(t, customers) {
     return hits.length === 1 ? hits[0] : null;
   });
   // only in a name's position: before का/की/के/को/ने/जी/बोल/और (or a following name word), or after मैं — so "कमाल है", "आशा है", "राम राम" stay words
-  const NEXT = new Set(['का', 'की', 'के', 'को', 'ने', 'जी', 'बोल', 'और', 'ka', 'ki', 'ke', 'ko', 'ne', 'ji', 'bol', 'aur', 'here', ',']);
+  const NEXT = new Set(['का', 'की', 'के', 'को', 'ने', 'जी', 'बोल', 'और', 'दोनों', 'dono', 'ka', 'ki', 'ke', 'ko', 'ne', 'ji', 'bol', 'aur', 'here', ',']);
   const ok = new Array(toks.length).fill(false);
   for (let i = toks.length - 1; i >= 0; i--) if (latin[i] && (NEXT.has(toks[i + 1]) || ok[i + 1] || ['मैं', 'मै', 'main'].includes(toks[i - 1]))) ok[i] = true;
   return toks.map((w, i) => (ok[i] ? latin[i] : w)).join(' ');
@@ -218,6 +218,12 @@ export function parseRules(text, customers, { today, contextDate = null, context
   const t = romanizeNames(expandInitials(normalizeText(text), customers), customers);
   // "Neha: kal Aman ka lunch cancel mera nahi": a "name:" prefix with someone else named — who is the change for? → ask
   if (/^\s*(?:[\p{L}\p{M}]+\s+){0,2}[\p{L}\p{M}]+\s*(?::|\s[-–]\s)/u.test(String(text ?? '')) && / here , /u.test(t) && findAllWho(t, buildNameIndex(customers)).length >= 2) return { intent: 'unclear', changes: [], question: 'who' };
+  // "नेहा और आमन दोनों", "Neha aur Amann ka": a word in a list next to a customer that matches no one → ask (never drop that person)
+  { const idx = buildNameIndex(customers);
+    for (const m of t.matchAll(/(?:^|\s)(?:aur|and|&|और)\s+([\p{L}\p{M}]{3,})\s+(?:dono|donon|both|दोनों|ka|ki|ke|ko|का|की|के|को)(?=\s|$)/gu))
+      if (!idx.some(e => e.form.split(' ').includes(m[1])) && !NOT_A_NAME.has(m[1]) && !COMMAND_WORDS.has(m[1]) && !TITLES.has(m[1]) && !DEV_KEYWORDS.has(m[1]) && !/^(?:mera|meri|mere|uska|uski|unka|unki|hum|main|mai|sab|sabka|baaki|baki|lunch|dinner|kal|aaj|parson|parso|dinner|raat|subah|मेरा|मेरी|उसका|उसकी|सब|हम)$/u.test(m[1])
+        && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(m[1])) && findAllWho(t, idx).length >= 1) return { intent: 'unclear', changes: [], question: 'who' };
+  }
   // "Rohit S aur V": a lone initial in a list can't be matched → ask (never drop that person)
   if (/(?:^|\s)(?:aur|and|&|और|,)\s+[b-ce-hj-km-z](?=\s|$)/u.test(t) || /(?:^|\s)[b-ce-hj-km-z]\s+(?:aur|and|&|और|,)(?=\s)/u.test(t)) return { intent: 'unclear', changes: [], question: 'who' };
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
