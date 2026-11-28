@@ -60,7 +60,7 @@ export function normalizeText(text) {
     .replace(/(?<=^|\s)(?:dnr|dinr|dinnr)(?=\s|$)/gu, 'dinner').replace(/(?<=^|\s)(?:prsu|parsu|parsoo)(?=\s|$)/gu, 'parson')
     .replace(/(?<=^|\s)l\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'lunch $1').replace(/(?<=^|\s)d\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'dinner $1')
     .replace(/(?<=^|\s)(lunch|dinner)\s+x2(?=\s|$)/gu, '$1 double')
-    .replace(/(?<=^|\s)l\s+(?=(?:mein|me|ka|ki|ko|ke)(?:\s|$))/gu, 'lunch ').replace(/(?<=^|\s)d\s+(?=(?:mein|me|ka|ki|ko|ke)(?:\s|$))/gu, 'dinner ')
+    .replace(/(?<=^|\s)l\s+(?=(?:mein|me)(?:\s|$))/gu, 'lunch ').replace(/(?<=^|\s)d\s+(?=(?:mein|me)(?:\s|$))/gu, 'dinner ')
     // "lunch off", "off lunch", "लंच ऑफ": a cancel only next to a meal ("kal mera off hai" is a day off, a reason)
     .replace(/(?<=^|\s)(lunch|dinner|khana|tiffin|dabba|लंच|डिनर|खाना|टिफिन)\s+(?:off|ऑफ)(?=\s|$)/gu, '$1 cancel').replace(/(?<=^|\s)(?:off|ऑफ)\s+(lunch|dinner|khana|tiffin|लंच|डिनर)(?=\s|$)/gu, 'cancel $1')
     // "एक तारीख", "teen tareekh": a number word before a date word is a day number
@@ -164,6 +164,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  // a lone "l" / "d" left after reading shorthand ("Neha D ke liye", "l nahi d chahiye"): an initial or a meal? → ask
+  if (/(?:^|\s)[ld](?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'not_understood' };
   {
     // "kal/parson ke bina", "dinner ke bina", "Aman ke bina sabka", "baaki ke din dinner", "sabka", "X ka … X ka"
     if (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|लंच|डिनर)\s+(?:(?:ke|ko)\s+(?:bina|chhod\S*|chod\S*|hata\S*|nikal\S*)|(?:chhod\S*|chod\S*|hata\S*|nikal\S*)\s+(?:ke|kar|kr))(?=\s|$)/u.test(t)
@@ -444,7 +446,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const covered = (d) => changes.some(c => c.start && c.start <= d && d <= (c.end ?? c.start));
     // a roti or dabba count that was said must reach a change ("2 roti aur zyada daal dena" must not become only a dal note)
     if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:roti|rotis|rotiyan|chapati|phulka|रोटी|रोटियां)(?=\\s|$)|(?:^|\\s)(?:roti|rotis|chapati|रोटी)\\s+${NUM_RE}(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.extra)) return { intent: 'unclear', changes: [], question: 'quantity' };
-    if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:dabba|dabbe|dabbas|tiffin|डब्बा|डब्बे|दब्बा|टिफिन)(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.dabbas)) return { intent: 'unclear', changes: [], question: 'quantity' };
+    if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:dabba|dabbe|dabbas|tiffin|डब्बा|डब्बे|दब्बा|टिफिन)(?=\\s|$)|(?:^|\\s)(?:dabba|dabbe|tiffin|डब्बा|डब्बे)\\s+${NUM_RE}(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.dabbas && c.dabbas.value !== 0)) return { intent: 'unclear', changes: [], question: 'quantity' };
     for (const m of dayMentions(t, today)) if (!covered(m)) return { intent: 'unclear', changes: [], question: 'date' };
     // a cancel was said but nothing on the card cancels or notes anything ("dinner cancel … 2 roti kam") → ask
     if (/(?:^|\s)(?:cancel|cancelled|band|bandh|skip|कैंसल|कैंसिल|बंद)(?=\s|$)/u.test(t) && !changes.some(c => c.dabbas?.value === 0 || c.note)) return { intent: 'unclear', changes: [], question: 'not_understood' };

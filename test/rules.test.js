@@ -617,3 +617,10 @@ test('round 8 (unseen everyday): health reasons, "dinner aayega", D/L shorthand,
   assert.deepEqual(rows('aunty Priya bol rahi hoon kal ke liye do lunch bhej dena'), [['Priya', '2026-11-29', 'lunch', 2, null]]);
   for (const t of ['Sana ka D3 lunch off', 'aunty priya bol rahi hu us din ka khana mat bhejna']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('review 27: D/L shorthand only before "mein"; a lone l/d asks; "dabba 2" is never dropped', () => {
+  const ctx = setup();
+  for (const t of ['Neha D ke liye kal lunch cancel', 'Aman D ko kal lunch cancel', 'Priya D ki taraf se kal lunch cancel', 'Neha ko l nahi d chahiye kal', 'Neha kal lunch cancel dinner chahiye dabba 2'])
+    assert.equal(prep(ctx, t).ready, false, t);
+  for (const t of ['Sana ko aaj D mein extra dahi', 'Neha L off kal', 'Aman D x2 parso']) assert.equal(prep(ctx, t).ready, true, t);
+});
