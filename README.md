@@ -175,9 +175,9 @@ The scorer reports two numbers:
 | Parse + re-check time over HTTP, rule parser (local, 40 runs, re-measured 28 Nov after the parser grew) | median 0.8 ms; p95 1.2 ms once warm (about 8 ms on a freshly started server) |
 | Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
 | Adversarial tests: 13 sets, about 2,000 messages written by separate testers to break it (`node eval/adversarial/roundN.mjs`) | On the 8 sets of fresh everyday messages, each scored once before any fix: **14 of 1,080 saved wrong (1.3%), all fixed since**; unclear messages ask instead of guessing. On the last sealed set, one day of fixes took right answers from 60 to 71 of 150. Every set's command, current result and each flagged reading: [eval/adversarial/README.md](eval/adversarial/README.md#detailed-results) |
-| Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
+| Recorded voice notes: 24 real recordings, Sarvam speech-to-text + rule parser (`node eval/run.js`, 29 Nov) | **17/24 right before any edit (71%), 0 saved wrong.** The other 7 ask instead of saving. With Sarvam's own chat model as the parser the same audio gave 7/24 right and 7 saved wrong, so that model is opt-in only (`PARSER=sarvam`). |
 
-The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
+The written-script result checks the parser logic only. In the recordings, the three regional-language lines (A10, A11, C19) were spoken in English, so regional speech is still untested.
 
 ## Cost
 

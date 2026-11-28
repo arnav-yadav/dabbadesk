@@ -1,7 +1,7 @@
 // AI layer behaviour with mocked network calls (no real keys needed).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { interpret, transcribe, keyStatus, parserProvider } from '../server/ai.js';
+import { interpret, transcribe, keyStatus, parserProvider, termEcho } from '../server/ai.js';
 
 const customers = [
   { id: 'c1', name: 'Rohit Sharma', aliases: [], lunch: 1, dinner: 1, extra_lunch: 0, extra_dinner: 0 },
@@ -107,4 +107,30 @@ test('transcribe with empty transcript → friendly retry message', async () => 
   process.env.SARVAM_API_KEY = 'k';
   globalThis.fetch = async () => jsonRes({ transcript: '  ' });
   await assert.rejects(() => transcribe(Buffer.from('a'), 'audio/webm', customers), (e) => e.code === 'stt_empty');
+});
+
+test('STT: when Sarvam echoes the hint words instead of speech, ask again without hints (real recording C18)', async () => {
+  process.env.SARVAM_API_KEY = 'k';
+  const sent = [];
+  globalThis.fetch = async (url, opts) => {
+    const withTerms = opts.body.has('keyterms'); sent.push(withTerms);
+    const transcript = withTerms ? 'Aman, Neha, dabba, tiffin, lunch, dinner.' : 'Aunty, Kunal here. कल से lunch फिर से start कर दो।';
+    return new Response(JSON.stringify({ transcript, language_code: 'hi-IN' }), { status: 200 });
+  };
+  const r = await transcribe(Buffer.from('x'), 'audio/ogg', [{ name: 'Aman' }, { name: 'Neha' }]);
+  assert.match(r.transcript, /Kunal/);
+  assert.deepEqual(sent, [true, false]);
+});
+
+test('STT: a real message that uses names and dabba words is never treated as an echo', () => {
+  const terms = ['Aman', 'Neha', 'Rohit Sharma', 'dabba', 'roti', 'tiffin', 'lunch', 'dinner'];
+  assert.equal(termEcho('Aman, Neha, dabba, tiffin, lunch, dinner.', terms), true);
+  assert.equal(termEcho('Neha ka lunch cancel', terms), false);
+  assert.equal(termEcho('Rohit Sharma lunch', terms), true, 'only hint words: one harmless retry without hints, which still hears the speech');
+  assert.equal(termEcho('Neha lunch', terms), false, 'two words is too short to call');
+});
+
+test('a Sarvam key alone keeps the rule parser (Sarvam chat is opt-in)', () => {
+  process.env.SARVAM_API_KEY = 's'; delete process.env.GEMINI_API_KEY; delete process.env.OPENAI_API_KEY; delete process.env.PARSER;
+  assert.equal(parserProvider(), 'rules');
 });

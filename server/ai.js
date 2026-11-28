@@ -21,7 +21,8 @@ export function parserProvider() {
   if (forced && has[forced]) return forced;
   if (has.gemini) return 'gemini';
   if (has.openai) return 'openai';
-  if (has.sarvam) return 'sarvam';
+  // a Sarvam key alone means Sarvam speech-to-text + the rule parser: on our 24 real recordings (29 Nov)
+  // Sarvam's chat model got 7/24 right with 7 saved wrong, the rule parser 17/24 with 0. Opt in with PARSER=sarvam.
   return 'rules';
 }
 
@@ -30,6 +31,13 @@ export class AiError extends Error {
 }
 
 // ---------- speech to text (Sarvam saaras) ----------
+// true when every word of the transcript is one of the hint words (3+ words): an echo of the hints, not speech
+export function termEcho(transcript, keyterms) {
+  const words = String(transcript ?? '').toLowerCase().split(/[\s,.।!?]+/).filter(Boolean);
+  const terms = new Set(keyterms.flatMap(k => String(k).toLowerCase().split(/\s+/)));
+  return words.length >= 3 && words.every(w => terms.has(w));
+}
+
 export async function transcribe(audio, mimeType, customers = []) {
   const key = env('SARVAM_API_KEY');
   if (!key) throw new AiError('key_not_set', 'Speech key not set (SARVAM_API_KEY). Type the change, or use the browser mic.', 503);
@@ -55,7 +63,10 @@ export async function transcribe(audio, mimeType, customers = []) {
     if (!res.ok) throw new AiError('stt_failed', `Speech service rejected the audio: ${first.slice(0, 200)}`, 502);
   }
   if (!res.ok) throw new AiError('stt_failed', `Speech service error ${res.status}: ${(await res.text()).slice(0, 200)}`, 502);
-  const data = await res.json();
+  let data = await res.json();
+  // on a short or quiet clip Sarvam can return the hint words themselves ("Aman, Neha, dabba, tiffin, lunch, dinner"):
+  // seen on a real recording. Ask once more without hints.
+  if (termEcho(data.transcript, keyterms)) { const again = await attempt(false); if (again.ok) data = await again.json(); }
   const transcript = String(data.transcript ?? '').trim();
   if (!transcript) throw new AiError('stt_empty', 'Could not hear any words. Please try again closer to the phone.', 422);
   return { transcript, language: data.language_code ?? null };
