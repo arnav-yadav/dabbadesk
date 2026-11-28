@@ -380,3 +380,19 @@ test('judge simulation: a day count needs a start; a name not on the list is sho
   assert.deepEqual(who('Isha ke ghar mehmaan aa rahe hain kal dinner teen dabbe'), [null]);
   assert.deepEqual(who('Kal sab ka lunch band hai'), [null]);
 });
+
+test('code review 6: exclusions, qualified weekday lists, year-crossing ranges, "the Nth", either-or meals, relatives', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null, c.note?.value ?? null]);
+  for (const t of ['Neha ka monday aur thursday ke alawa lunch cancel', 'Neha ka monday chhod ke lunch cancel', 'Neha ka monday aur friday ke beech lunch cancel',
+    'सोमवार और गुरुवार के अलावा नेहा का लंच कैंसल', 'Neha ka monday aur thursday se 3 din lunch cancel', 'Neha ka monday aur thursday tak lunch cancel', 'Neha ka monday tak lunch cancel',
+    'Neha ka monday aur thursday dinner cancel, lunch double', 'Neha ka the 6th or 7th lunch cancel', 'Neha ka the 6th tak lunch cancel', 'Neha ka monday the 6th lunch cancel',
+    'Neha ka 6th ya 7th december lunch cancel', 'Neha ka kal lunch or dinner nahi', 'Neha ka kal lunch ya dinner nahi', 'Neha ka kal lunch aur dinner mein se ek nahi',
+    'नेहा का कल लंच और डिनर में से एक नहीं', 'Kunal ke bhai ka kal lunch cancel', 'Neha ka dabba nahi lautaya kal']) assert.equal(prep(ctx, t).ready, false, t);
+  // a weekday token never leaks a digit into the count ("monday aur thursday" once saved 4 dabbas)
+  assert.deepEqual(rows('Neha ka monday aur thursday lunch mein kam teekha'), [['Neha', '2026-11-30', '2026-11-30', 'lunch', null, 'kam teekha'], ['Neha', '2026-12-03', '2026-12-03', 'lunch', null, 'kam teekha']]);
+  assert.deepEqual(rows('Neha ka monday aur tuesday lunch mein kam teekha'), [['Neha', '2026-11-30', '2026-12-01', 'lunch', null, 'kam teekha']]);
+  assert.deepEqual(rows('Neha ka 29 december se 1 january tak lunch cancel'), [['Neha', '2026-12-29', '2027-01-01', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Neha ka the 6th to the 8th lunch cancel'), [['Neha', '2026-12-06', '2026-12-08', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Priya ko kal double lunch aur uske bhai Kunal ka cancel').map(r => r.slice(0, 5)), [['Priya', '2026-11-29', '2026-11-29', 'lunch', 2], ['Kunal', '2026-11-29', '2026-11-29', 'lunch', 0]]);
+});
