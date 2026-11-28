@@ -138,6 +138,9 @@ function romanizeNames(t, customers) {
   return toks.map((w, i) => (ok[i] ? latin[i] : w)).join(' ');
 }
 
+// Words that make a "<day> … hai" fragment an instruction, not a reason ("monday ko stop hai", "monday ko ek hi hai")
+const REASON_BUSY = new RegExp(`(?:^|\\s)(?:bhi|भी|also|too|lunch|dinner|khana|khaana|tiffin|dabba|dabbe|roti|rotis|cancel|band|bandh|nahi|nahin|mat|na|double|extra|bhej\\S*|chahiye|skip|off|chalu|normal|wapas|stop|rok\\S*|ruk\\S*|hold|hata\\S*|zero|kam|zyada|jyada|aadha|aadhi|half|without|bina|required|need|both_meals|range_\\S+|dowlist_\\S+|\\d+|${NUM_WORD}|लंच|डिनर|खाना|टिफिन|रोटी|नहीं|मत|बंद|कैंसल|चाहिए|रोक\\S*|कम|ज्यादा|आधा)(?=\\s|$)`, 'u');
+
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
   const t = romanizeNames(normalizeText(text), customers);
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
@@ -172,7 +175,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     // not a range's end ("Monday se Friday tak … hai"), and never followed by "toh/isliye/so": "kal Sunday hai toh lunch mein…"
     // gives the next instruction its day
     const re = new RegExp(`(?:^|\\s)(?<!(?:se|to|from|aur|and)\\s)${DAYW}\\s+(?:(?:ko|tak|ka|ki|ke|wala|wale|se|को|का|की|तक)\\s+)?(?:\\S+\\s+){0,3}?(?:hai|hain|tha|thi|the|hoon|hu|hun|gayi|gaya|gaye|hogi|hoga|है|हैं|था|थी)(?:\\s+na)?(?!(?:\\s+na)?\\s+(?:toh|to|isliye|is\\s+liye|so|इसलिए|तो))(?=\\s|$)`, 'gu');
-    const BUSY = /(?:^|\s)(?:bhi|भी|also|too|lunch|dinner|khana|khaana|tiffin|dabba|dabbe|roti|rotis|cancel|band|bandh|nahi|nahin|mat|na|double|extra|bhej\S*|chahiye|skip|off|chalu|normal|wapas|both_meals|range_\S+|dowlist_\S+|लंच|डिनर|खाना|टिफिन|रोटी|नहीं|मत|बंद|कैंसल|चाहिए)(?=\s|$)/u;
+    const BUSY = REASON_BUSY;
     const twoDays = (m) => (m.match(new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'gu')) || []).length > 1;   // "kal Monday hai": which is it? keep it
     const out = t.replace(re, (m) => (BUSY.test(m) || twoDays(m) ? m : ' '));
     return new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'u').test(out) && out !== t ? out : t;
@@ -430,7 +433,11 @@ function dayMentions(t, today) {
     const reason = PAST.test(part.replace(REPORTED, ' ')) || QUESTION_WORD.test(part);
     at += part.length;
     if (reason) continue;
-    const resumeAfter = (i, len) => /^\s+(?:\S+\s+){0,3}(?:normal|chalu|chaalu|wapas|vapas|shuru|start|resume|payment|pay|paise|bill|hisaab|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai)(?=\s|$)/u.test(part.slice(i + len));
+    const resumeAfter = (i, len) => {
+      const m = part.slice(i + len).match(/^\s+((?:\S+\s+){0,3}?)(normal|chalu|chaalu|wapas|vapas|shuru|start|resume|payment|pay|paise|bill|hisaab|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai)(?=\s|$)/u);
+      if (!m) return false;
+      return !/^hai/u.test(m[2]) || !REASON_BUSY.test(` ${m[1]} `);   // "monday ko stop hai" is not a reason
+    };
     const push = (d, i, len) => { if (d && !resumeAfter(i, len)) out.push(d); };
     for (const m of part.matchAll(/(?:^|\s)(kal|kl|tomorrow|tmrw|कल|parson|parso|parsoon|परसों|परसो|aaj|today|tonight|आज)(?=\s|$)/gu)) {
       const w = m[1]; push(/^(?:parson|parso|parsoon|परसों|परसो)$/u.test(w) ? addDays(today, 2) : /^(?:aaj|today|tonight|आज)$/u.test(w) ? today : addDays(today, 1), m.index, m[0].length);

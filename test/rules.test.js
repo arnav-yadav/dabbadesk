@@ -497,3 +497,10 @@ test('a stated reason with its own day is set aside only when it cannot give the
     [['Vivek', '2026-11-28', 'dinner', 0, null], ['Vivek', '2026-11-29', 'lunch', null, 1]]);
   assert.equal(prep(ctx, 'Neha ka kal lunch cancel monday ko bhi hai').ready, false);
 });
+
+test('code review 19: a "<day> … hai" fragment that carries an instruction is never set aside', () => {
+  const ctx = setup();
+  for (const t of ['kal Neha ka lunch cancel monday ko stop hai', 'kal Neha ka lunch cancel monday ko ek hi hai', 'kal Neha ka lunch cancel monday ko 3 hai', 'monday ko hold hai kal Neha ka lunch cancel',
+    'kal Neha ka lunch cancel monday stop hai', 'kal Neha ka lunch cancel monday ko kam hai', 'monday ko not required hai kal Neha ka lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.equal(prep(ctx, 'Neha ka kal lunch cancel monday ko exam hai').ready, true);
+});
