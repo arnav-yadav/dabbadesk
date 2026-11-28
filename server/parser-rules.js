@@ -19,8 +19,8 @@ const wb = (alts) => new RegExp(`(?:^|\\s)(?:${alts})(?=\\s|$)`, 'u');
 
 const DOW = [
   ['sunday|ravivar|itwar|itvaar|रविवार|इतवार|संडे', 0], ['monday|mon|somvar|somwar|सोमवार|मंडे', 1],
-  ['tuesday|tue|mangalvar|mangalwar|मंगलवार', 2], ['wednesday|wed|budhvar|budhwar|बुधवार', 3],
-  ['thursday|thu|guruvar|guruwar|brihaspativar|गुरुवार', 4], ['friday|fri|shukravar|shukrawar|शुक्रवार|फ्राइडे', 5],
+  ['tuesday|tues|tue|mangalvar|mangalwar|मंगलवार', 2], ['wednesday|weds|wed|budhvar|budh|budhwar|बुधवार', 3],
+  ['thursday|thurs|thur|thu|guruvar|guruwar|brihaspativar|गुरुवार', 4], ['friday|fri|shukravar|shukrawar|शुक्रवार|फ्राइडे', 5],
   ['saturday|shanivar|shaniwar|शनिवार|सैटरडे', 6],
 ];
 const LUNCH = wb('lunch|lunches|launch|lanch|लंच|dopahar|दोपहर|subah|subha|सुबह|morning|afternoon');
@@ -95,7 +95,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*(?:ko|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -198,26 +198,32 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const pt = protectedText;
     const opAt = pt.search(/(?:^|\s)(?:cancel|band|bandh|skip|mat|nahi|nahin|double|extra|कैंसल|बंद|मत|नहीं)(?=\s|$)/u);
     if (opAt >= 0) {
-      const head = pt.slice(0, opAt + 1), tail = pt.slice(opAt + 1);
+      const sep = pt.slice(opAt + 1).search(/\s(?:,|aur|and|lekin|but|magar)\s/u);
+      const headEnd = sep < 0 ? pt.length : opAt + 1 + sep;
+      const head = pt.slice(0, headEnd), tail = pt.slice(opAt + 1);
       const MON = Object.keys(MONTHS).join('|');
       const WD = `(?:${DOW_LONG}|mon|tue|wed|thu|fri|\\d{1,2}(?:st|nd|rd|th)?\\s*(?:tareekh|tarikh|date|${MON})|the\\s+\\d{1,2}(?:st|nd|rd|th)|${Object.keys(ORD).join('|')})`;
       const WDX = `(?:${WD}|kal|aaj|parson|parso|tomorrow|today|कल|आज|परसों|range_\\S+|dowlist_\\S+)`;
-      const isRange = /(?:^|\s)(?:range_\S+|dowlist_\S+)(?=\s|$)|(?:^|\s)(?:se|from)\s+(?:\S+\s+){0,3}(?:tak|till|to|until)(?=\s|$)|(?:\d+|ek|do|teen|char|chaar|paanch|panch)\s*(?:din|dino|days?|दिन)(?=\s|$)|(?:^|\s)(?:hafte|hafta|week)(?=\s|$)/u.test(head)
+      const isRange = /(?:^|\s)\d{1,2}(?:st|nd|rd|th)?\s+(?:\S+\s+)?(?:se|to|-)\s+\d{1,2}(?:st|nd|rd|th)?(?=\s|$)|(?:^|\s)(?:range_\S+|dowlist_\S+)(?=\s|$)|(?:^|\s)(?:se|from)\s+(?:\S+\s+){0,3}(?:tak|till|to|until)(?=\s|$)|(?:\d+|ek|do|teen|char|chaar|paanch|panch)\s*(?:din|dino|days?|दिन)(?=\s|$)|(?:^|\s)(?:hafte|hafta|week)(?=\s|$)/u.test(head)
         || /(?:^|\s)(?:range_\S+|dowlist_\S+)(?=\s|$)/u.test(pt.slice(0, opAt + 40));
       const headDay = new RegExp(`(?:^|\\s)${WDX}(?=\\s|$)`, 'u').test(head);
       const KEEP = '(?:nahi|nahin|na|mat|rakh\\S*|rahega|rahegi|rehne|rahne|normal|chalega|chalu|wapas|bina|chhod\\S*|chod\\S*|छोड\\S*|hata\\S*|nikal\\S*|नहीं|मत)';
       const EXCL = '(?:bina|chhod\\S*|chod\\S*|छोड\\S*|hata\\S*|nikal\\S*)';
       const ownMeal = (frag) => /(?:^|\s)(?:lunch|dinner|both_meals|लंच|डिनर)(?=\s|$)/u.test(frag);
       const fragAt = (m) => { const before = tail.slice(0, m.index); const from = Math.max(before.lastIndexOf(' aur '), before.lastIndexOf(' and '), before.lastIndexOf(' , ')); return tail.slice(from < 0 ? 0 : from, m.index + m[0].length) + ' ' + tail.slice(m.index + m[0].length).split(/\s(?:aur|and|,)\s/u)[0]; };
+      const ALSO_OK = (frag) => /(?:^|\s)(?:bhi|भी)(?=\s|$)/u.test(frag) && !/(?:^|\s)(?:normal|rakh\S*|rahega|rahegi|chalega|chalu|wapas|rehne|rahne|bina|chhod\S*|chod\S*|hata\S*|nikal\S*|sirf|bas|ya|or)(?=\s|$)/u.test(frag);
+      const inHead = (m) => m.index < headEnd - opAt - 1;   // still inside the instruction's own clause
       let unsafe = false;
+      // a day inside the instruction's own clause, after the instruction, with keep/negation ("dinner band, sab theek, monday ka dinner normal" said as one breath) → ask
+      if ([...tail.matchAll(new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}${KEEP}(?=\\s|$)`, 'gu'))].some(m => inHead(m) && !/^\s*\S+\s+(?:se|from)\s+(?:phir\s+|fir\s+)?(?:normal|chalu|chaalu|wapas|shuru|start)(?=\s|$)/u.test(m[0]))) unsafe = true;   // "monday se phir chalu" is a resume
       // R1 ("teen din ke liye band, kal se": the range's own start said after it is fine)
-      if (isRange && [...tail.matchAll(new RegExp(`(?:^|\\s)${WDX}(?=\\s|$)`, 'gu'))].some(m => headDay || !/^\s+(?:se|from)(?=\s|$)/u.test(tail.slice(m.index + m[0].length)))) unsafe = true;
+      if (isRange && [...tail.matchAll(new RegExp(`(?:^|\\s)${WDX}(?=\\s|$)`, 'gu'))].some(m => (headDay || !/^\s+(?:se|from)(?=\s|$)/u.test(tail.slice(m.index + m[0].length))) && !ALSO_OK(fragAt(m)) && m.index + 1 > headEnd - opAt - 1)) unsafe = true;
       else if (!headDay && new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}${KEEP}(?=\\s|$)`, 'u').test(tail)) unsafe = true;  // R2
       else {                                                                                                                     // R3
         if (new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}${EXCL}(?=\\s|$)`, 'u').test(tail)) unsafe = true;
-        if ([...tail.matchAll(new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}(?:nahi|nahin|na|mat|नहीं|मत)(?=\\s|$)`, 'gu'))].some(m => !ownMeal(fragAt(m)))) unsafe = true;
+        if ([...tail.matchAll(new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}(?:nahi|nahin|na|mat|नहीं|मत)(?=\\s|$)`, 'gu'))].some(m => !ownMeal(fragAt(m)) && !(ALSO_OK(fragAt(m)) && !inHead(m)))) unsafe = true;
       }
-      if (new RegExp(`(?:^|\\s)(?:sirf|bas|only|just)\\s+(?:\\S+\\s+)?${WD}(?=\\s|$)|(?:^|\\s)(?:ya|or)\\s+(?:phir|fir|else)(?=\\s|$)`, 'u').test(tail)) unsafe = true;
+      if (new RegExp(`(?:^|\\s)(?:sirf|bas|only|just)\\s+(?:\\S+\\s+)?${WD}(?=\\s|$)|(?:^|\\s)(?:ya|or)\\s+(?:phir|fir|else)(?=\\s|$)|(?:^|\\s)(?:ya|or|या)\\s+(?:phir\\s+|fir\\s+)?${WDX}(?=\\s|$)`, 'u').test(tail)) unsafe = true;
       if (unsafe) return { intent: 'unclear', changes: [], question: 'correction' };
     }
     // "kal ya monday", "monday ya friday": either day → ask
@@ -478,7 +484,7 @@ function explicitDate(c, today) {
 
 const DOW_ALL = DOW.map(([alts]) => alts).join('|');
 const DOW_LONG = DOW.flatMap(([alts]) => alts.split('|').filter(a => a.length > 3)).join('|');   // pairs use full names only ("mon", "fri" alone are too easy to mishear)
-const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_LONG})(?:\\s*(?:aur|and|और|&|,|\\+|ya|or|या)?\\s*(?:${DOW_LONG}))+(?=\\s|$)`, 'gu');
+const DOW_RUN = new RegExp(`(?<=^|\\s)(?<!(?:se|from|to|tak|till)\\s)(?:${DOW_LONG})(?:\\s*(?:aur|and|और|&|ya|or|या)?\\s*(?:${DOW_LONG}))+(?=\\s|$)`, 'gu');
 const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_LONG})(?=\\s|$)`, 'gu');
 // a weekday pair or list next to "se/tak/baad/week/har": not just those days → ask
 const DOW_QUAL = /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz|hafte|hafta|week|weeks)(?=\s|$)|(?:dowlist_[a-g]+|range_dow_[a-h]+)\s+(?:\S+\s+){0,3}(?:se|from|tak|till|until|baad|bad|after|onwards)(?=\s|$)|(?:^|\s)(?:aage|aagey|onwards)(?=\s|$)/u;
@@ -518,6 +524,15 @@ function findDates(c, today) {
   // two different day words in one breath ("aaj dinner nahi kal bhi nahi"), we don't merge or pick → ask
   const dayWords = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(c)).length;
   if (dayWords > 1) return 'unread';
+  // "kal lunch nahi lengi monday dinner nahi": a relative day and a weekday in one breath → ask
+  if (dayWords === 1) {
+    const rel = wb('parson|parso|parsoon|परसों|परसो').test(c) ? addDays(today, 2) : wb('kal|kl|tomorrow|tmrw|कल').test(c) ? addDays(today, 1) : today;
+    const relDow = new Date(`${rel}T00:00:00Z`).getUTCDay();
+    // "kal Sunday hai" (kal is Sunday) and a resume "monday se phir chalu" are fine
+    if (DOW.some(([alts, dow]) => dow !== relDow && new RegExp(`(?:^|\\s)(?:${alts})(?!\\s+(?:se|from)\\s+(?:phir\\s+|fir\\s+)?(?:normal|chalu|chaalu|wapas|shuru|start)(?=\\s|$))(?=\\s|$)`, 'u').test(c))) return 'unread';
+  }
+  // "sat ko", "sun bhi": short day names we don't read on their own ("sun" alone is "listen") → ask
+  if (/(?:^|\s)(?:sat|sun)\s+(?:ko|ka|ki|ke|bhi|wala|wale|wali|tak|se)(?=\s|$)/u.test(c)) return 'unread';
   // open-ended "kal se" / "from Monday" (no "tak", no duration) is a plan change, not a day → ask (resuming is fine)
   if (/(?:^|\s)(?:se|from)(?=\s)/u.test(c) && !/(?:^|\s)(?:normal|wapas|vapas|chalu|as usual)(?=\s|$)/u.test(c) && !/(?:^|\s)(?:tak|till|until|to)(?=\s|$)/u.test(c) && !new RegExp(`${NUM_RE}\\s*(din|dino|days?|दिन)`, 'u').test(c) && !/(hafte|hafta|week)/u.test(c) && !RESUME.test(c)) {
     if (/(?:^|\s)(?:kal|aaj|parson|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar)\s+se(?=\s|$)|(?:^|\s)from\s+(?:tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/u.test(c)) return 'unread';
@@ -526,7 +541,7 @@ function findDates(c, today) {
   // two weekdays: "Monday se Friday tak" is a range; any other pair we can't read safely
   const days = DOW.map(([alts, dow]) => { const m = c.match(wb(alts)); return m ? { dow, at: m.index } : null; }).filter(Boolean).sort((a, b) => a.at - b.at);
   if (days.length > 1) {
-    if (days.length === 2 && /(?:^|\s)(se|from)(?=\s)/u.test(c) && /(?:^|\s)(tak|to)(?=\s|$)/u.test(c)) {
+    if (days.length === 2 && ((/(?:^|\s)(se|from)(?=\s)/u.test(c) && /(?:^|\s)(tak|to)(?=\s|$)/u.test(c)) || /^\s+(?:ko\s+)?(?:to|till|se|-)\s*$/u.test(c.slice(days[0].at + c.slice(days[0].at).match(/^\s*\S+/u)[0].length, days[1].at)))) {
       const start = nextWeekday(today, days[0].dow); let end = nextWeekday(today, days[1].dow); if (end < start) end = addDays(end, 7);
       return { start, end };
     }

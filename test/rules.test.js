@@ -452,3 +452,16 @@ test('code review 15: qualifiers depend on what the instruction said (range / no
   for (const t of ['Neha ka kal lunch band, monday se normal', 'Neha ka kal dinner band, friday ko normal aa jaungi', 'Neha ka kal lunch cancel aur monday ko dinner nahi chahiye',
     'Neha ka monday cancel, tuesday cancel, wednesday normal', 'Kunal teen din ke liye khana band kar do kal se', 'नेहा का कल लंच बंद सोमवार से फिर चालू']) assert.equal(ready(t), true, t);
 });
+
+test('code review 16: abbreviations, bare day numbers, "to" ranges, kal + weekday, "ya monday"; "bhi" second instructions save', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['Neha thu lunch cancel, sat bhi', 'Neha kal lunch band, sat ko nahi', 'Neha kal lunch band, tues ko nahi', 'Neha kal lunch band, budh ko nahi',
+    'Neha 3 dec ka lunch cancel, 4 ka bhi', 'Neha kal lunch nahi lengi monday dinner nahi', 'Neha kal lunch nahi chahiye ya monday', 'Neha ka lunch cancel monday bhi nahi',
+    'Neha ka lunch cancel monday se friday wednesday ko mat', 'Neha ka lunch cancel monday se friday, wednesday ko lunch rakhna']) assert.equal(ready(t), false, t);
+  for (const t of ['Neha kal lunch nahi chahiye, monday ko bhi nahi chahiye', 'Neha kal lunch mat bhejna, monday ko bhi mat bhejna', 'Neha kal aur parson lunch band, tuesday ko bhi',
+    'Neha lunch band kal, monday ko normal', 'Neha dinner double kal, monday normal', 'kunal bol raha hu kal sunday hai na lunch mat bhejna', 'Aunty sun, monday ko Neha ka lunch cancel']) assert.equal(ready(t), true, t);
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.start, c.end]);
+  assert.deepEqual(rows('Neha mon lunch cancel, thurs ko bhi'), [['2026-11-30', '2026-11-30'], ['2026-12-03', '2026-12-03']]);
+  assert.deepEqual(rows('Neha no lunch monday to wednesday'), [['2026-11-30', '2026-12-02']]);
+});
