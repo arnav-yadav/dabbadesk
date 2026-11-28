@@ -445,6 +445,10 @@ export function parseRules(text, customers, { today, contextDate = null, context
     for (const m of dayMentions(t, today)) if (!covered(m)) return { intent: 'unclear', changes: [], question: 'date' };
     // a cancel was said but nothing on the card cancels or notes anything ("dinner cancel … 2 roti kam") → ask
     if (/(?:^|\s)(?:cancel|cancelled|band|bandh|skip|कैंसल|कैंसिल|बंद)(?=\s|$)/u.test(t) && !changes.some(c => c.dabbas?.value === 0 || c.note)) return { intent: 'unclear', changes: [], question: 'not_understood' };
+    // "…, note: guests": a note was said but none reached the card → ask
+    if (/(?:^|\s)(?:note|नोट)\s*:?(?=\s|$)/u.test(t) && !changes.some(c => c.note)) return { intent: 'unclear', changes: [], question: 'item' };
+    // "aaj band, kal chalu, bina pyaaz": a note said around a return — for which day? → ask
+    if (changes.some(c => c.note) && changes.some(c => c.dabbas?.value === 0) && /(?:^|\s)(?:kal|parson|parso|aaj|monday|tuesday|wednesday|thursday|friday|saturday|sunday|कल|परसों)\s+(?:se\s+)?(?:phir\s+)?(?:wapas|vapas|chalu|chaalu|normal|shuru)(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'not_understood' };
     // a roti change on a meal that is being cancelled ("dinner cancel … 2 roti kam"): which meal? → ask
     if (changes.some(c => c.dabbas?.value === 0 && c.extra)) return { intent: 'unclear', changes: [], question: 'quantity' };
     // a resume that leaves a gap ("aaj cancel, tuesday se phir se chalu": and Sunday, Monday?) → ask
@@ -502,6 +506,7 @@ function dayMentions(t, today) {
     const resumeAfter = (i, len) => {
       const m = part.slice(i + len).match(/^\s+((?:\S+\s+){0,3}?)(normal|chalu|chaalu|wapas|vapas|shuru|start|resume|payment|pay|paise|bill|hisaab|salary|fees|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai|hain|है|हैं|आऊंगी|आऊंगा|पेमेंट)(?=\s|$)/u);
       if (!m) return false;
+      if (/^\s*(?:\S+\s+){0,2}?(?:nahi|nahin|na|mat|not|नहीं|मत)(?=\s|$)/u.test(part.slice(i + len + m[0].length))) return false;   // "kal wapas nahi aaungi"
       return !/^(?:hai|है)/u.test(m[2]) || !REASON_BUSY.test(` ${m[1]} `);   // "monday ko stop hai" is not a reason
     };
     const payBefore = (i) => /(?:^|\s)(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)\s+(?:\S+\s+){0,2}$/u.test(part.slice(0, i + 1));
@@ -690,7 +695,7 @@ function findDates(c, today) {
     if (m) { const off = (w) => (/^(?:aaj|आज)$/u.test(w) ? 0 : /^(?:kal|कल)$/u.test(w) ? 1 : 2); if (off(m[2]) > off(m[1])) return { start: addDays(today, off(m[1])), end: addDays(today, off(m[2])) }; return 'unread'; } }
   // a relative day said as a return ("aaj band, kal wapas aa jaungi") is not a second day for this change
   const dayWordsRaw = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(c)).length;
-  const cNoReturn = dayWordsRaw < 2 ? c : c.replace(/(?:^|\s)(?:kal|kl|tomorrow|parson|parso|कल|परसों)\s+(?:se\s+)?(?:phir\s+)?(?:wapas|vapas|normal|chalu|chaalu)(?:\s+(?:aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aayegi|aayega|ho\s+jayega|kar\s+dena))?(?=\s|$)/gu, ' ');
+  const cNoReturn = dayWordsRaw < 2 ? c : c.replace(/(?:^|\s)(?:kal|kl|tomorrow|parson|parso|कल|परसों)\s+(?:se\s+)?(?:phir\s+)?(?:wapas|vapas|normal|chalu|chaalu)(?:\s+(?:aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aayegi|aayega|ho\s+jayega|kar\s+dena))?(?!\s+(?:\S+\s+){0,2}?(?:nahi|nahin|na|mat|not|नहीं|मत)(?=\s|$))(?=\s|$)/gu, ' ');
   const dayWords = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(cNoReturn)).length;
   if (dayWords > 1) return 'unread';
   // "kal lunch nahi lengi monday dinner nahi": a relative day and a weekday in one breath → ask

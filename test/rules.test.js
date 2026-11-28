@@ -599,3 +599,10 @@ test('relative ranges ("kal se parson tak") and a return said with the cancel ("
   assert.deepEqual(rows('आंटी देव बोल रहा हूं कल लंच कैंसल कर दो और परसों से फिर चालू कर देना'), [['Dev', '2026-11-29', '2026-11-29', 0], ['Dev', '2026-11-30', '2026-11-30', 'resume']]);
   for (const t of ['Neha ka parson se kal tak lunch band', 'Neha aaj dinner nahi kal bhi nahi', 'Neha lunch off kal wapas aayegi']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('review 26: a negated return is not a return; a note around a return asks; "note:" that saves nothing asks', () => {
+  const ctx = setup();
+  for (const t of ['Neha aaj lunch band kal wapas nahi aaungi', 'Neha kal wapas nahi aaungi aaj band', 'Neha aaj lunch band kal chalu nahi', 'Neha aaj lunch band kal normal nahi hoga',
+    'Neha aaj lunch band kal chalu bina pyaaz', 'Neha aaj dinner band kal wapas aaungi kam teekha', 'Neha ka kal lunch nahi, note: guests']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.equal(prep(ctx, 'Neha aaj lunch band kal wapas aa jaungi').ready, true);
+});
