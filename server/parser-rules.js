@@ -54,7 +54,7 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
     // "एक तारीख", "teen tareekh": a number word before a date word is a day number
-    .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das)\s+(तारीख|तारिख|tareekh|tarikh|tarik)(?=\s|$)/gu, (m, n, w) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n]} ${w}`)
+    .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das)\s+(तारीख|तारिख|tareekh|tarikh|tarik|तक|tak)(?=\s|$)/gu, (m, n, w) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n]} ${w}`)
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
 }
@@ -97,7 +97,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -579,6 +579,8 @@ const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_LONG})(?=\\s|$)`, 'gu');
 const DOW_QUAL = /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz|hafte|hafta|week|weeks)(?=\s|$)|(?:dowlist_[a-g]+|range_dow_[a-h]+)\s+(?:\S+\s+){0,3}(?:se|from|tak|till|until|baad|bad|after|onwards)(?=\s|$)|(?:^|\s)(?:aage|aagey|onwards)(?=\s|$)/u;
 const dowOf = (w) => DOW.find(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w))[1];
 function findDates(c, today) {
+  // a date that belongs to a payment ("1 tareekh ko payment kar dungi") is not the day of the change → ask
+  if (new RegExp(`(?:^|\\s)\\d{1,2}\\s*(?:tareekh|tarikh|date|${Object.keys(MONTHS).join('|')})?\\s*(?:ko\\s+|को\\s+)?(?:\\S+\\s+)?(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)(?=\\s|$)|(?:^|\\s)(?:payment|salary|paise|bill|fees|पेमेंट|पैसे|सैलरी|बिल)\\s+(?:\\S+\\s+)?\\d{1,2}(?=\\s|$)`, 'u').test(c)) return 'unread';
   if (/dowpair_unread/.test(c)) return 'unread';
   const todayDow = new Date(`${today}T00:00:00Z`).getUTCDay();
   // "agle monday" (this coming one, or the week after?) and a weekday that is today ("saturday" said on a Saturday) → ask

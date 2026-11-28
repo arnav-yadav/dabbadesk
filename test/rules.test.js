@@ -517,3 +517,11 @@ test('round 6 (unseen everyday): Hindi-script day numbers and kal aur parson, re
   assert.deepEqual(rows('नमस्ते आंटी मैं नेहा बोल रही हूं कल का लंच कैंसल कर दीजिए सोमवार को टेस्ट है'), [['Neha', '2026-11-29', '2026-11-29', 'lunch']]);
   for (const t of ['नेहा कल लंच कैंसल सोमवार को स्टॉप है', 'नेहा परसों डिनर कैंसल 1 तारीख', 'Neha parson dinner cancel 1 tareekh ko bhi', 'Neha kal se 27 tareekh tak lunch band']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('code review 20: a payment date is never the day of the change; "tab tak" and "है तक" ask', () => {
+  const ctx = setup();
+  for (const t of ['Neha 1 tareekh ko payment aayega tab tak lunch band', 'Neha 1 tareekh ko payment kar dungi lunch bhi cancel', 'Neha 1 tareekh ko payment kar dungi, dinner band',
+    'नेहा एक तारीख को पेमेंट कर दूंगी लंच बंद', 'Neha 1 tareekh ko payment kar dungi, Aman ka bhi band', 'नेहा एक तारीख को पेमेंट करूंगी परसों से लंच बंद पांच तक', 'नेहा कल से है तक लंच बंद'])
+    assert.equal(prep(ctx, t).ready, false, t);
+  assert.equal(prep(ctx, 'hi aunty isha here 1 tareekh ko payment kar dungi aur kal lunch cancel kar dena').ready, true);
+});
