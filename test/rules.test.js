@@ -810,3 +810,9 @@ test('review 6: "dal zyada dena" keeps extra dal; two items before an amount ask
   assert.deepEqual(parse('Neha kal dal zyada dena chawal kam', ctx.customers).changes.map(c => c.note?.value), ['extra dal · kam chawal']);
   for (const t of ['Neha kal dal chawal extra daal dena', 'Priya abhi lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
 });
+
+test('review 7: a roti change beside a negation asks; ". Priya double" is not a sign-off', () => {
+  const ctx = setup();
+  for (const t of ['Vivek lunch +1 roti nahi chahiye kal', 'Vivek lunch me 1 roti extra nahi chahiye kal', 'Neha +1 roti kal dinner mat', 'Vivek lunch +1 roti kam kal']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.ok(!parse('Neha ka lunch kal band. Priya double', ctx.customers).changes.some(c => c.who === 'Neha' && c.dabbas?.value === 2));
+});

@@ -94,7 +94,7 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)\+\s*(\d{1,2})\s+(roti|rotis|रोटी)(?=\s|$)/gu, ' $1 $2 extra').replace(/(?<=^|\s)ld(?=\s|$)/gu, 'lunch aur dinner')
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim()
-    .replace(/\s*\.\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s*\.?$/u, (m, w) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|cancel|band|nahi|mat|please|pls|thanks|thx|ok|okay|ji|aunty|bhi|hai)(?=\s|$)/u.test(w) ? m : ` , ${w}`));
+    .replace(/\s*\.\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s*\.?$/u, (m, w) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|cancel|band|nahi|mat|please|pls|thanks|thx|ok|okay|ji|aunty|bhi|hai)(?=\s|$)/u.test(w) || w.split(' ').some(x => COMMAND_WORDS.has(x) || NUM[x] !== undefined || /\d/.test(x)) ? m : ` , ${w}`));
 }
 
 // Guards: when a sentence corrects itself, negates an instruction, asks a question, talks about the past, hedges,
@@ -410,6 +410,9 @@ export function parseRules(text, customers, { today, contextDate = null, context
       ops = null; if (who) carry = { ...carry, who }; if (dates) reasonDate = true; continue;   // a reason: skip it (it may name the person)
     }
     if (ops === 'conflict') return ask('quantity');
+    // "1 roti extra nahi chahiye", "+1 roti mat bhejna", "roti extra … kam": a roti change next to a negation (or both more and less) → ask
+    if (ops?.extra && !ops.note && (/(?:^|\s)(?:nahi|nahin|nai|na|naa|mat|mt|matt|hata\S*|ruk\S*|rok\S*|band|bandh|tak|नहीं|नही|मत|ना|बंद)(?=\s|$)/u.test(clause)
+      || (/(?:^|\s)(?:extra|zyada|jyada|more|एक्स्ट्रा|ज्यादा)(?=\s|$)/u.test(clause) && /(?:^|\s)(?:kam|less|कम)(?=\s|$)/u.test(clause)))) return ask('quantity');
     // "Neha parson L 2 D nahi", "lunch kam dinner band": a count and a cancel for two meals in one breath → which goes where? ask
     if (LUNCH.test(clause) && DINNER.test(clause) && CANCEL.test(clause) && new RegExp(`(?:lunch|dinner|लंच|डिनर)\\s+(?:(?:mein|me|में)\\s+)?(?:\\d+|${NUM_WORD}|kam|extra|zyada|double)(?=\\s|$)|(?:^|\\s)(?:\\d+|${NUM_WORD})\\s+(?:dabba|dabbe|roti|rotis|tiffin|डब्बा|डब्बे|रोटी)(?=\\s|$)`, 'u').test(clause)) return ask('quantity');
     // "kal 3 dabba lunch 2 dabba dinner": two counts for two meals in one breath → ask (we'd apply one to both)
