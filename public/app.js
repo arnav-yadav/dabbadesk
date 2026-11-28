@@ -377,7 +377,7 @@ function viewPacker() {
   ${list.length > 20
     ? `<div class="segbar solid" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${packedN}"><span><i style="width:${list.length ? (packedN / list.length) * 100 : 0}%"></i></span></div>`
     : `<div class="segbar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${packedN}">${list.map((r, i) => `<i class="${i < packedN ? 'f' : ''}"></i>`).join('') || '<i></i>'}</div>`}
-  ${checks.length ? `<div class="alerts">${checks.map(r => `<div class="alert-card row needs">${icon('warning-circle', 'fill')}<div class="t"><b>${esc(r.name)} ${r.dabbas === 0 ? t('take_out') : t('recheck')}</b><small>${t('packed_earlier')}: ${dabbaCount(r.packed_dabbas ?? 0)}${r.packed_extra ? ` ${rotiTxt(r.packed_extra)}` : ''} → ${t('changed').toLowerCase()}: ${dabbaCount(r.dabbas)}${r.extra ? ` ${rotiTxt(r.extra)}` : ''}</small>${(r.note ?? null) !== (r.packed_note ?? null) && r.dabbas > 0 ? noteChip(r.note ? r.note : t('note_removed'), 'hot') : ''}</div><button class="btn" data-action="check" data-id="${r.customer_id}">${t('done_btn')}</button></div>`).join('')}</div>` : ''}
+  ${checks.length ? `<div class="alerts">${checks.map(r => `<div class="alert-card row needs">${icon('warning-circle', 'fill')}<div class="t"><b>${esc(r.name)}${r.dabbas === 0 ? t('take_out') : t('recheck')}</b><small>${t('packed_earlier')}: ${dabbaCount(r.packed_dabbas ?? 0)}${r.packed_extra ? ` ${rotiTxt(r.packed_extra)}` : ''} → ${t('changed').toLowerCase()}: ${dabbaCount(r.dabbas)}${r.extra ? ` ${rotiTxt(r.extra)}` : ''}</small>${(r.note ?? null) !== (r.packed_note ?? null) && r.dabbas > 0 ? noteChip(r.note ? r.note : t('note_removed'), 'hot') : ''}</div><button class="btn" data-action="check" data-id="${r.customer_id}">${t('done_btn')}</button></div>`).join('')}</div>` : ''}
   <h2 class="sec-title">${t('day_dabbe')}<small>${packedN}/${list.length}</small></h2>
   ${findBox(list.length)}
   <ul class="rows pack">${list.length ? list.map(r => `<li class="row ${r.packed ? 'done' : ''}">
@@ -425,14 +425,14 @@ function sampleNotes() {
   return `<div class="samples"><div class="samples-head"><b>${t('sample_notes')}</b><small>${t('sample_hint')}</small></div>
     ${SAMPLE_NOTES.map((n, i) => `<button class="wa-note" data-action="sample-note" data-i="${i}">
       <span class="wa-play">${icon('waveform', 'bold')}</span>
-      <span class="wa-body"><b>${n.from ? esc(n.from) : t('unknown_number')}<em>0:0${n.secs}</em></b><span class="wa-text">“${esc(n.text)}”</span></span>
+      <span class="wa-body"><b>${n.from ? esc(n.from) : t('unknown_number')}<em>0:0${n.secs}</em></b><span class="wa-text">"${esc(n.text)}"</span></span>
     </button>`).join('')}</div>`;
 }
 
 function historyItem(e) {
   const time = new Date(e.at).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', hour12: false });
   let what = esc(e.kind);
-  const rowsText = (list) => (list || []).map(a => `${esc(a.name)} · ${shortDate(a.date)} ${mealName(a.meal)}: ${a.before.dabbas}→${a.after.dabbas} ${t('dabba')}${a.before.extra !== a.after.extra ? `, ${t('roti')} ${signed(a.before.extra)}→${signed(a.after.extra)}` : ''}${(a.after.note ?? null) !== (a.before.note ?? null) ? ` · “${esc(a.after.note || t('note_removed'))}”` : ''}${a.needs_check ? ' ⚠' : ''}`).join('<br>') || t('nothing_changed');
+  const rowsText = (list) => (list || []).map(a => `${esc(a.name)} · ${shortDate(a.date)} ${mealName(a.meal)}: ${a.before.dabbas}→${a.after.dabbas} ${t('dabba')}${a.before.extra !== a.after.extra ? `, ${t('roti')} ${signed(a.before.extra)}→${signed(a.after.extra)}` : ''}${(a.after.note ?? null) !== (a.before.note ?? null) ? ` · "${esc(a.after.note || t('note_removed'))}"` : ''}${a.needs_check ? ' ⚠' : ''}`).join('<br>') || t('nothing_changed');
   if (e.kind === 'changes_applied') what = rowsText(e.detail.applied);
   if (e.kind === 'change_undone') what = `<b>${t('undone')}</b><br>${rowsText(e.detail.applied)}`;
   // a saved change can be taken back from history too (the server refuses if it changed again since)
@@ -772,7 +772,7 @@ function opText(ch) {
   if (ch.extra?.op === 'set') parts.push(`${t('op_extra_set')} ${ch.extra.value}`);
   if (ch.extra?.op === 'total') parts.push(`${t('op_total')} ${ch.extra.value} ${t('roti')}`);
   if (ch.note?.op === 'clear') parts.push(t('note_removed'));
-  else if (ch.note?.value) parts.push(`“${ch.note.value}”`);
+  else if (ch.note?.value) parts.push(`"${ch.note.value}"`);
   return parts.join(' · ');
 }
 const ISSUE_TEXT = () => ({ date: t('issue_date'), date_past: t('issue_date'), date_range: t('issue_date'), meal: t('issue_meal'), quantity: t('issue_quantity'), extra_below_zero: t('issue_below_zero'), note: t('issue_note'), no_dabba: t('issue_no_dabba'), not_taken: t('issue_not_taken'), not_in_plan_add: t('issue_not_in_plan_add') });
@@ -887,7 +887,7 @@ function changeBlock(ch, i, today) {
   const st = changeState(ch);
   const head = ch.customer
     ? `<div class="main"><span class="lid" ${st ? `data-state="${st}"` : ''}>${initial(ch.customer.name)}</span><div class="t"><b>${esc(ch.customer.name)}</b><small>${esc(opText(ch))}</small></div>${deltaHtml(ch)}</div>`
-    : `<div class="who-pick"><p class="ask">${icon('question', 'fill')}${ch.candidates.length ? `${t('which_one')} “${esc(ch.who)}”` : ch.who ? `“${esc(ch.who)}” ${t('not_in_list')}` : t('who')}</p>
+    : `<div class="who-pick"><p class="ask">${icon('question', 'fill')}${ch.candidates.length ? `${t('which_one')} "${esc(ch.who)}"` : ch.who ? `"${esc(ch.who)}" ${t('not_in_list')}` : t('who')}</p>
         ${ch.candidates.length ? `<div class="chips">${ch.candidates.map(c => `<button class="chip" data-action="pick-who" data-i="${i}" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`
         : `<select data-action="pick-who-select" data-i="${i}"><option value="">${t('pick_customer')}…</option>${(S.customerList || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>`}
         <p class="muted small" style="margin-top:8px">${esc(opText(ch))}</p></div>`;
@@ -896,7 +896,7 @@ function changeBlock(ch, i, today) {
   const previewLine = (r) => [
     r.before.dabbas !== r.after.dabbas ? `${r.before.dabbas}→${r.after.dabbas} ${t('dabba')}` : '',
     r.before.extra !== r.after.extra ? `${r.before.roti ?? signed(r.before.extra)}→${r.after.roti ?? signed(r.after.extra)} ${t('roti')}` : '',
-    (r.before.note ?? null) !== (r.after.note ?? null) ? `“${r.after.note || t('note_removed')}”` : '',
+    (r.before.note ?? null) !== (r.after.note ?? null) ? `"${r.after.note || t('note_removed')}"` : '',
   ].filter(Boolean).join(', ') || '=';
   const preview = ch.rows.length > 1 ? `<ul class="preview">${ch.rows.slice(0, 8).map(r => `<li>${shortDate(r.date)} ${mealName(r.meal)}: ${esc(previewLine(r))}${r.packed ? ' ⚠' : ''}</li>`).join('')}${ch.rows.length > 8 ? `<li>+${ch.rows.length - 8}…</li>` : ''}</ul>` : '';
   return `
