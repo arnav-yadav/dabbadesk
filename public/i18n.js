@@ -175,7 +175,7 @@ const T = {
   issue_note: ['नोट खाली है', 'Note khali hai', 'The note is empty'],
   dabba_extra: ['डब्बा एक्स्ट्रा', 'dabba extra', 'extra dabba'],
   issue_not_taken: ['ये खाना इनके प्लान में नहीं है, बंद करने को कुछ नहीं', 'Ye khana inke plan mein nahi hai, band karne ko kuch nahi', 'They don\'t take this meal, so there is nothing to cancel'],
-  issue_not_in_plan_add: ['इस खाने का डब्बा नहीं जाता, रोटी किस पर बदलें?', 'Is khane ka dabba nahi jaata, roti kis par badlein?', 'No dabba goes for this meal, so there is no roti to change'],
+  issue_not_in_plan_add: ['इस खाने का डब्बा इनके प्लान में नहीं है। ग्राहक सूची में प्लान बदलें', 'Is khane ka dabba inke plan mein nahi hai. Customers mein plan badlein', 'This meal is not in their plan. Change the plan in Customers'],
   op_total: ['कुल', 'Kul', 'Total'],
   roti_price: ['एक्स्ट्रा रोटी का दाम', 'Extra roti ka daam', 'Price per extra roti'],
   roti_price_note: ['ग्राहक की आम रोटी से ज़्यादा रोटी हिसाब में जुड़ती हैं। कम रोटी पर पैसे नहीं घटते।', 'Customer ki aam roti se zyada roti hisaab mein judti hain. Kam roti par paise nahi ghat-te.', 'Roti above a customer\'s usual count are added to the bill. Fewer roti are not refunded.'],

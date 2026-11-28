@@ -335,6 +335,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
       ops = null; if (who) carry = { ...carry, who }; if (dates) reasonDate = true; continue;   // a reason: skip it (it may name the person)
     }
     if (ops === 'conflict') return ask('quantity');
+    // "1 extra tiffin": which meal? ("tiffin"/"khana" alone isn't a meal for an add)
+    if (ops?.dabbas?.op === 'add' && !carry.meals && !(LUNCH.test(clause) || DINNER.test(clause) || /(?:^|\s)(?:both_meals|dono|both|दोनों)(?=\s|$)/u.test(clause))) return ask('meal');
     { const cl = okMeal ? clause.replace(okMeal[0], ' ') : clause;
       if (ops?.dabbas?.value === 0 && LUNCH.test(cl) && DINNER.test(cl) && /(?:^|\s)(?<!(?:mat|na|nahi|nahin|मत|नहीं)\s)(?:bhejna|bhejo|bhej|bhejiye|chahiye|dena|dijiye|rakhna|chalu|chaalu|haan|chalega|भेजना|भेजो|भेज|भेजिए|दीजिए|देना|चाहिए)(?=\s|$)/u.test(cl)) return ask('not_understood'); }   // "lunch nahi dinner bhejna"
     // "dinner cancel kar do lunch rehne do": "rehne do" can mean "skip it" or "leave it as is" → with both meals named, ask
@@ -827,7 +829,14 @@ function findCountOps(c) {
   // "ek extra dabba", "1 dabba extra", "ek aur dabba", "एक एक्स्ट्रा डब्बा": one MORE than usual (add); without a number → ask
   {
     const addM = c.match(new RegExp(`(?:^|\\s)${NUM_RE}\\s+(?:extra|aur|more|zyada|jyada|एक्स्ट्रा|और|ज़्यादा)\\s+${dabba}(?=\\s|$)|(?:^|\\s)${NUM_RE}\\s*${dabba}\\s+(?:extra|zyada|jyada|aur|more|एक्स्ट्रा|ज़्यादा)(?=\\s|$)`, 'u'));
-    if (addM) { if (CANCEL.test(c)) return 'conflict'; ops.dabbas = { op: 'add', value: num(addM[1] ?? addM[3]) }; }
+    if (addM) {
+      const n = num(addM[1] ?? addM[3]);
+      // a cancel, or both meals named in one breath ("lunch ek dabba extra dinner ki chhutti"), or zero → ask
+      if (CANCEL.test(c) || !(n >= 1) || (LUNCH.test(c) && DINNER.test(c) && !/both_meals/.test(c))) return 'conflict';
+      ops.dabbas = { op: 'add', value: n };
+    }
+    // "ek dabba kam", "1 tiffin less": one fewer than usual — not something we change by count → ask
+    else if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*${dabba}\\s+(?:kam|less|कम)(?=\\s|$)|(?:^|\\s)${NUM_RE}\\s+(?:kam|less|कम)\\s+${dabba}(?=\\s|$)`, 'u').test(c)) return 'vague';
     else if (new RegExp(`(extra|aur|zyada|more|एक्स्ट्रा)\\s*${dabba}|${dabba}\\s*(extra|zyada)`, 'u').test(c)) return 'conflict';
   }
   if (/(?:^|\s)double(?=\s|$)/u.test(c) && (CANCEL.test(c.replace(/(?:^|\s)double(?=\s|$)/gu, ' ')))) return 'conflict';

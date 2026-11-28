@@ -350,7 +350,7 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     // "Meera ka kal lunch band" when Meera only takes dinner: nothing to cancel — say so instead of a no-op "pehle se" card
     if (customer && dabbas?.op === 'set' && dabbas.value === 0 && rows.length && rows.every(x => x.not_in_plan) && !issues.length) issues.push('not_taken');
     // "Meera kal lunch mein 2 roti extra" (she only takes dinner): roti on a dabba that doesn't go would save nothing → say so
-    if (customer && !issues.length && extra && !dabbas && rows.every(x => customer[x.meal] === 0 && x.before.dabbas === 0)) issues.push('not_in_plan_add');
+    if (customer && !issues.length && ((extra && !dabbas && rows.every(x => customer[x.meal] === 0 && x.before.dabbas === 0)) || (dabbas?.op === 'add' && rows.some(x => customer[x.meal] === 0 && x.before.dabbas === 0)))) issues.push('not_in_plan_add');
     out.changes.push({
       who: ch.who ?? null, customer: customer ? { id: customer.id, name: customer.name } : null,
       candidates: candidates.map(c => ({ id: c.id, name: c.name })), start, end, meals, dabbas, extra, note,

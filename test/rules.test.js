@@ -638,3 +638,10 @@ test('"ek dabba extra" / "ek extra dabba" / "एक एक्स्ट्रा 
   const row = ledger(ctx.db, ctx.kitchen, '2026-11').rows.find(r => r.name === 'Neha');
   assert.equal(row.adjustment, 90);
 });
+
+test('review 28: dabba add needs a number >= 1, a meal, one meal per breath, and a meal in the plan; "ek dabba kam" asks', () => {
+  const ctx = setup();
+  for (const t of ['Neha kal 0 extra dabba lunch', 'Neha kal lunch ek dabba extra dinner ki chhutti', 'Neha kal 1 extra dabba lunch 1 less dinner', 'Neha kal ek tiffin kam',
+    'Neha kal 1 extra tiffin', 'Neha kal ek tiffin aur', 'Meera kal ek extra tiffin', 'Meera kal lunch ek dabba extra', 'Rohit Verma kal dinner ek dabba extra']) assert.equal(prep(ctx, t).ready, false, t);
+  for (const t of ['Neha kal 1 extra tiffin lunch', 'Neha kal lunch ek dabba extra, dinner off', 'Meera kal dinner ek dabba extra']) assert.equal(prep(ctx, t).ready, true, t);
+});
