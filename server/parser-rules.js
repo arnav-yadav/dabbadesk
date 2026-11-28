@@ -115,6 +115,8 @@ export function normalizeText(text) {
     // "डिब्बे", "dibba": the same word as dabba; "+1 roti" = one extra roti; "LD" = both meals
     .replace(/डिब्ब/gu, 'डब्ब').replace(/(?<=^|\s)dibb(a|e|on)(?=\s|$)/gu, 'dabb$1')
     .replace(/(?:^|\s)\+\s*(\d{1,2})\s+(roti|rotis|रोटी)(?=\s|$)/gu, ' $1 $2 extra').replace(/(?<=^|\s)ld(?=\s|$)/gu, 'lunch aur dinner')
+    // "ek dabba aur bhej dena": one MORE dabba (only right before a send verb; "ek dabba aur 2 roti" stays a list)
+    .replace(/(?:^|\s)(ek|1|एक)\s+(dabba|dabbe|tiffin|डब्बा|डब्बे|टिफिन)\s+(?:aur|और)(?=\s+(?:bhej\S*|de|dena|dedo|chahiye|chaiye|भेज\S*|देना|दे|चाहिए)(?:\s|$))/gu, ' $1 $2 extra')
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim()
     .replace(/\s*\.\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s*\.?$/u, (m, w) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|cancel|band|nahi|mat|please|pls|thanks|thx|ok|okay|ji|aunty|bhi|hai)(?=\s|$)/u.test(w) || w.split(' ').some(x => COMMAND_WORDS.has(x) || NUM[x] !== undefined || /\d/.test(x)) ? m : ` , ${w}`));
@@ -483,22 +485,23 @@ export function parseRules(text, customers, { today, contextDate = null, context
       if (OK_WORDS.test(clause)) { carry = { ...carry, who: who ?? carry.who, start: dates?.start ?? carry.start, end: dates?.end ?? carry.end }; continue; }   // "lunch theek hai": nothing to change (its day still counts)
       // "Neha ka lunch rakhna, Aman ka dinner cancel": a keep statement is not "Neha too"
       // (also with no name: "aaj lunch cancel, kal lunch dena" — kal is a send-as-usual day, said for the same person)
-      if (who || (dates && !pending.length)) {
+      if (who || ((dates || (meals && carry.start)) && !pending.length)) {
         // what's left once the name, particles, day and meal words are taken out
         const names = new Set(normalizeName(who ?? '').split(' '));
         const rest = clause.split(/\s+/u).filter(w => w && !names.has(w) && !/^(?:ka|ki|ke|ko|ne|se|bhi|aur|and|liye|tarah|dono|both|both_meals|range_\S+|dowlist_\S+|lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|subah|raat|shaam|dopahar|ka|का|की|के|को|ने|भी|और|लंच|डिनर|खाना|टिफिन|कल|आज|परसों|रात|सुबह|,)$/u.test(w) && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)));
         if (rest.length) {
           // a statement about that person ("Neha ka lunch usual hi / rakhna / theek hai / lenge"): context only, never "Neha too";
           // it also ends any names queued just before it ("Neha aur Aman ka kal lunch rakhna, Priya ka cancel")
-          const KEEP_WORDS = /^(?:rakhna|rakho|rakhiye|chahiye|chaiye|aayega|aayegi|aaega|aana|bhejna|bhejo|bhej|dena|bhejte|rehna|theek|thik|hai|hain|normal|chalega|chalta|rahega|rahegi|rahe|same|usual|wahi|vahi|waisa|vaisa|waise|vaise|hi|jaisa|chal|raha|as|it|is|yahi|ok|okay|fine|lagega|lena|leni|lungi|lunga|legi|lega|lenge|chalu|please|pls|ji|रखना|रखो|चाहिए|आएगा|आएगी|भेजना|ठीक|है|नॉर्मल|चलेगा|चलता|रहेगा|सेम|वैसा|वैसे|ही|वही|जैसा|लेगी|लेंगे|लूंगी|ओके)$/u;
+          const KEEP_WORDS = /^(?:de|rakhna|rakho|rakhiye|chahiye|chaiye|aayega|aayegi|aaega|aana|bhejna|bhejo|bhej|dena|bhejte|rehna|theek|thik|hai|hain|normal|chalega|chalta|rahega|rahegi|rahe|same|usual|wahi|vahi|waisa|vaisa|waise|vaise|hi|jaisa|chal|raha|as|it|is|yahi|ok|okay|fine|lagega|lena|leni|lungi|lunga|legi|lega|lenge|chalu|please|pls|ji|रखना|रखो|चाहिए|आएगा|आएगी|भेजना|ठीक|है|नॉर्मल|चलेगा|चलता|रहेगा|सेम|वैसा|वैसे|ही|वही|जैसा|लेगी|लेंगे|लूंगी|ओके)$/u;
           if (!CANCEL.test(clause) && rest.every(w => KEEP_WORDS.test(w))) {
             if (!who) {
               // only a plain "kal lunch dena / chahiye" for a known customer who takes that meal; "hi", "same", "dono", a time … → not a keep
               const person = customers.find(cu => normalizeName(cu.name) === normalizeName(carry.who ?? speakerWho ?? ''));
-              const plain = clause.split(/\s+/u).every(w => !w || /^(?:ka|ki|ke|ko|lunch|dinner|launch|kal|aaj|parson|parso|का|की|के|को|लंच|डिनर|कल|आज|परसों|dena|dijiye|bhejna|bhejo|bhej|bhejiye|chahiye|chaiye|rakhna|please|pls|ji|aunty|देना|भेजना|भेज|चाहिए|रखना)$/u.test(w) || DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)));
+              const plain = clause.split(/\s+/u).every(w => !w || /^(?:ka|ki|ke|ko|lunch|dinner|launch|kal|aaj|parson|parso|का|की|के|को|लंच|डिनर|कल|आज|परसों|de|dena|dijiye|bhejna|bhejo|bhej|bhejiye|chahiye|chaiye|rakhna|please|pls|ji|aunty|देना|भेजना|भेज|चाहिए|रखना)$/u.test(w) || DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)));
               if (person && plain) {
                 if ((meals ?? []).some(m => !(Number(person[m]) > 0))) return ask('not_understood');   // "kal dinner dena" from someone with no dinner: a request, not a keep
-                keepDay(dates, meals); lastKeep = true; carry = { ...carry, start: dates.start, end: dates.end ?? dates.start, meals: meals ?? carry.meals }; continue;
+                const kd = dates ?? { start: carry.start, end: carry.end ?? carry.start };   // "…, dinner de dena": the day said before
+                keepDay(kd, meals); lastKeep = true; carry = { ...carry, start: kd.start, end: kd.end ?? kd.start, meals: meals ?? carry.meals }; continue;
               }
               // anything else falls through to the older handling below
             } else {

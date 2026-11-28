@@ -838,3 +838,10 @@ test('round 13 (unseen): resuming never adds a meal outside the plan; a Hindi na
   assert.deepEqual(parse('नेहा और आमन दोनों कल लंच नहीं लेंगे', ctx.customers).changes.map(c => c.who), ['Neha', 'Aman']);
   assert.equal(prep(ctx, 'Neha aur Amann dono kal lunch cancel').ready, false);
 });
+
+test('judge simulation: "ek dabba aur bhej dena" adds one dabba; "lunch nahi lega, dinner de dena" keeps dinner', () => {
+  const ctx = setup();
+  assert.deepEqual(parse('Neha ko ek dabba aur bhej dena kal dinner', ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas]), [['Neha', 'dinner', { op: 'add', value: 1 }]]);
+  assert.deepEqual(parse('Aman kal lunch nahi lega, dinner de dena', ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.dabbas?.value]), [['Aman', 'lunch', 0]]);
+  for (const t of ['Neha ko ek dabba aur 2 roti kal lunch', 'Rohit Verma kal lunch nahi, dinner de dena', 'Aman kal lunch nahi chahiye, lunch bhejna']) assert.equal(prep(ctx, t).ready, false, t);
+});
