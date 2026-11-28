@@ -708,3 +708,11 @@ test('review 35: new-customer note/two names, a count with two words before "aur
   for (const t of ['Neha ko kal lunch 2 aur Aman cancel', 'Neha ke note hata do kal lunch band']) assert.equal(prep(ctx, t).ready, false, t);
   assert.equal(parse('naya customer Amit, sirf lunch, 80 rupaye', ctx.customers).intent, 'add_customer');
 });
+
+test('a new customer\'s plain figure is the price; two figures leave it for her to fill', () => {
+  const nc = (t) => parseRules(t, [{ name: 'Neha' }], { today: TODAY }).new_customer;
+  assert.equal(nc('naya customer Ravi lunch aur dinner 100').price, 100);
+  assert.equal(nc('new customer Pooja dinner only 90').price, 90);
+  assert.equal(nc('naya customer Tara lunch 80 dinner 90').price, null);
+  assert.equal(nc('Naya customer Amit, lunch aur dinner, ek roti extra, assi rupaye').price, 80);
+});

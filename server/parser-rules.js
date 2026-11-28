@@ -950,6 +950,11 @@ function parseNewCustomer(t) {
   const price = t.match(new RegExp(`${NUM_RE}(?:\\s*${NUM_RE})?\\s*(rupaye|rupay|rupees|rs|रुपये|रुपए)`, 'u'));
   let priceValue = null;
   if (price) priceValue = price[2] ? num(price[1]) * (num(price[2]) === 100 ? 100 : 1) + (num(price[2]) === 100 ? 0 : num(price[2])) : num(price[1]);
+  // "naya customer Ravi lunch aur dinner 100": a plain figure (20–2000, not a roti/dabba count) is the price; the card shows it to check
+  if (priceValue === null) {
+    const bare = [...t.matchAll(/(?:^|\s)(\d{2,4})(?!\s*(?:roti|rotis|रोटी|dabba|dabbe|tiffin|baje|tareekh|tarikh))(?=\s|$)/gu)].map(x => Number(x[1])).filter(n => n >= 20 && n <= 2000);
+    if (bare.length === 1) priceValue = bare[0];
+  }
   return {
     intent: 'add_customer',
     new_customer: { name, lunch: meals.includes('lunch') ? 1 : 0, dinner: meals.includes('dinner') ? 1 : 0, extra: roti ? num(roti[1]) : 0, price: priceValue },
