@@ -85,7 +85,7 @@ You need Node 22.13+. There are no npm dependencies.
 ```bash
 npm start          # http://localhost:3000
 npm test           # 72 logic, AI-mock, regression and fuzz tests
-node test/browser.mjs                 # 23 end-to-end browser checks (needs a running server + Chrome)
+node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
 node test/two-phones.mjs              # owner + packer on two separate phones: change shows on the packer's screen in ~2.5 s

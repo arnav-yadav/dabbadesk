@@ -81,6 +81,14 @@ try {
   await sleep(150);
   check('Escape closes the sheet', await c.evaluate('document.getElementById("sheet").hidden'));
 
+  // Hindi script, as Chrome's hi-IN speech recognition writes it
+  await sleep(300);
+  await typeAndSubmit(c, 'नमस्ते आंटी मैं विवेक बोल रहा हूं परसों का डिनर कैंसिल कर देना');
+  await c.wait('Boolean(document.querySelector(".sheet .change")) && /विवेक/.test(document.querySelector(".sheet .heard textarea")?.value || "")');
+  check('Hindi-script voice note → Vivek, parson dinner, ready to confirm',
+    /Vivek/.test(await c.text('.sheet .change')) && /Parson|परसों/i.test(await c.text('.sheet .when')) && !(await c.evaluate('document.querySelector("[data-action=confirm]").disabled')));
+  await c.click('[data-action=close-sheet]');
+
   // notes: leaving out an item is a note on the dabba, never a cancel
   await sleep(300);
   await typeAndSubmit(c, 'Neha ko kal chawal mat bhejna');
