@@ -690,3 +690,14 @@ test('review 33: a bare count that belongs to someone, and several people with b
   for (const t of ['Neha ko 2 aur Priya ko 1 dabba kal lunch', 'Neha ka kal lunch cancel Priya ka dinner cancel Aman ka dono cancel']) assert.equal(prep(ctx, t).ready, false, t);
   assert.equal(prep(ctx, 'kal lunch mein Neha ko double aur Aman ko cancel').ready, true);
 });
+
+test('review 34: "naya customer" mixed with other instructions, actions we can\'t do, and an unsaved "jain" ask; the demo lines still save', () => {
+  const ctx = setup();
+  for (const t of ['Naya customer Amit lunch aur Neha ka kal lunch cancel', 'Naya customer Amit aur Sumit, lunch', 'Neha naya customer hai lunch', 'Naya customer Amit, lunch, do dabba, assi rupaye',
+    'Rohit Sharma ka kal lunch cancel, aur Neha ko kal lunch mein do roti extra, aur Amit ko hata do', 'Neha ka rate 90 kar do, aur kal lunch cancel',
+    'Rohit Sharma ka kal lunch cancel, aur Neha ko kal lunch mein do roti extra, jain', 'Rohit Sharma ka kal lunch cancel aur Neha ko kal do aur Aman ko ek roti extra'])
+    assert.notEqual(parse(t, ctx.customers).intent === 'add_customer' || prep(ctx, t).ready, true, t);
+  assert.equal(parse('Naya customer Amit, lunch aur dinner, ek roti extra, assi rupaye', ctx.customers).intent, 'add_customer');
+  assert.equal(prep(ctx, 'Rohit Sharma ka kal lunch cancel, aur Neha ko kal lunch mein do roti extra').ready, true);
+  assert.equal(parse('Neha ka kal lunch ka note hata do', ctx.customers).changes[0].note.op, 'clear');
+});

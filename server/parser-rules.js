@@ -160,7 +160,20 @@ const REASON_BUSY = new RegExp(`(?:^|\\s)(?:bhi|भी|also|too|lunch|dinner|kha
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
   const t = romanizeNames(normalizeText(text), customers);
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
-  if (NEW_CUSTOMER.test(t)) return parseNewCustomer(t);
+  if (NEW_CUSTOMER.test(t)) {
+    // only a clean "naya customer <name>, <meals>, <roti>, <price>": anything else in the same breath (another customer's change,
+    // a dabba count, two names, a note like "jain") isn't read safely → ask
+    const idxN = buildNameIndex(customers);
+    if (/(?:^|\s)(?:cancel|band|bandh|mat|nahi|nahin|hata\S*|rate|price|dabba|dabbe|tiffin|jain|जैन|note|double|kal|aaj|parson)(?=\s|$)/u.test(t)
+      || /(?:^|\s)(?:customer|ग्राहक|कस्टमर)\s+\S+\s+(?:aur|and|और)\s+\S+\s*(?:,|$|\s(?:lunch|dinner))/u.test(t)
+      || idxN.some(e => e.kind !== 'part' && new RegExp(`(?:^|\\s)${escape(e.form)}(?=\\s|$)`, 'u').test(t))) return { intent: 'unclear', changes: [], question: 'not_understood' };
+    const nc = parseNewCustomer(t);
+    const nm = normalizeName(nc?.new_customer?.name ?? '');
+    if (nc?.intent === 'add_customer' && (!nm || nm.split(' ').some(w => COMMAND_WORDS.has(w) || /^(?:ko|ka|ki|ke|hai|aur)$/u.test(w)))) return { intent: 'unclear', changes: [], question: 'not_understood' };
+    return nc;
+  }
+  // an action we can't do by voice yet ("Amit ko hata do", "rate 90 kar do"): never drop it silently → ask
+  if (/(?:^|\s)(?<!(?:note|नोट)\s)(?:hata\s+do|hatao|hata\s+dena|hata\s+dijiye|remove|delete|rate|price|daam|keemat|fees)(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'not_understood' };
   const saidNoChange = NO_CHANGE.test(t);   // "dinner same as usual" next to a real request must not wipe it
   if (CORRECTION.test(t) || DONT.test(t) || SORRY_FIX.test(t)) return { intent: 'unclear', changes: [], question: 'correction' };
   { const at = t.search(/(?:^|\s)(?:sorry|matlab)(?=\s|$)/u); if (at >= 0 && findAllWho(t.slice(at), buildNameIndex(customers)).length) return { intent: 'unclear', changes: [], question: 'correction' }; }
@@ -169,7 +182,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
   // "Neha ko 2 aur Priya ko 1 dabba": a bare count before "aur" belongs to someone — we'd drop it → ask
-  if (new RegExp(`(?:^|\\s)(?:ko|ka|ki|को|का|की)\\s+(?:\\d+|${NUM_WORD.split('|').filter(w => !/^(?:double|single)$/u.test(w)).join('|')})\\s+(?:aur|और|and|,)(?=\\s|$)`, 'u').test(t)) return { intent: 'unclear', changes: [], question: 'quantity' };
+  if (new RegExp(`(?:^|\\s)(?:ko|ka|ki|को|का|की)\\s+(?:(?:kal|aaj|parson|lunch|dinner)\\s+)?(?:\\d+|${NUM_WORD.split('|').filter(w => !/^(?:double|single)$/u.test(w)).join('|')})\\s+(?:aur|और|and|,)(?=\\s|$)`, 'u').test(t)) return { intent: 'unclear', changes: [], question: 'quantity' };
   {
     // "lauki mat dena", "भिंडी मत देना": an item we don't list, said without a meal → leave out what? ask (never a whole-day cancel)
     const OKW = /^(?:lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|bilkul|abhi|please|bhi|ko|ka|ki|ke|ye|yeh|woh|wo|mera|meri|uska|uski|unka|lunch,|dinner,|लंच|डिनर|खाना|टिफिन|डब्बा|कल|आज|परसों|भी|को|का|की|के|बिल्कुल)$/u;
@@ -511,6 +524,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     for (const m of dayMentions(t, today)) if (!covered(m)) return { intent: 'unclear', changes: [], question: 'date' };
     // a cancel was said but nothing on the card cancels or notes anything ("dinner cancel … 2 roti kam") → ask
     if (/(?:^|\s)(?:cancel|cancelled|band|bandh|skip|कैंसल|कैंसिल|बंद)(?=\s|$)/u.test(t) && !changes.some(c => c.dabbas?.value === 0 || c.note)) return { intent: 'unclear', changes: [], question: 'not_understood' };
+    if (/(?:^|\s)(?:jain|जैन|satvik|sattvik)(?!\s+(?:ka|ki|ke|ko|ne|ji|का|की|के|को))(?=\s|$)/u.test(t) && !customers.some(cu => /(?:^|\s)jain(?=\s|$)/iu.test(cu.name)) && !changes.some(c => c.note)) return { intent: 'unclear', changes: [], question: 'item' };
     // "…, note: guests": a note was said but none reached the card → ask
     if (/(?:^|\s)(?:note|नोट)\s*:?(?=\s|$)/u.test(t) && !changes.some(c => c.note)) return { intent: 'unclear', changes: [], question: 'item' };
     // "aaj band, kal chalu, bina pyaaz": a note said around a return — for which day? → ask
