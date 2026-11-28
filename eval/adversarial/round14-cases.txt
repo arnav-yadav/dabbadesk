@@ -1,0 +1,64 @@
+नेहा बोल रही हूँ, कल का lunch cancel कर देना, ठीक? ## Neha 29 L d0
+मैं आमन बोल रहा हूँ, आज रात dinner नहीं चाहिए ## Aman 28 D d0
+प्रिया की मम्मी बोल रही हूँ, प्रिया कल घर जा रही है, दो दिन टिफिन बंद रखना ## Priya 29-30 LD d0
+कुणाल का phone आया था, बोल रहा था परसों dinner नहीं चाहिए ## Kunal 30 D d0
+देव को कल रात तीन रोटी extra देना, ठीक है ना ## Dev 29 D e+3
+ईशा के लिए कल दोपहर का टिफिन दो भेज देना, मेहमान आ रहे हैं ## Isha 29 L d2
+सना को सोमवार से बुधवार तक सिर्फ़ dinner भेजना ## Sana 30-D2 L d0
+विवेक का खाना कल कम तीखा बनाना ## Vivek 29 LD nt
+मीरा आज रात की सब्ज़ी में प्याज़ मत डालना ## Meera 28 D nt
+रोहित वर्मा का कल lunch नहीं आएगा ## Rohit Verma 29 L d0
+रोहित शर्मा परसों से शुक्रवार तक lunch और dinner बंद ## Rohit Sharma 30-D4 LD d0
+नेहा को आज dinner में चावल मत भेजना ## Neha 28 D nt
+मैं प्रिया बोल रही हूँ, कल दोपहर एक रोटी कम भेजना ## Priya 29 L e-1
+आमन को कल रात दो डिब्बे चाहिए, ok? ## Aman 29 D d2
+नया customer add करो, अमित, lunch और dinner दोनों, एक रोटी extra, 80 रुपये per meal ## NEWC Amit 1 1 1 80
+नया customer add करो, सुनीता, सिर्फ़ lunch, 70 रुपये ## NEWC Sunita 1 0 0 70
+नया customer रीना, सिर्फ़ रात का खाना, रोटी extra नहीं ## NEWC Reena 0 1 0 -
+कुणाल आज से रविवार तक दोपहर का टिफिन नहीं लेगा ## Kunal 28-29 L d0
+देव शनिवार को खाना नहीं चाहिए ## Dev D5 LD d0
+ईशा की मम्मी बोल रही हूँ, ईशा आज रात खाना नहीं खाएगी ## Isha 28 D d0
+सना बोल रही हूँ, तीन दिसंबर से पाँच दिसंबर तक lunch बंद रखना ## Sana D3-D5 L d0
+विवेक कल का lunch ठीक एक बजे भेज देना ## Vivek 29 L nt
+मीरा परसों रात दो डिब्बे भेजना ## Meera 30 D d2
+नेहा का phone आया था, कल dinner नहीं चाहिए बोल रही थी ## Neha 29 D d0
+Priya bol rahi hoon, kal ka lunch cancel kar do theek hai na ## Priya 29 L d0
+Rohit Verma ka lunch parson nahi chahiye ## Rohit Verma 30 L d0
+Rohit Sharma ka kal dinner cancel ## Rohit Sharma 29 D d0
+Aman ki wife bol rahi hoon, Aman kal Pune ja raha hai, kal ka tiffin mat bhejna ## Aman 29 LD d0
+Kunal ka phone aaya tha, bol raha tha aaj raat ka khana nahi chahiye ## Kunal 28 D d0
+Dev ko kal dopahar do roti kam dena ## Dev 29 L e-2
+Isha ke liye raat ka khana kal do dabba bhej dena ok? ## Isha 29 D d2
+Sana ko Monday se Wednesday tak chawal mat bhejna ## Sana 30-D2 LD nt
+Vivek ko kal kam teekha dena ## Vivek 29 LD nt
+Meera ko tonight ek extra roti dena ## Meera 28 D e+1
+Neha ko parson dopahar ka tiffin double dabba ## Neha 30 L d2
+Aman here, aaj raat ka dinner cancel kar do ## Aman 28 D d0
+Naya customer add karo, Rakesh, lunch aur dinner dono, 90 rupay ## NEWC Rakesh 1 1 0 90
+Naya customer Pooja, sirf dinner, 2 roti extra, 75 per meal ## NEWC Pooja 0 1 2 75
+Priya ka Friday ko dinner nahi chahiye ## Priya D4 D d0
+Kunal ki mummy bol rahi hoon, Kunal ghar ja raha hai, Tuesday se Thursday tak tiffin band ## Kunal D1-D3 LD d0
+Dev ka kal raat ka khana der se bhejna, nau baje ke baad ## Dev 29 D nt
+Isha 2 December se 4 December tak lunch nahi legi ## Isha D2-D4 L d0
+Sana ko aaj dopahar ek roti extra dena ## Sana 28 L e+1
+Vivek ka afternoon lunch kal band, dinner chalu rahega ## Vivek 29 L d0
+Cancel Meera's dinner for tomorrow night, ok? ## Meera 29 D d0
+This is Neha speaking, please stop my tiffin for Monday and Tuesday. ## Neha 30-D1 LD d0
+Please send Dev one more roti with lunch tomorrow. ## Dev 29 L e+1
+Rohit Verma here, no lunch for me on Friday. ## Rohit Verma D4 L d0
+Please keep Rohit Sharma's tiffin off on Sunday. ## Rohit Sharma 29 LD d0
+Isha's mother is speaking, Isha is going to native place, no tiffin from tomorrow till Tuesday. ## Isha 29-D1 LD d0
+Send two dabbas for Kunal tonight, friends are coming. ## Kunal 28 D d2
+Priya called, she is saying less spicy food tomorrow. ## Priya 29 LD nt
+Add new customer Anita, only lunch, 1 extra roti, 85 rupees each. ## NEWC Anita 1 0 1 85
+Please give Sana one extra roti in dinner day after tomorrow. ## Sana 30 D e+1
+Aman, no rice in the afternoon tiffin tomorrow please. ## Aman 29 L nt
+Vivek is not needing dinner on third December. ## Vivek D3 D d0
+Thank you aunty, kal ka khana bahut accha tha ## NONE
+ठीक है आंटी, कोई change नहीं ## NONE
+Rohit ka kal lunch cancel kar do ## ASK
+कल का खाना देर से आया था, ऐसा क्यों हुआ ## ASK
+Yesterday's dabba was cold, please look into it. ## ASK
+मेरा कल का dinner cancel कर दो ## ASK
+Mohan ka kal ka tiffin cancel karna hai ## ASK
+नया customer करण add करो और नेहा का कल lunch cancel ## ASK

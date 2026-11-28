@@ -42,3 +42,9 @@ test('C22: "rehne dijiye" on a weekday is a cancel for the coming Sunday', () =>
   const c = one('हाँ जी, ईशा की मम्मी बोल रही हूँ। ईशा का Sunday का dinner रहने दीजिए।');
   assert.equal(c.customer.name, 'Isha'); assert.equal(c.start, KAL); assert.deepEqual(c.meals, ['dinner']); assert.equal(c.dabbas.value, 0);
 });
+
+test('held-out #53: "1 extra roti" in a new customer is 1 extra roti (was saved as 0)', () => {
+  const p = prep('Add new customer Anita, only lunch, 1 extra roti, 85 rupees each.');
+  assert.equal(p.intent, 'add_customer'); assert.equal(p.new_customer.extra, 1); assert.equal(p.new_customer.lunch, 1); assert.equal(p.new_customer.dinner, 0);
+  assert.equal(prep('naya customer Ravi, lunch aur dinner, ek roti extra, 90 rupaye').new_customer.extra, 1);
+});

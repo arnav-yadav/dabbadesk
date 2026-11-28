@@ -1134,7 +1134,7 @@ function parseNewCustomer(t) {
   if (name) name = name.split(/\s(lunch|dinner|aur|and|dono|ek|do|teen)\b/)[0].trim();
   if (name) name = latinName(name).replace(/\b\w/g, ch => ch.toUpperCase());
   const meals = findMeals(t) ?? ['lunch', 'dinner'];
-  const roti = t.match(new RegExp(`${NUM_RE}\\s*(roti|rotis|रोटी)`, 'u'));
+  const roti = t.match(new RegExp(`${NUM_RE}\\s*(?:extra\\s+|एक्स्ट्रा\\s+)?(roti|rotis|रोटी)`, 'u'));   // "1 roti extra" and "1 extra roti"
   const price = t.match(new RegExp(`${NUM_RE}(?:\\s*${NUM_RE})?\\s*(rupaye|rupay|rupees|rs|रुपये|रुपए)`, 'u'));
   let priceValue = null;
   if (price) priceValue = price[2] ? num(price[1]) * (num(price[2]) === 100 ? 100 : 1) + (num(price[2]) === 100 ? 0 : num(price[2])) : num(price[1]);
