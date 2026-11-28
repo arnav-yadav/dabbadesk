@@ -18,10 +18,10 @@ function num(tok) { return /^\d+$/.test(tok) ? Number(tok) : NUM[tok]; }
 const wb = (alts) => new RegExp(`(?:^|\\s)(?:${alts})(?=\\s|$)`, 'u');
 
 const DOW = [
-  ['sunday|ravivar|itwar|itvaar|रविवार|इतवार|संडे', 0], ['monday|mon|somvar|somwar|सोमवार|मंडे', 1],
-  ['tuesday|tues|tue|mangalvar|mangalwar|मंगलवार', 2], ['wednesday|weds|wed|budhvar|budh|budhwar|बुधवार', 3],
-  ['thursday|thurs|thur|thu|guruvar|guruwar|brihaspativar|गुरुवार', 4], ['friday|fri|shukra|shukravar|shukrawar|शुक्रवार|फ्राइडे', 5],
-  ['saturday|shani|shanivar|shaniwar|शनिवार|सैटरडे', 6],
+  ['sunday|ravivaar|raviwaar|ravivar|itwar|itvaar|रविवार|इतवार|संडे', 0], ['monday|mon|somvaar|somwaar|somvar|somwar|सोमवार|मंडे', 1],
+  ['tuesday|tues|tue|mangalvaar|mangalwaar|mangalvar|mangalwar|मंगलवार', 2], ['wednesday|weds|wed|budhvaar|budhwaar|budhvar|budh|budhwar|बुधवार', 3],
+  ['thursday|thurs|thur|thu|guruvaar|guruwaar|brihaspatvar|brihaspativaar|guruvar|guruwar|brihaspativar|गुरुवार', 4], ['friday|fri|shukra|shukravaar|shukrawaar|shukravar|shukrawar|शुक्रवार|फ्राइडे', 5],
+  ['saturday|shani|shanivaar|shaniwaar|sanivar|shanivar|shaniwar|शनिवार|सैटरडे', 6],
 ];
 const LUNCH = wb('lunch|lunches|launch|lanch|लंच|dopahar|दोपहर|subah|subha|सुबह|morning|afternoon');
 const DINNER = wb('dinner|dinners|डिनर|raat|रात|shaam|sham|शाम|night|evening|tonight');
@@ -35,7 +35,7 @@ const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|�
 
 const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
   'गलती': 'galti', 'गलत': 'galat', 'पता': 'pata', 'बाद': 'baad', 'बताती': 'batati', 'बताता': 'batata', 'बताऊंगी': 'bataungi', 'बताऊँगी': 'bataungi', 'बताऊंगा': 'bataunga', 'बताऊँगा': 'bataunga',
-  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'आगे': 'aage', 'हमेशा': 'hamesha', 'बिना': 'bina', 'सिर्फ': 'sirf', 'सिर्फ़': 'sirf', 'बस': 'bas', 'फिर': 'phir', 'नॉर्मल': 'normal', 'रखना': 'rakhna', 'रखो': 'rakho', 'रहेगा': 'rahega', 'चलेगा': 'chalega', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
+  'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'वापस': 'wapas', 'आऊंगी': 'aaungi', 'आऊँगी': 'aaungi', 'आऊंगा': 'aaunga', 'आऊँगा': 'aaunga', 'पेमेंट': 'payment', 'दिसंबर': 'december', 'दिसम्बर': 'december', 'नवंबर': 'november', 'नवम्बर': 'november', 'जनवरी': 'january', 'आगे': 'aage', 'हमेशा': 'hamesha', 'बिना': 'bina', 'सिर्फ': 'sirf', 'सिर्फ़': 'sirf', 'बस': 'bas', 'फिर': 'phir', 'नॉर्मल': 'normal', 'रखना': 'rakhna', 'रखो': 'rakho', 'रहेगा': 'rahega', 'चलेगा': 'chalega', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
 export function normalizeText(text) {
   return String(text ?? '').normalize('NFKC').toLowerCase()
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
@@ -95,7 +95,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -153,6 +153,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     // "kal/parson ke bina", "dinner ke bina", "Aman ke bina sabka", "baaki ke din dinner", "sabka", "X ka … X ka"
     if (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|लंच|डिनर)\s+(?:(?:ke|ko)\s+(?:bina|chhod\S*|chod\S*|hata\S*|nikal\S*)|(?:chhod\S*|chod\S*|hata\S*|nikal\S*)\s+(?:ke|kar|kr))(?=\s|$)/u.test(t)
       || /(?:^|[,.]\s*|\s(?:aur|and|bhi)\s+)(?:didi|bhabhi|दीदी|भाभी)\s+(?:ka|ki|ke|ko|का|की|के|को)(?=\s|$)/u.test(t.replace(/\s,\s/g, ', '))
+      || /(?:^|\s)dono\s+(?:ka|ki|ke)\s+bhi(?=\s|$)/u.test(t)
       || /(?:^|\s)(?:sabka|sabki|sab\s+ka|sab\s+ki|sabhi\s+ka|sabhi|everyone|everybody|sab\s+logon|सबका|सबकी)(?=\s|$)/u.test(t)
       || /(?:^|\s)(?:baaki|baki|बाकी)\s+(?:ke\s+)?(?:din|dino|दिन)\s+(?:\S+\s+)?(?:lunch|dinner|लंच|डिनर)(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
   }
@@ -416,14 +417,15 @@ function dayMentions(t, today) {
     const reason = PAST.test(part.replace(REPORTED, ' ')) || QUESTION_WORD.test(part);
     at += part.length;
     if (reason) continue;
-    const resumeAfter = (i, len) => /^\s+(?:\S+\s+){0,3}(?:normal|chalu|chaalu|wapas|vapas|shuru|resume|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai)(?=\s|$)/u.test(part.slice(i + len));
+    const resumeAfter = (i, len) => /^\s+(?:\S+\s+){0,3}(?:normal|chalu|chaalu|wapas|vapas|shuru|start|resume|payment|pay|paise|bill|hisaab|aa\s+jaungi|aa\s+jaunga|aaungi|aaunga|aa\s+jaayegi|hai\s+na|hai)(?=\s|$)/u.test(part.slice(i + len));
     const push = (d, i, len) => { if (d && !resumeAfter(i, len)) out.push(d); };
     for (const m of part.matchAll(/(?:^|\s)(kal|kl|tomorrow|tmrw|कल|parson|parso|parsoon|परसों|परसो|aaj|today|tonight|आज)(?=\s|$)/gu)) {
       const w = m[1]; push(/^(?:parson|parso|parsoon|परसों|परसो)$/u.test(w) ? addDays(today, 2) : /^(?:aaj|today|tonight|आज)$/u.test(w) ? today : addDays(today, 1), m.index, m[0].length);
     }
     for (const [alts, dow] of DOW) for (const m of part.matchAll(new RegExp(`(?:^|\\s)(?:${alts})(?=\\s|$)`, 'gu'))) push(nextWeekday(today, dow), m.index, m[0].length);
     for (const m of part.matchAll(new RegExp(`(?:^|\\s)(\\d{1,2})(?:st|nd|rd|th)?\\s*(${mon})(?=\\s|$)`, 'gu'))) push(resolve(Number(m[1]), MONTHS[m[2]]), m.index, m[0].length);
-    for (const m of part.matchAll(/(?:^|\s)(\d{1,2})(?:st|nd|rd|th)?\s*(?:tareekh|tarikh|date|ko|ka|ki|bhi|को|का|की|भी)(?=\s|$)/gu)) push(resolve(Number(m[1]), null), m.index, m[0].length);
+    for (const m of part.matchAll(/(?:^|\s)(\d{1,2})(?:st|nd|rd|th)?\s*(?:tareekh|tarikh|date|ko|ka|ki|bhi|tak|wale|wala|को|का|की|भी|तक|वाले)(?=\s|$)/gu)) push(resolve(Number(m[1]), null), m.index, m[0].length);
+    for (const m of part.matchAll(new RegExp(`(?:^|\\s)(${NUM_WORD})\\s+(${mon})(?=\\s|$)`, 'gu'))) push(resolve(num(m[1]), MONTHS[m[2]]), m.index, m[0].length);
   }
   return [...new Set(out)];
 }
@@ -459,7 +461,7 @@ function buildNameIndex(customers) {
 
 const SPEAKER = /(?:^|\s)(ne bola|ne kaha|ne bataya|ki taraf se|ke taraf se|bol raha|bol rahi|bol rahe|here|speaking|this side|ka message|ki message|ka msg)(?=\s|$)|(?:^|\s)(?:ki|ka|ke)\s+(?:mummy|mammi|papa|mother|father|mom|dad|bhai|didi|roommate)\s+(?:hoon|hu|hun|hai)(?=\s|$)/u;
 // a relative as the TARGET ("Kunal ki wife ka lunch", "uski roommate ka") → ask; "dost aa raha hai" (a reason) is fine
-const REL = 'wife|husband|pati|patni|beta|beti|bete|mummy|mammi|papa|bhai sahab|behen|bahen|roommate|room mate|dost|friend|saas|sasur|devar|nanad|bachche|bacche';
+const REL = 'wife|husband|pati|patni|beta|beti|bete|mummy|mammi|papa|bhai sahab|behen|bahen|behan|bahan|bhen|roommate|room mate|dost|friend|saas|sasur|devar|nanad|bachche|bacche';
 const RELATION = new RegExp(`(?:^|\\s)(?:ki|ka|ke|uski|uska|unki|unka|uske|unke|meri|mera)\\s+(?:${REL})(?!\\s+(?:ke|ki|ka)?\\s*(?:ghar|saath|sath|yahan|paas|shaadi|birthday|party))(?=\\s|$)|(?:^|\\s)(?:${REL})\\s+(?:ka|ki|ke|ko)(?!\\s+(?:ghar|saath|sath|yahan|paas|shaadi|birthday|party))(?=\\s|$)`, 'u');
 // all different customers named in a clause; a first name followed by an unknown word ("Isha Gupta") is passed whole,
 // so the matcher offers instead of assuming

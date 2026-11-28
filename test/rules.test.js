@@ -476,3 +476,13 @@ test('final check (review 17): every day said reaches the card, and no count is 
     'Dev ka kal lunch 1 dabba aur 2 roti extra', 'Neha ko kal lunch mein papad mat dena aur achaar bhi nahi', 'Neha 3 aur 4 december lunch cancel']) assert.equal(ready(t), true, t);
   assert.deepEqual(parse('Neha budh aur shukra lunch cancel', ctx.customers).changes.map(c => c.start), ['2026-12-02', '2026-12-04']);
 });
+
+test('code review 18: numeric and Hindi-script dates, festivals, narson, "agle din", behan ka bhi never dropped', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['Neha ka kal lunch cancel aur meri behan ka bhi', 'Neha ka kal lunch cancel aur 5/12 bhi', 'Neha ka kal lunch cancel aur 5-12-2026 ko bhi',
+    'Neha ka kal lunch cancel aur paanch december bhi', 'Neha ka kal lunch cancel aur diwali pe bhi', 'Neha ka kal lunch cancel aur narson bhi', 'Neha ka parson lunch cancel aur uske agle din bhi',
+    'Neha ka kal lunch cancel aur sanivar ko bhi', 'Neha ka kal lunch cancel aur 5 tak bhi', 'Neha ka kal lunch cancel aur dono ka bhi']) assert.equal(ready(t), false, t);
+  for (const t of ['Neha ka kal lunch cancel aur 5 december ko bhi', 'Neha ka kal lunch cancel aur ५ दिसम्बर को भी', 'Neha ka kal lunch cancel aur परसों भी', 'hello aunty Isha here I am going home for diwali break from monday for three days no food please', 'Neha aur Aman ka kal lunch cancel aur Priya ka bhi', 'Neha ka kal lunch cancel monday se start'])
+    assert.equal(ready(t), true, t);
+});
