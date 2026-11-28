@@ -486,3 +486,14 @@ test('code review 18: numeric and Hindi-script dates, festivals, narson, "agle d
   for (const t of ['Neha ka kal lunch cancel aur 5 december ko bhi', 'Neha ka kal lunch cancel aur ५ दिसम्बर को भी', 'Neha ka kal lunch cancel aur परसों भी', 'hello aunty Isha here I am going home for diwali break from monday for three days no food please', 'Neha aur Aman ka kal lunch cancel aur Priya ka bhi', 'Neha ka kal lunch cancel monday se start'])
     assert.equal(ready(t), true, t);
 });
+
+test('a stated reason with its own day is set aside only when it cannot give the instruction its day', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null]);
+  assert.deepEqual(rows('Neha ka kal lunch cancel monday ko exam hai'), [['Neha', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Neha ka kal lunch cancel parson birthday hai'), [['Neha', '2026-11-29', 'lunch', 0, null]]);
+  // "kal Sunday hai toh …" gives the next instruction its day: never set aside
+  assert.deepEqual(rows('hello aunty Vivek here so aaj dinner nahi chahiye kyunki office mein team dinner hai aur kal Sunday hai toh lunch mein ek roti extra dena'),
+    [['Vivek', '2026-11-28', 'dinner', 0, null], ['Vivek', '2026-11-29', 'lunch', null, 1]]);
+  assert.equal(prep(ctx, 'Neha ka kal lunch cancel monday ko bhi hai').ready, false);
+});

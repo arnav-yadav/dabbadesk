@@ -164,7 +164,20 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (/(?:^|\s)(?:ki|ya)\s+(?:nahi|nahin|na)\s*\.?\s*$/u.test(t)) return { intent: 'unclear', changes: [], question: 'question' };   // "cancel hua ki nahi"
   if (/\?/.test(String(text)) && !(/(?:^|\s)(can you|could you|please|pls|plz)(?=\s)/u.test(t) && !PAST.test(t))) return { intent: 'unclear', changes: [], question: 'question' };
 
-  const protectedText = t
+  // A reason with its own day ("monday ko exam hai", "parson birthday hai", "aaj bahut thak gayi") is set aside, but only when
+  // the rest still names a day of its own — voice notes have no commas, so otherwise "two days in one breath" would ask.
+  // It contains no meal, count, send or cancel word; the final check still sees every day the person said.
+  const tReason = (() => {
+    const DAYW = `(?:${DOW_ALL}|kal|aaj|parson|parso|\\d{1,2}\\s*(?:tareekh|tarikh|${Object.keys(MONTHS).join('|')}))`;
+    // not a range's end ("Monday se Friday tak … hai"), and never followed by "toh/isliye/so": "kal Sunday hai toh lunch mein…"
+    // gives the next instruction its day
+    const re = new RegExp(`(?:^|\\s)(?<!(?:se|to|from|aur|and)\\s)${DAYW}\\s+(?:(?:ko|tak|ka|ki|ke|wala|wale|se|को|का|की|तक)\\s+)?(?:\\S+\\s+){0,3}?(?:hai|hain|tha|thi|the|hoon|hu|hun|gayi|gaya|gaye|hogi|hoga|है|हैं|था|थी)(?:\\s+na)?(?!(?:\\s+na)?\\s+(?:toh|to|isliye|is\\s+liye|so|इसलिए|तो))(?=\\s|$)`, 'gu');
+    const BUSY = /(?:^|\s)(?:bhi|भी|also|too|lunch|dinner|khana|khaana|tiffin|dabba|dabbe|roti|rotis|cancel|band|bandh|nahi|nahin|mat|na|double|extra|bhej\S*|chahiye|skip|off|chalu|normal|wapas|both_meals|range_\S+|dowlist_\S+|लंच|डिनर|खाना|टिफिन|रोटी|नहीं|मत|बंद|कैंसल|चाहिए)(?=\s|$)/u;
+    const twoDays = (m) => (m.match(new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'gu')) || []).length > 1;   // "kal Monday hai": which is it? keep it
+    const out = t.replace(re, (m) => (BUSY.test(m) || twoDays(m) ? m : ' '));
+    return new RegExp(`(?:^|\\s)${DAYW}(?=\\s|$)`, 'u').test(out) && out !== t ? out : t;
+  })();
+  const protectedText = tReason
     .replace(/(?:lunch|लंच|dinner|डिनर)\s*(?:or|ya)\s*(?:dinner|डिनर|lunch|लंच)/gu, ' dowpair_unread ')   // "lunch ya dinner": either → ask
     .replace(/(?:lunch|लंच)\s*(aur|and|और|\+|&|,)\s*(?:dinner|डिनर)/gu, ' both_meals ')
     .replace(/(?:dinner|डिनर)\s*(aur|and|और|\+|&|,)\s*(?:lunch|लंच)/gu, ' both_meals ')
