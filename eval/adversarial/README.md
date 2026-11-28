@@ -4,7 +4,7 @@ Written by separate testers to try to break the keyless rule parser. Each round'
 
 | Command | Messages | Result now |
 |---|---|---|
-| `node eval/adversarial/round1.mjs` | 252 owner + customer messages | 213 right, 35 asked, 0 flipped or wrong person (4 borderline readings listed) |
+| `node eval/adversarial/round1.mjs` | 252 owner + customer messages | 212 right, 36 asked, 0 flipped or wrong person (4 borderline readings listed) |
 | `node eval/adversarial/round2.mjs all` | 200 new messages (100 everyday, 100 tricky) | everyday 99/100; tricky 0 saved wrong |
 | `node eval/adversarial/round3.mjs` | 171 long customer WhatsApp voice-note transcripts | 118 right, 43 asked, 9 over-asked. Prints `SILENT_WRONG: 1`: "kal launch cancel" read as lunch, which we think is right |
 | `node eval/adversarial/round4.mjs` | 120 new voice-note transcripts | 78 right, 21 asked, 20 over-asked. Prints `WRONG: 1`: +1 roti and "raita nahi", exactly what the note asked (its label also allowed asking) |

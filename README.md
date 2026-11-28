@@ -173,7 +173,7 @@ The scorer reports two numbers:
 | Written scripts, keyless rule parser | 24/24, 0 unsafe |
 | Parse + re-check time over HTTP, rule parser (local, 40 runs, re-measured 28 Nov after the parser grew) | median 0.8 ms; p95 1.2 ms once warm (about 8 ms on a freshly started server) |
 | Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
-| Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser (`node eval/adversarial/round1.mjs`) | 213 right, 35 asked, 0 instructions flipped or wrong person (4 borderline readings) |
+| Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser (`node eval/adversarial/round1.mjs`) | 212 right, 36 asked, 0 instructions flipped or wrong person (4 borderline readings) |
 | Adversarial test 2: 200 new messages, a generalisation check (`node eval/adversarial/round2.mjs all`) | everyday: 99/100 right, 1 asked; tricky: 42 right, 58 asked, **0 saved wrong** |
 | Adversarial test 3: 171 long customer voice-note transcripts (`node eval/adversarial/round3.mjs`) | 118 right, 43 asked, 9 over-asked. The script prints `SILENT_WRONG: 1`: "kal launch cancel" read as lunch, which we think is right |
 | Adversarial test 4: 120 new voice-note transcripts, a generalisation check (`node eval/adversarial/round4.mjs`) | 78 right, 21 asked, 20 over-asked. The script prints `WRONG: 1`: it saves +1 roti and "raita nahi", which is what the note asked (its label also allowed asking) |

@@ -373,7 +373,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
       if (who) {
         // what's left once the name, particles, day and meal words are taken out
         const names = new Set(normalizeName(who).split(' '));
-        const rest = clause.split(/\s+/u).filter(w => w && !names.has(w) && !/^(?:ka|ki|ke|ko|ne|se|bhi|aur|and|dono|both|both_meals|range_\S+|dowlist_\S+|lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|subah|raat|shaam|dopahar|ka|का|की|के|को|ने|भी|और|लंच|डिनर|खाना|टिफिन|कल|आज|परसों|रात|सुबह|,)$/u.test(w) && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)));
+        const rest = clause.split(/\s+/u).filter(w => w && !names.has(w) && !/^(?:ka|ki|ke|ko|ne|se|bhi|aur|and|liye|tarah|dono|both|both_meals|range_\S+|dowlist_\S+|lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|subah|raat|shaam|dopahar|ka|का|की|के|को|ने|भी|और|लंच|डिनर|खाना|टिफिन|कल|आज|परसों|रात|सुबह|,)$/u.test(w) && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w)));
         if (rest.length) {
           // a statement about that person ("Neha ka lunch usual hi / rakhna / theek hai / lenge"): context only, never "Neha too";
           // it also ends any names queued just before it ("Neha aur Aman ka kal lunch rakhna, Priya ka cancel")
@@ -463,6 +463,17 @@ export function parseRules(text, customers, { today, contextDate = null, context
   //     ("monday se normal", "friday ko normal aa jaungi") and days inside a past/question reason;
   //  2) no two changes give the same person, meal and day different values.
   {
+    // a statement about one person and a change for someone else in the same message: who is what? → ask
+    if (stmtWho && changes.some(c => c.who && c.who !== stmtWho)) return { intent: 'unclear', changes: [], question: 'who' };
+    // a meal she said is fine ("lunch theek hai / ok / same / rakhna") must not be cancelled by the same message;
+    // and a keep phrase with two or more people named → ask
+    {
+      const KEEPMEAL = /(?:^|\s)(lunch|dinner|लंच|डिनर)\s+(?:theek\s+hai|thik\s+hai|ठीक\s+है|ok|okay|same|rakhna|rakho|chalega|normal|chahiye|चाहिए|चलेगा)(?!\s+(?:nahi|nahin|na|mat|नहीं|मत))(?=\s|$)/gu;
+      const kept = [...t.matchAll(KEEPMEAL)].map(m => (/^(?:lunch|लंच)$/u.test(m[1]) ? 'lunch' : 'dinner'));
+      if (kept.length && changes.some(c => c.dabbas?.value === 0 && (c.meals ?? []).some(x => kept.includes(x)))) return { intent: 'unclear', changes: [], question: 'not_understood' };
+      const keepAny = kept.length || /(?:^|\s)(?:same|usual|ki\s+tarah|jaisa|waisa|vaisa|wahi|theek\s+hai|thik\s+hai|ठीक\s+है|rakhna|chalega|सेम|वैसा|वही|जैसा)(?=\s|$)/u.test(t);
+      if (keepAny && findAllWho(t, buildNameIndex(customers)).length >= 2) return { intent: 'unclear', changes: [], question: 'who' };
+    }
     const covered = (d) => changes.some(c => c.start && c.start <= d && d <= (c.end ?? c.start));
     // a roti or dabba count that was said must reach a change ("2 roti aur zyada daal dena" must not become only a dal note)
     if (new RegExp(`(?:^|\\s)${NUM_RE}\\s*(?:roti|rotis|rotiyan|chapati|phulka|रोटी|रोटियां)(?=\\s|$)|(?:^|\\s)(?:roti|rotis|chapati|रोटी)\\s+${NUM_RE}(?=\\s|$)`, 'u').test(t) && !changes.some(c => c.extra)) return { intent: 'unclear', changes: [], question: 'quantity' };
