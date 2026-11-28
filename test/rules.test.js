@@ -403,8 +403,9 @@ test('code review 7: guards fire only where they change the meaning; everyday fi
   for (const t of ['Rohit Sharma kal lunch cancel, baaki sab theek', 'Neha kal lunch cancel baki din normal', 'Neha कल लंच कैंसल बाकी सब ठीक',
     'Neha kal lunch cancel, dabba gate pe chhod ke jana', 'Neha kal lunch cancel, uske bhai ki shaadi hai', 'Neha ke mama ke ghar ja rahi kal lunch cancel',
     'Neha monday aur tuesday lunch cancel wo office se bahar hai', 'Kunal bhaiya ka kal lunch cancel', 'Priya ko kal double lunch aur uske bhai Kunal ka cancel']) assert.equal(ready(t), true, t);
-  for (const t of ['Neha ka monday chhod ke lunch cancel', 'bhai Aman ke bhai ka kal lunch cancel', 'Neha ki didi ka kal lunch cancel', 'Neha kal se monday tak lunch cancel',
+  for (const t of ['Neha ka monday chhod ke lunch cancel', 'bhai Aman ke bhai ka kal lunch cancel', 'Neha ki didi ka kal lunch cancel',
     'Neha 29 december se 1 tak lunch cancel', 'Neha kal lunch cancel ya dinner', 'Neha kal lunch cancel, the 2nd dabba bhi']) assert.equal(ready(t), false, t);
+  assert.deepEqual(parse('Neha kal se monday tak lunch cancel', ctx.customers).changes.map(c => [c.start, c.end]), [['2026-11-29', '2026-11-30']]);   // read since round 7
 });
 
 test('code review 12: exclusions in any shape ask; drop-offs and filler still save', () => {
@@ -524,4 +525,17 @@ test('code review 20: a payment date is never the day of the change; "tab tak" a
     'नेहा एक तारीख को पेमेंट कर दूंगी लंच बंद', 'Neha 1 tareekh ko payment kar dungi, Aman ka bhi band', 'नेहा एक तारीख को पेमेंट करूंगी परसों से लंच बंद पांच तक', 'नेहा कल से है तक लंच बंद'])
     assert.equal(prep(ctx, t).ready, false, t);
   assert.equal(prep(ctx, 'hi aunty isha here 1 tareekh ko payment kar dungi aur kal lunch cancel kar dena').ready, true);
+});
+
+test('round 7 (unseen everyday): quantities said must reach the card; "aaya hai" is a reason; weekday and relative ranges', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null, c.note?.value ?? null]);
+  for (const t of ['aunty dev bol raha hu parson dinner mein 2 roti aur zyada daal dena bahut bhookh lagti hai', 'आंटी सना बोल रही हूं कल डिनर में एक डब्बा ज्यादा भेजना मेहमान आ रहे हैं',
+    'आंटी अमन बोल रहा हूं आज डिनर में एक डब्बा एक्स्ट्रा भेज देना दोस्त आया है', 'Neha ka lunch cancel monday se friday, thursday ko normal lunch', 'Priya ka lunch nahi aaya tha kal'])
+    assert.equal(prep(ctx, t).ready, false, t);
+  assert.deepEqual(rows('आंटी रोहित शर्मा बोल रहा हूं आज डिनर में दो डब्बे भेज देना भाई आया है'), [['Rohit Sharma', '2026-11-28', '2026-11-28', 'dinner', 2, null]]);
+  assert.deepEqual(rows('aunty aman here aaj se Monday tak dinner band rakhiye main pune mein hu'), [['Aman', '2026-11-28', '2026-11-30', 'dinner', 0, null]]);
+  assert.deepEqual(rows('Aman ka Wednesday se Friday lunch band'), [['Aman', '2026-12-02', '2026-12-04', 'lunch', 0, null]]);
+  assert.deepEqual(rows('नमस्ते आंटी रोहित शर्मा बोल रहा हूं कल लंच कैंसल कर दो डिनर चालू रखना'), [['Rohit Sharma', '2026-11-29', '2026-11-29', 'lunch', 0, null]]);
+  assert.deepEqual(rows('Kunal ka kal dinner mein kam tel'), [['Kunal', '2026-11-29', '2026-11-29', 'dinner', null, 'kam tel']]);
 });
