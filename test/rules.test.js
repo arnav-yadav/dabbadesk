@@ -816,3 +816,12 @@ test('review 7: a roti change beside a negation asks; ". Priya double" is not a 
   for (const t of ['Vivek lunch +1 roti nahi chahiye kal', 'Vivek lunch me 1 roti extra nahi chahiye kal', 'Neha +1 roti kal dinner mat', 'Vivek lunch +1 roti kam kal']) assert.equal(prep(ctx, t).ready, false, t);
   assert.ok(!parse('Neha ka lunch kal band. Priya double', ctx.customers).changes.some(c => c.who === 'Neha' && c.dabbas?.value === 2));
 });
+
+test('timing: only "meal + time + send verb" with no negation or question becomes a note; everything else asks', () => {
+  const ctx = setup();
+  const note = (t) => { const p = prep(ctx, t); return p.ready ? parse(t, ctx.customers).changes.map(c => [c.who, c.meals.join('+'), c.note?.value]) : 'ASK'; };
+  assert.deepEqual(note('कुणाल कल लंच एक बजे तक भेज देना'), [['Kunal', 'lunch', '1 baje tak']]);
+  assert.deepEqual(note('Aunty hi, Meera. Aaj dinner thoda jaldi 7 baje tak bhejna'), [['Meera', 'dinner', 'jaldi · 7 baje tak']]);
+  for (const t of ['Aunty Aman, kal lunch 1 baje tak bhej sakti ho? meeting hai', 'Neha kal lunch 1 baje tak na bhejna', 'Neha kal 9 baje tak bata dungi', 'Neha kal lunch 2 baje tak rukna',
+    'Neha kal lunch jaldi bhejna aur dinner cancel', 'Neha kal lunch late dinner na bhejna', 'time pe mat bhejna 2 baje bhejna neha kal lunch']) assert.equal(note(t), 'ASK', t);
+});

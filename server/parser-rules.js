@@ -36,8 +36,26 @@ const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|�
 const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
   'गलती': 'galti', 'गलत': 'galat', 'पता': 'pata', 'बाद': 'baad', 'बताती': 'batati', 'बताता': 'batata', 'बताऊंगी': 'bataungi', 'बताऊँगी': 'bataungi', 'बताऊंगा': 'bataunga', 'बताऊँगा': 'bataunga',
   'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'ज्यादा': 'zyada', 'ज़्यादा': 'zyada', 'जादा': 'zyada', 'थोड़ा': 'thoda', 'थोडा': 'thoda', 'थोड़ी': 'thodi', 'थोडी': 'thodi', 'वापस': 'wapas', 'आऊंगी': 'aaungi', 'आऊँगी': 'aaungi', 'आऊंगा': 'aaunga', 'आऊँगा': 'aaunga', 'पेमेंट': 'payment', 'दिसंबर': 'december', 'दिसम्बर': 'december', 'नवंबर': 'november', 'नवम्बर': 'november', 'जनवरी': 'january', 'आगे': 'aage', 'हमेशा': 'hamesha', 'बिना': 'bina', 'सिर्फ': 'sirf', 'सिर्फ़': 'sirf', 'बस': 'bas', 'फिर': 'phir', 'नॉर्मल': 'normal', 'रखना': 'rakhna', 'रखो': 'rakho', 'रहेगा': 'rahega', 'चलेगा': 'chalega', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
+// A delivery-time request said plainly ("kal lunch 1 baje tak bhej dena", "dinner thoda jaldi bhejna", "डिनर आठ बजे के बाद भेजना"):
+// only a meal + time + send verb, in a message with no negation and no question. Becomes a letters-only marker that findNotes
+// turns into a note. Anything else with a time word still asks (it may be a reason: "9 baje tak bata dungi", "2 baje tak rukna").
+const T_NUM = { ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, baarah: 12,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'ग्यारह': 11, 'बारह': 12 };
+const T_REL = { tak: 'tak', 'तक': 'tak', 'ke baad': 'baad', 'के बाद': 'baad', 'se pehle': 'pehle', 'से पहले': 'pehle' };
+function timingMarkers(s) {
+  if (/\?/.test(s) || /(?:^|\s)(?:na|naa|nhi|nahi|nahin|nai|nako|mat|mt|matt|no|not|off|band|bnd|bandh|cancel|skip|rehne|rahne|ruk\S*|rok\S*|hold|sakti|sakte|sakta|kya|न|ना|नहीं|नही|मत|बंद|कैंसल|रुक\S*|क्या)(?=\s|$|[,.])/u.test(s)) return s;
+  const W = Object.keys(T_NUM).join('|');
+  return s.replace(new RegExp(`(?<=^|\\s)(lunch|dinner|लंच|डिनर)\\s+(?:(?:thoda|thodi|थोड़ा|थोडा)\\s+)?(?:(jaldi|late|जल्दी|लेट)\\s+)?(?:(\\d{1,2}(?:[:.]\\d{2})?|${W})\\s*(?:baje|बजे)(?:\\s+(tak|ke\\s+baad|se\\s+pehle|तक|के\\s+बाद|से\\s+पहले))?\\s+)?(?:(jaldi|जल्दी)\\s+)?(bhejna|bhej\\s+dena|bhejo|bhej\\s+do|bhejiye|bhej\\s+dijiye|भेज\\s+देना|भेजना|भेजो|भेज\\s+दो)(?=\\s*(?:$|[,.]|aur\\s|please|pls|aunty|ji))`, 'gu'),
+    (m, meal, when1, hour, rel, when2, verb) => {
+      if (!when1 && !hour && !when2) return m;
+      const h = hour ? String(T_NUM[hour] ?? hour).replace(/[:.]/, 'x').replace(/\d/g, d => 'abcdefghij'[d]) : '';
+      const w = (when1 || when2) ? (/^(?:late|लेट)$/u.test(when1 ?? '') ? 'late' : 'jaldi') : 'no';
+      return `${meal} tnote_${h || 'none'}_${rel ? T_REL[rel.replace(/\s+/g, ' ')] : 'at'}_${w} ${verb}`;
+    });
+}
 export function normalizeText(text) {
-  return String(text ?? '').normalize('NFKC').toLowerCase()
+  return timingMarkers(String(text ?? '').normalize('NFKC').toLowerCase())
     .replace(/^\s*((?:[\p{L}\p{M}]+\s+){0,2}[\p{L}\p{M}]+)\s*(?::|\s[-–]\s)\s*/u, (m, who) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|note|naya|nayi|new|customer|cancel|aunty|hi|hello|namaste|re|fwd)(?=\s|$)/u.test(who) ? m : `${who} here , `))
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
     // Hindi-script words the guards below look for (Chrome's hi-IN speech writes Devanagari)
@@ -971,6 +989,10 @@ function findNotes(c) {
   let rest = c;
   // label() may return null to leave the words alone
   const take = (re, label) => { rest = rest.replace(re, (...m) => { const l = label(m); if (!l) return m[0]; notes.push(l); return ' '; }); };
+  take(/(?:^|\s)tnote_([a-jx]+|none)_(tak|baad|pehle|at)_(jaldi|late|no)(?=\s|$)/gu, (m) => {
+    const hour = m[1] === 'none' ? '' : m[1].replace(/[a-j]/g, c => 'abcdefghij'.indexOf(c)).replace('x', ':');
+    return [m[3] !== 'no' ? m[3] : '', hour ? `${hour} baje${m[2] === 'at' ? '' : ` ${m[2] === 'tak' ? 'tak' : m[2] === 'baad' ? 'ke baad' : 'se pehle'}`}` : ''].filter(Boolean).join(' · ');
+  });
   const putVerb = /^\s*(dena|de|do|dijiye|dalna|daalna|dal|daal)\b/u;   // "roti extra daal dena": daal = put, not lentils
   // "do roti extra daal dena": daal = put (only when roti were just mentioned); "extra dal dena" = give extra dal
   const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && /(?:daal|dal)\s*$/u.test(m[0]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) && new RegExp(`(?:roti|rotiyan|chapati|phulka|रोटी|${ITEM_ALT})\\s+(?:extra|zyada)\\s*$`, 'u').test(m.at(-1).slice(0, m.at(-2) + m[0].length).replace(/(?:daal|dal)\s*$/u, '').trim() + ' ') ? null : `extra ${ITEM_NAME(m[1])}`);
