@@ -396,3 +396,13 @@ test('code review 6: exclusions, qualified weekday lists, year-crossing ranges, 
   assert.deepEqual(rows('Neha ka the 6th to the 8th lunch cancel'), [['Neha', '2026-12-06', '2026-12-08', 'lunch', 0, null]]);
   assert.deepEqual(rows('Priya ko kal double lunch aur uske bhai Kunal ka cancel').map(r => r.slice(0, 5)), [['Priya', '2026-11-29', '2026-11-29', 'lunch', 2], ['Kunal', '2026-11-29', '2026-11-29', 'lunch', 0]]);
 });
+
+test('code review 7: guards fire only where they change the meaning; everyday filler still saves', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['Rohit Sharma kal lunch cancel, baaki sab theek', 'Neha kal lunch cancel baki din normal', 'Neha कल लंच कैंसल बाकी सब ठीक',
+    'Neha kal lunch cancel, dabba gate pe chhod ke jana', 'Neha kal lunch cancel, uske bhai ki shaadi hai', 'Neha ke mama ke ghar ja rahi kal lunch cancel',
+    'Neha monday aur tuesday lunch cancel wo office se bahar hai', 'Kunal bhaiya ka kal lunch cancel', 'Priya ko kal double lunch aur uske bhai Kunal ka cancel']) assert.equal(ready(t), true, t);
+  for (const t of ['Neha ka monday chhod ke lunch cancel', 'bhai Aman ke bhai ka kal lunch cancel', 'Neha ki didi ka kal lunch cancel', 'Neha kal se monday tak lunch cancel',
+    'Neha 29 december se 1 tak lunch cancel', 'Neha kal lunch cancel ya dinner', 'Neha kal lunch cancel, the 2nd dabba bhi']) assert.equal(ready(t), false, t);
+});

@@ -67,7 +67,10 @@ const REPORTED = /(?<!(?:maine|mene|maine pehle|i)\s(?:\S+\s){0,2})(?:^|\s)(bol 
 const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band)\s+(?:mat|nahi|nahin|na|not|mt)|(?:don'?t|dont|do not|mat|na)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
 const HEDGE = /(?:^|\s)(shayad|shaayad|agar|maybe|ho sakta|pata nahi|poochna|puchna|confirm karke|baad mein bata\w*|bataungi|bataunga|dekhte hain|sochke|soch ke|jab woh|jab wo)(?=\s|$)/u;
 const QUESTION_WORD = /(?:^|\s)(kya|kyun|kab|kaise|kaisa|kaisi|why|is my|are you|will there|is there|will you|do you|क्या|कैसा|कैसी|क्यों|कब)(?=\s|$)/u;
-const EXCEPT = /(?:^|\s)(alawa|alava|chhod\s*ke|chhodke|chhodkar|chhod\s*kar|chod\s*ke|chodke|chodkar|except|excluding|siwa|siva|siwaay|baaki|baki|beech|bich|darmiyan|between|(?:mein|me|में)\s+(?:se|से)\s+(?:ek|एक|koi|कोई)|one of|अलावा|छोड़|छोड़के|छोड़कर|छोड़|छोड़कर|बीच|सिवा|बाकी)(?=\s|$)/u;
+const EXCEPT_DAY = '(?:kal|aaj|parson|parso|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar|lunch|dinner|din|dino|tareekh|tarikh|\\d{1,2}(?:st|nd|rd|th)?|dowlist_[a-g]+|range_dow_[a-h]+|both_meals|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|लंच|डिनर|कल|आज|परसों)';
+// "ke alawa", "except", "mein se ek": the opposite or a subset → ask. "chhod ke", "beech", "between", "baaki" only right
+// after a day or meal ("monday chhod ke", "monday aur friday ke beech") — "gate pe chhod ke jana", "baaki sab theek" are fine
+const EXCEPT = new RegExp(`(?:^|\\s)(?:(?:ke\\s+)?(?:alawa|alava)|except|excluding|ke\\s+(?:siwa|siva|siwaay)|(?:mein|me|में)\\s+(?:se|से)\\s+(?:ek|एक|koi|कोई)|one of|के\\s+अलावा|अलावा|के\\s+सिवा)(?=\\s|$)|(?:^|\\s)${EXCEPT_DAY}\\s+(?:(?:ke|को|ko|के)\\s+)?(?:chhod\\s*ke|chhodke|chhodkar|chhod\\s*kar|chod\\s*ke|chodke|chodkar|beech|bich|darmiyan|between|baaki|baki|छोड़\\s*के|छोड़कर|बीच|बाकी)(?=\\s|$)`, 'u');
 const PAST = /(?:^|\s)(did not|didnt|not come|not coming|lautaya|lautayi|lautaye|lautana|returned|was|था|थी|थे|आया|आई|हुआ|गया|गई|tha|thi|hua|hui|ho gaya|ho gayi|kiya|kiye|aaya|aayi|aaye|khaya|khayi|mila|mili|gaya|gayi|bheja|accha tha|achha tha)(?=\s|$)/u;
 const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same rahega|wahi rahega|chalega|ok hai|zaroor bhejna|bhejna zaroor)(?=\s|$)|^(?:just|sirf|only|bas)\s+(?:lunch|dinner)(?:\s+(?:bhejna|bhejo|chahiye|dena))?$/u;
 // plan changes ("ab se sirf lunch", "from now only dinner") are not one-day changes → ask
@@ -128,6 +131,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  // "lunch cancel ya dinner", "lunch or dinner": either one → ask
+  if (/(?:lunch|dinner|लंच|डिनर)\s+(?:\S+\s+){0,2}(?:ya|or|या)\s+(?:\S+\s+){0,1}(?:lunch|dinner|लंच|डिनर)(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
   if (/(?:^|\s)(?:ki|ya)\s+(?:nahi|nahin|na)\s*\.?\s*$/u.test(t)) return { intent: 'unclear', changes: [], question: 'question' };   // "cancel hua ki nahi"
   if (/\?/.test(String(text)) && !(/(?:^|\s)(can you|could you|please|pls|plz)(?=\s)/u.test(t) && !PAST.test(t))) return { intent: 'unclear', changes: [], question: 'question' };
 
@@ -181,8 +186,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
     if (whoList.length > 1 && /(?:^|\s)(dono|both|दोनों|teeno|sab)(?=\s|$)/u.test(clause)) { for (const w of whoList.slice(0, -1)) pending.push({ who: w, meals: null, start: null, end: null }); whoList.splice(0, whoList.length - 1); }
     if (whoList.length > 1) return ask('two_names');
     if (RELATION.test(clause) && !speaker && !(whoList.length && new RegExp(`(?:${REL})\\s+${escape(normalizeName(whoList[0]).split(' ')[0])}`, 'u').test(clause))) return ask('who');   // "meri beti Priya ka" is Priya      // "Kunal bhaiya ki wife ka" (but "Priya ki mummy bol rahi hoon" is fine)
-    if (/(?:^|\s)(?:ke|ki|ka|uske|uski|unke|unki)\s+(?:bhai|bhaiya|bhabhi|chacha|chachi|mama|mami|nana|nani|dada|dadi|jiju|sister|brother|के भाई|की बहन)(?=\s|$)/u.test(clause) && !speaker
-      && !(whoList.length && new RegExp(`(?:bhai|bhaiya|bhabhi|chacha|chachi|mama|mami|nana|nani|dada|dadi|jiju|sister|brother)\\s+${escape(normalizeName(whoList[0]).split(' ')[0])}`, 'u').test(clause))) return ask('who');   // "uske bhai Kunal ka" names him
+    if (/(?:^|\s)(?:ke|ki|ka|uske|uski|unke|unki)\s+(?:bhai|bhaiya|bhabhi|chacha|chachi|mama|mami|nana|nani|dada|dadi|jiju|didi|behen|bahen|sister|brother|के भाई|की बहन|की दीदी)(?:\s+ji)?(?!\s+(?:ke|ki|ka)?\s*(?:ghar|saath|sath|yahan|paas|shaadi|shadi|birthday|party|hospital|tabiyat))(?=\s|$)/u.test(clause) && !speaker
+      && !(whoList.length && new RegExp(`(?:ke|ki|uske|uski|unke|unki)\\s+(?:bhai|bhaiya|bhabhi|chacha|chachi|mama|mami|nana|nani|dada|dadi|jiju|didi|behen|bahen|sister|brother)\\s+${escape(normalizeName(whoList[0]).split(' ')[0])}`, 'u').test(clause))) return ask('who');   // "uske bhai Kunal ka" names him
     const who = whoList[0] ?? null;
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
@@ -380,11 +385,12 @@ function explicitDate(c, today) {
   };
   const monAlt = Object.keys(MONTHS).join('|');
   c = c.replace(/(\d{1,2})(st|nd|rd|th)\s+of\s+/u, '$1$2 ')   // "the 6th of december"
-    .replace(new RegExp(`(?:^|\\s)the\\s+(\\d{1,2})(?:st|nd|rd|th)(?!\\s*(?:${monAlt})(?=\\s|$))`, 'gu'), ' $1 tareekh');   // "the 6th to the 8th" → "6 tareekh to 8 tareekh"
+    .replace(new RegExp(`(?:^|\\s)the\\s+(\\d{1,2})(?:st|nd|rd|th)(?!\\s*(?:${monAlt}|dabba|dabbe|roti|rotis|tiffin|floor|time|baar|wala|wali)(?=\\s|$))`, 'gu'), ' $1 tareekh');   // "the 6th to the 8th" → "6 tareekh to 8 tareekh"
   let m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:se|-|to|from)\\s*${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:tak|till)?(?=\\s|$)`, 'u'));
   if (m && new RegExp(`(tareekh|tarikh|tarik|date|tak|${monAlt})`, 'u').test(m[0])) {
     const mons = [...m[0].matchAll(new RegExp(`(?<=\\s|\\d|^)(${monAlt})(?=\\s|$)`, 'gu'))].map(x => MONTHS[x[1]]);
     let a, b;
+    if (mons.length === 1 && new RegExp(`^\\s*${dayRe}\\s*(?:${monAlt})\\s*(?:se|-|to|from)\\s*${dayRe}\\s*(?:tareekh|tarikh|tarik|date)?\\s*(?:tak|till)?\\s*$`, 'u').test(m[0])) return 'unread';   // "29 december se 1 tak": 1 what?
     if (mons.length > 1) { a = one(dayOf(m[1]), mons[0]); b = one(dayOf(m[2]), mons[1]); }   // "29 december se 1 january tak": each day its own month
     else {
       const mon = mons[0];
@@ -397,7 +403,7 @@ function explicitDate(c, today) {
   if (new RegExp(`(?:^|\\s)(?:${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)|(?:${monAlt})\\s*${dayRe})\\s*(?:ko\\s+)?(?:tak|till|until)(?=\\s|$)`, 'u').test(c) || /(?:^|\s)(?:till|until|upto)\s+\S+/u.test(c)) return 'unread';
   m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(${monAlt})(?=\\s|$)`, 'u')) || c.match(new RegExp(`(?:^|\\s)(${monAlt.replace(/\|may(?=\||$)/, '')})\\s*${dayRe}(?=\\s|$)`, 'u'));
   if (m) { const d = dayOf(MONTHS[m[1]] ? m[2] : m[1]), mon = MONTHS[MONTHS[m[1]] ? m[1] : m[2]]; const x = one(d, mon); return x ? { start: x, end: x } : 'unread'; }
-  m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:tareekh|tarikh|tarik|date)(?=\\s|$)`, 'u')) || c.match(/(?:^|\s)the\s+(\d{1,2})(?:st|nd|rd|th)(?=\s|$)/u);
+  m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:tareekh|tarikh|tarik|date)(?=\\s|$)`, 'u')) || c.match(/(?:^|\s)the\s+(\d{1,2})(?:st|nd|rd|th)(?!\s+(?:dabba|dabbe|roti|rotis|tiffin|floor|time|baar|wala|wali)(?=\s|$))(?=\s|$)/u);
   if (m) { const x = one(dayOf(m[1]), null); return x ? { start: x, end: x } : 'unread'; }
   return null;
 }
@@ -407,7 +413,7 @@ const DOW_LONG = DOW.flatMap(([alts]) => alts.split('|').filter(a => a.length > 
 const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_LONG})(?:\\s*(?:aur|and|और|&|,|\\+|ya|or|या)?\\s*(?:${DOW_LONG}))+(?=\\s|$)`, 'gu');
 const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_LONG})(?=\\s|$)`, 'gu');
 // a weekday pair or list next to "se/tak/baad/week/har": not just those days → ask
-const DOW_QUAL = /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz|se|from|tak|till|until|baad|bad|after|hafte|hafta|week|weeks|dono hafte)(?=\s|$)/u;
+const DOW_QUAL = /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz|hafte|hafta|week|weeks)(?=\s|$)|(?:dowlist_[a-g]+|range_dow_[a-h]+)\s+(?:(?:ko|ke|को|के)\s+)?(?:se|from|tak|till|until|baad|bad|after|onwards)(?=\s|$)/u;
 const dowOf = (w) => DOW.find(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w))[1];
 function findDates(c, today) {
   if (/dowpair_unread/.test(c)) return 'unread';
@@ -435,7 +441,7 @@ function findDates(c, today) {
       if (new RegExp(`(?:^|\\s)(?:pehle|before|baad|bad|after|week|weeks|hafte|hafta|har|every|mahine|month|monthly|roz|daily|kal|aaj|parson|parso|tomorrow|today)(?=\\s|$)|${NUM_RE}\\s*(?:din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c)) return 'unread';
       if (ex.start === ex.end && /(?:^|\s)(?:se|from|onwards)(?=\s|$)/u.test(c)) return 'unread';
       if (/(?:^|\s)(?:ya|or|या)(?=\s|$)/u.test(c)) return 'unread';                                   // "6th ya 7th december"
-      if (ex.start === ex.end && (c.match(/(?:^|\s)\d{1,2}(?:st|nd|rd|th)?\s*(?=tareekh|tarikh|date|\S*(?:st|nd|rd|th)\b)|\d{1,2}(?:st|nd|rd|th)(?=\s|$)/gu) || []).length > 1) return 'unread';
+      if (ex.start === ex.end && (c.match(/(?:^|\s)\d{1,2}(?:st|nd|rd|th)?\s*(?:tareekh|tarikh|date)(?=\s|$)|(?:^|\s)\d{1,2}(?:st|nd|rd|th)(?=\s|$)/gu) || []).length > 1) return 'unread';
       for (const [alts, dow] of DOW) if (wb(alts).test(c) && new Date(`${ex.start}T00:00:00Z`).getUTCDay() !== dow) return 'unread';   // "monday the 6th" (a Sunday)
       return ex;
     }
@@ -458,6 +464,7 @@ function findDates(c, today) {
     }
     return 'unread';
   }
+  if (DOW.some(([alts]) => wb(alts).test(c)) && /(?:^|\s)(?:tak|till|until)(?=\s|$)/u.test(c)) return 'unread';   // "kal se monday tak": a range we don't build → ask
   const iso = c.match(/\d{4}-\d{2}-\d{2}/);
   let start = null;
   if (iso && isDate(iso[0])) start = iso[0];
