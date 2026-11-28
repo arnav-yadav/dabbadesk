@@ -406,3 +406,14 @@ test('code review 7: guards fire only where they change the meaning; everyday fi
   for (const t of ['Neha ka monday chhod ke lunch cancel', 'bhai Aman ke bhai ka kal lunch cancel', 'Neha ki didi ka kal lunch cancel', 'Neha kal se monday tak lunch cancel',
     'Neha 29 december se 1 tak lunch cancel', 'Neha kal lunch cancel ya dinner', 'Neha kal lunch cancel, the 2nd dabba bhi']) assert.equal(ready(t), false, t);
 });
+
+test('code review 12: exclusions in any shape ask; drop-offs and filler still save', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['Neha ka monday wala chhod ke lunch cancel', 'Neha ka monday ek chhod ke lunch cancel', 'Neha ka monday nahi baaki din cancel', 'Neha ka monday skip karke baaki lunch cancel',
+    'Neha ka lunch monday siwa cancel', 'Neha ka monday ko chod kar lunch cancel', 'Neha ka monday chhod lunch cancel', 'सोमवार को छोड़ के नेहा का लंच कैंसल', 'Neha ka lunch monday ke sivay cancel',
+    'Neha ke bhai ke ghar ka kal lunch cancel', 'Neha ki behan ka kal lunch cancel', 'Neha monday aur thursday dono din se lunch cancel', 'Neha monday aur thursday ko lunch se cancel',
+    'Neha ka kal lunch nahi dinner bhejna', 'Neha ka kal lunch athva dinner cancel', 'Neha ka kal lunch cancel varna dinner', 'Neha ka lunch cancel monday nahi']) assert.equal(ready(t), false, t);
+  for (const t of ['Neha kal lunch cancel, dabba gate pe chhod ke jana', 'Rohit Sharma kal lunch cancel, baaki sab theek', 'sana bol rahi hu ekadashi hai kal lunch dinner nahi chahiye',
+    'Neha ke mama ke ghar ja rahi kal lunch cancel', 'Neha ka kal dinner cancel kar do lunch theek hai']) assert.equal(ready(t), true, t);
+});
