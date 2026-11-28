@@ -45,11 +45,11 @@ export async function transcribe(audio, mimeType, customers = []) {
   const ext = /ogg|opus/.test(mimeType) ? 'ogg' : /mp4|m4a|aac/.test(mimeType) ? 'm4a' : /mpeg|mp3/.test(mimeType) ? 'mp3' : /wav/.test(mimeType) ? 'wav' : 'webm';
   // Sarvam: keyterms = one multipart field holding a JSON array, max 50 items of ≤64 chars (saaras:v4 only)
   const keyterms = [...new Set(customers.flatMap(c => [c.name, ...(c.aliases || [])]).map(x => String(x).slice(0, 64)))].slice(0, 45).concat(['dabba', 'roti', 'tiffin', 'lunch', 'dinner']);
-  const attempt = async (withTerms) => {
+  const attempt = async (withTerms, mode = env('SARVAM_STT_MODE') || 'codemix') => {
     const form = new FormData();
     form.append('file', new Blob([audio], { type: mimeType || 'audio/webm' }), `note.${ext}`);
     form.append('model', env('SARVAM_STT_MODEL') || 'saaras:v4');
-    form.append('mode', env('SARVAM_STT_MODE') || 'codemix');
+    form.append('mode', mode);
     form.append('language_code', 'unknown');
     if (withTerms) form.append('keyterms', JSON.stringify(keyterms));
     return fetch('https://api.sarvam.ai/speech-to-text', {
@@ -67,9 +67,16 @@ export async function transcribe(audio, mimeType, customers = []) {
   // on a short or quiet clip Sarvam can return the hint words themselves ("Aman, Neha, dabba, tiffin, lunch, dinner"):
   // seen on a real recording. Ask once more without hints.
   if (termEcho(data.transcript, keyterms)) { const again = await attempt(false); if (again.ok) data = await again.json(); }
+  // Gujarati, Marathi, Tamil…: the rule parser reads Hindi and English, so ask Sarvam for the English meaning.
+  // On our recordings this took Gujarati and Marathi lines from "asks" to understood; the original stays for display.
+  const lang = data.language_code ?? null;
+  if (lang && !/^(hi|en)-IN$/.test(lang) && String(data.transcript ?? '').trim()) {
+    const again = await attempt(false, 'translate');
+    if (again.ok) { const tr = await again.json(); const en = String(tr.transcript ?? '').trim(); if (en) return { transcript: en, original: String(data.transcript).trim(), language: lang, translated: true }; }
+  }
   const transcript = String(data.transcript ?? '').trim();
   if (!transcript) throw new AiError('stt_empty', 'Could not hear any words. Please try again closer to the phone.', 422);
-  return { transcript, language: data.language_code ?? null };
+  return { transcript, language: lang };
 }
 
 // ---------- text to speech (Sarvam bulbul) ----------

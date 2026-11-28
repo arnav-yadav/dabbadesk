@@ -3,6 +3,7 @@
 //   node eval/run.js --text          → written scripts (eval/scripts.csv), no speech step
 //   node eval/run.js --parser=all    → compare rules / gemini / openai / sarvam (whichever keys exist)
 //   node eval/run.js --today=2026-11-29  → date the notes are treated as processed on
+//   node eval/run.js --audio=eval/audio/mr  → score the recordings in another folder (e.g. a language variant)
 // Writes eval/results/<timestamp>.json and prints a summary for the pitch deck.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ for (const line of (fs.existsSync('.env') ? fs.readFileSync('.env', 'utf8') : ''
   const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
 }
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
+const AUDIO = path.resolve(typeof args.audio === 'string' ? args.audio : path.join(DIR, 'audio'));
 const TODAY = args.today || todayIST();
 const useText = Boolean(args.text);
 
@@ -93,12 +95,12 @@ const notes = [];
 for (const row of expected) {
   let text = scripts[row.id], sttMs = null, error = null;
   if (!useText) {
-    const file = fs.readdirSync(path.join(DIR, 'audio')).find(f => f.split('.')[0].toUpperCase() === row.id);
+    const file = fs.readdirSync(AUDIO).find(f => f.split('.')[0].toUpperCase() === row.id);
     if (!file) { notes.push({ row, missing: true }); continue; }
     const ext = path.extname(file).slice(1).toLowerCase();
     const mime = { ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', webm: 'audio/webm', aac: 'audio/aac', amr: 'audio/amr' }[ext] || 'audio/ogg';
     const t0 = Date.now();
-    try { text = (await transcribe(fs.readFileSync(path.join(DIR, 'audio', file)), mime, customers)).transcript; } catch (e) { error = e.message; text = ''; }
+    try { text = (await transcribe(fs.readFileSync(path.join(AUDIO, file)), mime, customers)).transcript; } catch (e) { error = e.message; text = ''; }
     sttMs = Date.now() - t0;
   }
   notes.push({ row, text, sttMs, error });

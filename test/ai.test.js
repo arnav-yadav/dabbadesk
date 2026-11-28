@@ -134,3 +134,25 @@ test('a Sarvam key alone keeps the rule parser (Sarvam chat is opt-in)', () => {
   process.env.SARVAM_API_KEY = 's'; delete process.env.GEMINI_API_KEY; delete process.env.OPENAI_API_KEY; delete process.env.PARSER;
   assert.equal(parserProvider(), 'rules');
 });
+
+test('STT: a regional-language note (Gujarati) is sent back for English, keeping the original', async () => {
+  process.env.SARVAM_API_KEY = 'k';
+  const modes = [];
+  globalThis.fetch = async (url, opts) => {
+    const mode = opts.body.get('mode'); modes.push(mode);
+    const body = mode === 'translate' ? { transcript: "Cancel Sana's lunch tomorrow.", language_code: 'gu-IN' } : { transcript: 'આવતીકાલે સનાનું બપોરનું જમવાનું cancel કરી દો.', language_code: 'gu-IN' };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  const r = await transcribe(Buffer.from('x'), 'audio/ogg', [{ name: 'Sana' }]);
+  assert.equal(r.transcript, "Cancel Sana's lunch tomorrow.");
+  assert.match(r.original, /સનાનું/);
+  assert.deepEqual(modes, ['codemix', 'translate']);
+});
+
+test('STT: Hindi and English notes are never translated', async () => {
+  process.env.SARVAM_API_KEY = 'k';
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ transcript: 'नेहा का कल lunch cancel', language_code: 'hi-IN' }), { status: 200 }); };
+  const r = await transcribe(Buffer.from('x'), 'audio/ogg', [{ name: 'Neha' }]);
+  assert.equal(r.transcript, 'नेहा का कल lunch cancel'); assert.equal(calls, 1);
+});
