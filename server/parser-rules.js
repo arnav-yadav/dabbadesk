@@ -759,7 +759,7 @@ const RELATION = new RegExp(`(?:^|\\s)(?:ki|ka|ke|uski|uska|unki|unka|uske|unke|
 // all different customers named in a clause; a first name followed by an unknown word ("Isha Gupta") is passed whole,
 // so the matcher offers instead of assuming
 const NAME_STOP = new Set(['speaking', 'sorry', 'tabiyat', 'tabiyet', 'hu', 'i', 'im', 'its', 'just', 'this', 'side', 'my', 'so', 'from', 'by', 'hoon', 'hu', 'hun', 'said', 'says', 'told', 'asked', 'wrote', 'messaged', 'called', 'bola', 'boli', 'boli', 'da', 'di', 'de', 'nu', 'needs', 'need', 'will', 'wants', 'want', 'has', 'have', 'isnt', 'doesnt', 'would', 'should', 'can', 'cant', 'wont', 'won', 'did', 'does', 'was', 'and', 'ka', 'ki', 'ke', 'ko', 'ne', 'se', 'ji', 'here', 'bol', 'boli', 'bola', 'ki', 'mummy', 'papa', 'ka', 'ko', 'the', 'is', 'for', 'tomorrow', 'today', 'na', 'nai', 'nahin', 'ko', 'kal', 'ka', 'jee', 'didi', 'bhaiya', 'bhai', 'aunty', 'auntie', 'madam', 'mam', 'sir', 'uncle', 'bhi',
-  'aur', 'and', 'dono', 'both', 'please', 'pls', 'bol', 'here', 'ka', 'kal', 'aaj', 'parson', 'lunch', 'dinner', 'khana', 'tiffin', 'dabba', 'ko', 'ne', 'parso', 'parsoo', 'parsu', 'parsoon', 'kl', 'tmrw', 'tomorow', 'aj', 'abhi', 'roz', 'lunch,', 'dinner,',
+  'aur', 'and', 'dono', 'both', 'please', 'pls', 'bol', 'here', 'ka', 'kal', 'aaj', 'parson', 'lunch', 'dinner', 'khana', 'tiffin', 'dabba', 'ko', 'ne', 'parso', 'parsoo', 'parsu', 'parsoon', 'kl', 'tmrw', 'tomorow', 'aj', 'roz', 'lunch,', 'dinner,',
   'mein', 'me', 'ke', 'liye', 'wala', 'wali', 'hai', 'hain', 'ho', 'toh', 'to', 'is', 'ka', ',', 'roti', 'extra', 'double', 'cancel', 'band', 'mat', 'nahi', 'skip',
   'की', 'का', 'के', 'को', 'ने', 'जी', 'भी', 'और']);
 function findAllWho(clause, names) {
@@ -970,7 +970,7 @@ function findNotes(c) {
   const take = (re, label) => { rest = rest.replace(re, (...m) => { const l = label(m); if (!l) return m[0]; notes.push(l); return ' '; }); };
   const putVerb = /^\s*(dena|de|do|dijiye|dalna|daalna|dal|daal)\b/u;   // "roti extra daal dena": daal = put, not lentils
   // "do roti extra daal dena": daal = put (only when roti were just mentioned); "extra dal dena" = give extra dal
-  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) && new RegExp(`(?:roti|rotiyan|chapati|phulka|रोटी|${ITEM_ALT})\\s+(?:extra|zyada)\\s*$`, 'u').test(m.at(-1).slice(0, m.at(-2) + m[0].length).replace(/(?:daal|dal)\s*$/u, '').trim() + ' ') ? null : `extra ${ITEM_NAME(m[1])}`);
+  const extraItem = (m) => (/^(daal|dal)$/u.test(m[1]) && /(?:daal|dal)\s*$/u.test(m[0]) && putVerb.test(m.at(-1).slice(m.at(-2) + m[0].length)) && new RegExp(`(?:roti|rotiyan|chapati|phulka|रोटी|${ITEM_ALT})\\s+(?:extra|zyada)\\s*$`, 'u').test(m.at(-1).slice(0, m.at(-2) + m[0].length).replace(/(?:daal|dal)\s*$/u, '').trim() + ' ') ? null : `extra ${ITEM_NAME(m[1])}`);
   take(new RegExp(`(?:^|\\s)(?:${NEG})\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), m => `${ITEM_NAME(m[1])} nahi`);
   // one or more items then the negation: "chawal mat bhejna", "pyaaz lahsun nahi", "dal aur chawal nahi"
   take(new RegExp(`(?:^|\\s)((?:${ITEM_ALT})(?:\\s+(?:aur|,|and)?\\s*(?:${ITEM_ALT}))*)\\s+(?:(?:ko|ka|ki|bhi|wala|wali|bilkul|ekdum|toh|to|bhi|mein|me|ke|saath|बिल्कुल|तो)\\s+)*(?:${NEG})(?:\\s+(?:dena|daalna|dalna|bhejna|bhejo|chahiye|karna|rakhna))?(?=\\s|$)`, 'gu'),
@@ -993,6 +993,8 @@ const CLEAR_NOTE = /(?:^|\s)(?:note|notes|नोट)\s+(?:hata|hatao|hata do|cle
 function findOps(c) {
   if (CLEAR_NOTE.test(c)) return { note: { op: 'clear' } };
   // "dal zyada chawal kam", "chawal kam dal extra": an amount word between two items could belong to either → ask
+  // "dal chawal extra daal dena": an amount after two items — both, or only the last? → ask
+  if (new RegExp(`(?:^|\\s)(?:${ITEM_ALT})\\s+(?:(?:aur|and|,|और)\\s+)?(?:${ITEM_ALT})\\s+(?:(?:thoda|thodi)\\s+)?(?:zyada|jyada|extra|kam|less|more|double|एक्स्ट्रा|ज्यादा|कम)(?=\\s|$)`, 'u').test(c)) return 'unclear_item';
   if (new RegExp(`(?:^|\\s)(?:${ITEM_ALT})\\s+(?:(?:thoda|thodi)\\s+)?(?:zyada|jyada|extra|kam|less|more|double|एक्स्ट्रा|ज्यादा|कम)\\s+(?:(?:aur|and|,|और)\\s+)?(?:${ITEM_ALT})(?!\\s+(?:dena|de|do|dijiye|dalna|daalna|देना|दो))(?=\\s|$)`, 'u').test(c)) return 'unclear_item';
   const { notes, rest } = findNotes(c);
   const ops = findCountOps(rest);

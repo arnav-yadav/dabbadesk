@@ -804,3 +804,9 @@ test('round 12 (working set): Hindi number-word dates, डिब्बे, +N ro
   assert.deepEqual(rows('Aunty pls aaj dinner mat bhejna. Isha'), [['Isha', '2026-11-28', '2026-11-28', 'dinner', 0, null]]);
   assert.deepEqual(rows('Neha ka kal lunch cancel aur paanch december bhi'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0, null], ['Neha', '2026-12-05', '2026-12-05', 'lunch', 0, null]]);
 });
+
+test('review 6: "dal zyada dena" keeps extra dal; two items before an amount ask; "abhi" is never read as tomorrow', () => {
+  const ctx = setup();
+  assert.deepEqual(parse('Neha kal dal zyada dena chawal kam', ctx.customers).changes.map(c => c.note?.value), ['extra dal · kam chawal']);
+  for (const t of ['Neha kal dal chawal extra daal dena', 'Priya abhi lunch cancel']) assert.equal(prep(ctx, t).ready, false, t);
+});
