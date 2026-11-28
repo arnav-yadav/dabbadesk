@@ -571,3 +571,14 @@ test('review 23: greetings to a name ask; a trailing name is the sender only whe
     assert.equal(prep(ctx, t).ready, true, t);
   assert.ok(prep(ctx, 'Meera kal lunch mein 2 roti extra').changes[0].issues.includes('not_in_plan_add'));
 });
+
+test('review 24: "lunch off", owner shorthand and common typos are understood; "kal mera off hai" is a reason', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.meals.join('+'), c.dabbas?.value ?? null]);
+  assert.deepEqual(rows('Neha L off kal'), [['Neha', '2026-11-29', 'lunch', 0]]);
+  assert.deepEqual(rows('Aman D x2 parso'), [['Aman', '2026-11-30', 'dinner', 2]]);
+  assert.deepEqual(rows('Priya lnch cancle tmrw'), [['Priya', '2026-11-29', 'lunch', 0]]);
+  assert.deepEqual(rows('नेहा कल लंच ऑफ'), [['Neha', '2026-11-29', 'lunch', 0]]);
+  assert.equal(prep(ctx, 'Neha kal mera off hai lunch bhej dena').ready, false);
+  assert.equal(prep(ctx, 'Neha kal lunch off nahi karna').ready, false);
+});

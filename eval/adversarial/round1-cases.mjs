@@ -241,7 +241,7 @@ export const cases = [
   ['e07', 'Dev lunch tomorrow 2 less roti', [['Dev', K, K, L, X(-2)]]],
   ['e08', 'Vivek wants only 3 rotis for dinner today', [['Vivek', T, T, Dn, XT(3)]]],
   ['e09', 'Meera has a party tomorrow so no dinner', [['Meera', K, K, Dn, C]]],
-  ['e10', 'neha ka lunch kal cancle', A],
+  ['e10', 'neha ka lunch kal cancle', [['Neha', K, K, L, C]]],   // was A while the typo 'cancle' wasn't read (28 Nov); now it is
   ['e11', 'Aman ka kal ka lunch kansal', A],
   ['e12', 'Priya kal lunch nai', [['Priya', K, K, L, C]]],
   ['e13', 'kal Neha ko lunch me 2 roti aur', [['Neha', K, K, L, X(2)]]],

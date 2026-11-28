@@ -53,6 +53,13 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)(?:sorry\s+for\s+(?:the\s+)?late\w*|itna\s+late|late\s+(?:message|msg|reply|bata\w*|bol\w*|ho\s+gaya|hua)|sorry\s+late)(?=\s|[,.!?]|$)/gu, ' sorry ')
     .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
+    // WhatsApp typos and owner shorthand: "cancle", "lnch", "dnr", "prsu"; "Neha L off kal", "Aman D x2 parso"
+    .replace(/(?<=^|\s)(?:cancle|cancl|cncl|cancal|cansel|kancel)(?=\s|$)/gu, 'cancel').replace(/(?<=^|\s)(?:lnch|lunh|luch|lanch)(?=\s|$)/gu, 'lunch')
+    .replace(/(?<=^|\s)(?:dnr|dinr|dinnr)(?=\s|$)/gu, 'dinner').replace(/(?<=^|\s)(?:prsu|parsu|parsoo)(?=\s|$)/gu, 'parson')
+    .replace(/(?<=^|\s)l\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'lunch $1').replace(/(?<=^|\s)d\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'dinner $1')
+    .replace(/(?<=^|\s)(lunch|dinner)\s+x2(?=\s|$)/gu, '$1 double')
+    // "lunch off", "off lunch", "लंच ऑफ": a cancel only next to a meal ("kal mera off hai" is a day off, a reason)
+    .replace(/(?<=^|\s)(lunch|dinner|khana|tiffin|dabba|लंच|डिनर|खाना|टिफिन)\s+(?:off|ऑफ)(?=\s|$)/gu, '$1 cancel').replace(/(?<=^|\s)(?:off|ऑफ)\s+(lunch|dinner|khana|tiffin|लंच|डिनर)(?=\s|$)/gu, 'cancel $1')
     // "एक तारीख", "teen tareekh": a number word before a date word is a day number
     .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das)\s+(तारीख|तारिख|tareekh|tarikh|tarik|तक|tak)(?=\s|$)/gu, (m, n, w) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n]} ${w}`)
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
