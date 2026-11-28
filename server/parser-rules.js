@@ -53,6 +53,8 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)(?:sorry\s+for\s+(?:the\s+)?late\w*|itna\s+late|late\s+(?:message|msg|reply|bata\w*|bol\w*|ho\s+gaya|hua)|sorry\s+late)(?=\s|[,.!?]|$)/gu, ' sorry ')
     .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
+    // "ghar pe nahi hu" (not at home) is a reason, not a cancel
+    .replace(/(?<=^|\s)(?:main\s+)?(?:ghar|room|flat)\s+(?:pe|par|mein)\s+(?:nahi|nahin)\s+(?:hu|hoon|hun|hogi|hoga|rahungi|rahunga|hai)(?=\s|$|[,.!?])/gu, ' ghar-pe-nahi ')
     // "chalu rakhna" (keep it going) is a keep, not a restart
     .replace(/(?<=^|\s)(?:chalu|chaalu|चालू)\s+(?:rakhna|rakho|rakhiye|rahega|rahegi|rehne\s+do|रखना|रखो|रहेगा)(?=\s|$|[,.!?])/gu, 'rakhna')
     // "tabiyat theek nahi" (not feeling well) is a reason, not a cancel
@@ -166,6 +168,14 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (PLAN.test(t)) return { intent: 'unclear', changes: [], question: 'plan' };
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
+  {
+    // "lauki mat dena", "भिंडी मत देना": an item we don't list, said without a meal → leave out what? ask (never a whole-day cancel)
+    const OKW = /^(?:lunch|dinner|launch|khana|khaana|tiffin|dabba|dabbe|kal|aaj|parson|parso|tomorrow|today|bilkul|abhi|please|bhi|ko|ka|ki|ke|ye|yeh|woh|wo|mera|meri|uska|uski|unka|lunch,|dinner,|लंच|डिनर|खाना|टिफिन|डब्बा|कल|आज|परसों|भी|को|का|की|के|बिल्कुल)$/u;
+    const idx = buildNameIndex(customers);
+    for (const m of t.matchAll(/(?:^|\s)(\S+)\s+(?:mat|na|nahi|मत|ना|नहीं)\s+(?:dena|dijiye|dalna|daalna|डालना|देना|दीजिए)(?=\s|$)/gu))
+      if (!OKW.test(m[1]) && !new RegExp(`(?:lunch|dinner|khane|khana|sabzi|लंच|डिनर|खाने)\\s+(?:mein|me|में)\\s+(?:\\S+\\s+)?${escape(m[1])}\\s`, 'u').test(t) && !DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(m[1])) && !idx.some(e => e.form.split(' ').includes(m[1])) && !new RegExp(`^(?:${ITEM_ALT}|roti|rotis|रोटी)$`, 'u').test(m[1]))
+        return { intent: 'unclear', changes: [], question: 'item' };
+  }
   // "dinner chahiye tha, ab nahi chahiye": changed their mind about something — which meal now? → ask
   if (/(?:^|\s)(?:chahiye|chaiye|lena|bhejna)\s+(?:tha|thi|the)(?=\s|$)[\s\S]*(?:^|\s)ab(?=\s|$)/u.test(t)) return { intent: 'unclear', changes: [], question: 'correction' };
   // a lone "l" / "d" left after reading shorthand ("Neha D ke liye", "l nahi d chahiye"): an initial or a meal? → ask
@@ -339,6 +349,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
       ops = null; if (who) carry = { ...carry, who }; if (dates) reasonDate = true; continue;   // a reason: skip it (it may name the person)
     }
     if (ops === 'conflict') return ask('quantity');
+    // "kal 3 dabba lunch 2 dabba dinner": two counts for two meals in one breath → ask (we'd apply one to both)
+    if ((ops?.dabbas || ops?.extra) && LUNCH.test(clause) && DINNER.test(clause) && (clause.match(new RegExp(`(?:^|\\s)${NUM_RE}(?=\\s|$)`, 'gu')) || []).length >= 2) return ask('quantity');
     // "1 extra tiffin": which meal? ("tiffin"/"khana" alone isn't a meal for an add)
     if (ops?.dabbas?.op === 'add' && !carry.meals && !(LUNCH.test(clause) || DINNER.test(clause) || /(?:^|\s)(?:both_meals|dono|both|दोनों)(?=\s|$)/u.test(clause))) return ask('meal');
     { const cl = okMeal ? clause.replace(okMeal[0], ' ') : clause;
@@ -463,6 +475,20 @@ export function parseRules(text, customers, { today, contextDate = null, context
   //     ("monday se normal", "friday ko normal aa jaungi") and days inside a past/question reason;
   //  2) no two changes give the same person, meal and day different values.
   {
+    // every customer named must reach the card ("रोहित शर्मा और वर्मा का …" must not drop Verma)
+    {
+      const said = ` ${t} `;
+      for (const cu of customers) {
+        // only words that belong to this customer alone ("verma", not the shared "rohit")
+        const allWords = (x) => [x.name, ...(x.aliases ?? [])].flatMap(n => normalizeName(n).split(' '));
+        const others = new Set(customers.filter(x => x !== cu).flatMap(allWords));
+        const words = allWords(cu).filter(w => w.length >= 3 && !TITLES.has(w) && !others.has(w));
+        // only a name in a list position ("… aur Verma ka", "Neha, Aman ka"); friends in reasons and the speaker don't count
+        if (!words.some(w => !COMMAND_WORDS.has(w) && new RegExp(`(?:^|\\s)(?:aur|और|and|,|&)\\s+${escape(w)}(?=\\s|$)|(?:^|\\s)${escape(w)}\\s+(?:aur|और|and|,|&)(?=\\s|$)`, 'u').test(said))) continue;
+        const hit = changes.some(c => c.who && (normalizeName(c.who) === normalizeName(cu.name) || words.some(w => normalizeName(c.who).split(' ').includes(w))));
+        if (!hit && !(stmtWho && words.some(w => normalizeName(stmtWho).split(' ').includes(w)))) return { intent: 'unclear', changes: [], question: 'who' };
+      }
+    }
     // a statement about one person and a change for someone else in the same message: who is what? → ask
     if (stmtWho && changes.some(c => c.who && c.who !== stmtWho)) return { intent: 'unclear', changes: [], question: 'who' };
     // a meal she said is fine ("lunch theek hai / ok / same / rakhna") must not be cancelled by the same message;
@@ -857,7 +883,7 @@ function findCountOps(c) {
   // "ek aur dabba" / "1 extra dabba" (one more than usual) and "cancel … double" in one clause: we don't guess → ask
   // "ek extra dabba", "1 dabba extra", "ek aur dabba", "एक एक्स्ट्रा डब्बा": one MORE than usual (add); without a number → ask
   {
-    const addM = c.match(new RegExp(`(?:^|\\s)${NUM_RE}\\s+(?:extra|aur|more|zyada|jyada|एक्स्ट्रा|और|ज़्यादा)\\s+${dabba}(?=\\s|$)|(?:^|\\s)${NUM_RE}\\s*${dabba}\\s+(?:extra|zyada|jyada|aur|more|एक्स्ट्रा|ज़्यादा)(?=\\s|$)`, 'u'));
+    const addM = c.match(new RegExp(`(?:^|\\s)${NUM_RE}\\s+(?:extra|aur|more|zyada|jyada|एक्स्ट्रा|और|ज़्यादा)\\s+${dabba}(?=\\s|$)|(?:^|\\s)${NUM_RE}\\s*${dabba}\\s+(?:extra|zyada|jyada|aur|more|एक्स्ट्रा|ज़्यादा|और)(?=\\s|$)`, 'u'));
     if (addM) {
       const n = num(addM[1] ?? addM[3]);
       // a cancel, or both meals named in one breath ("lunch ek dabba extra dinner ki chhutti"), or zero → ask

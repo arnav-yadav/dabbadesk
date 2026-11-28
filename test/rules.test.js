@@ -675,3 +675,12 @@ test('review 30: a statement about one person ("usual hi", "ठीक है", "
   }
   assert.deepEqual(parse('Neha ka lunch aur Aman ka dinner kal cancel', ctx.customers).changes.map(c => c.who), ['Neha', 'Aman']);
 });
+
+test('review 32: per-meal counts in one breath, unlisted items with no meal, "ghar pe nahi hu", a listed name dropped, "एक डब्बा और"', () => {
+  const ctx = setup();
+  for (const t of ['Sana ko kal 3 dabba lunch 2 dabba dinner', 'Neha ko kal lauki mat dena', 'कुणाल को कल भिंडी मत देना', 'Isha ka kal dinner ghar pe nahi hu gate pe rakhna',
+    'रोहित शर्मा और वर्मा का परसों लंच बंद']) assert.equal(prep(ctx, t).ready, false, t);
+  assert.deepEqual(prep(ctx, 'विवेक का आज डिनर एक डब्बा और').changes[0].rows.map(r => [r.before.dabbas, r.after.dabbas]), [[1, 2]]);
+  assert.equal(prep(ctx, 'meera bol rahi hu parson dinner mein paneer mat dena').ready, true);
+  assert.equal(prep(ctx, 'Neha Bol rahi hoon aunty kal Priya ki birthday party hai to mera dinner nahi chahiye').ready, true);
+});
