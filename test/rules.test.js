@@ -465,3 +465,14 @@ test('code review 16: abbreviations, bare day numbers, "to" ranges, kal + weekda
   assert.deepEqual(rows('Neha mon lunch cancel, thurs ko bhi'), [['2026-11-30', '2026-11-30'], ['2026-12-03', '2026-12-03']]);
   assert.deepEqual(rows('Neha no lunch monday to wednesday'), [['2026-11-30', '2026-12-02']]);
 });
+
+test('final check (review 17): every day said reaches the card, and no count is set two ways', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of ['Neha 3 december 5 december lunch band', 'Neha 3 dec 4 dec lunch band', 'नेहा 5 और 7 दिसंबर लंच कैंसल', 'Neha 1,2,3 dec lunch cancel', 'Neha 5 dec ko lunch cancel 7 dec ko bhi',
+    'नेहा 5 तारीख को लंच कैंसल 7 को भी', 'Neha 5 se 7 tak lunch cancel 8 ko bhi', 'Neha 5 december lunch cancel 6 bhi', 'Neha kal lunch cancel monday tuesday bhi',
+    'Neha kal lunch cancel aur monday ko bhi dinner chahiye', 'Neha kal lunch cancel monday se phir chalu aur double']) assert.equal(ready(t), false, t);
+  for (const t of ['Neha ka kal lunch band, monday se normal', 'Neha ka kal dinner band, friday ko normal aa jaungi', 'kunal bol raha hu kal sunday hai na lunch mat bhejna',
+    'Dev ka kal lunch 1 dabba aur 2 roti extra', 'Neha ko kal lunch mein papad mat dena aur achaar bhi nahi', 'Neha 3 aur 4 december lunch cancel']) assert.equal(ready(t), true, t);
+  assert.deepEqual(parse('Neha budh aur shukra lunch cancel', ctx.customers).changes.map(c => c.start), ['2026-12-02', '2026-12-04']);
+});
