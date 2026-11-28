@@ -166,6 +166,7 @@ nav.bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: ca
 .nav i { font-size: 24px; }
 .nav.on { color: var(--ink); }
 .nav.mic-nav small { display: none; }
+.mic-nav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* hold to talk: no text selection or long-press menu */
 .flame { --lvl: 0; position: relative; width: 72px; height: 72px; margin-top: -30px; border-radius: 50%; background: #16130f; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(229, 72, 43, .32); }
 .flame::before { content: ''; position: absolute; inset: 7px; border-radius: 50%;
   background: radial-gradient(circle, #16130f 54%, transparent 56%), repeating-conic-gradient(from 0deg, #ffc44d 0 7deg, #ff7a2a 7deg 12deg, transparent 12deg 15deg);

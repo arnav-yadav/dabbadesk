@@ -384,7 +384,7 @@ function viewPacker() {
       ${r.packed ? `<span class="ck done">${icon('check')}</span>` : `<button class="ck" data-action="pack" data-id="${r.customer_id}" aria-label="${t('pack')}: ${esc(r.name)}">${icon('check')}</button>`}
       <div class="t"><b>${esc(r.name)}</b><small>${dabbaCount(r.dabbas)}${r.extra ? ` · ${rotiTxt(r.extra)}` : ''}</small>${noteChip(noteOf(r), 'hot')}</div>
       <div class="v"><b>${r.dabbas}${r.extra ? `<small style="display:inline;margin-left:4px">${signed(r.extra)}</small>` : ''}</b></div></li>`).join('') : `<li class="empty">${icon('check-circle', 'regular')}${t('all_packed')}</li>`}</ul>
-  <div class="fixed-cta"><button class="btn primary sunao" data-action="sunao">${icon('speaker-high', 'fill')}<span>${t('sunao')}</span></button></div>`;
+  <div class="fixed-cta"><button class="btn primary sunao" data-action="sunao" aria-pressed="${S.speaking ? 'true' : 'false'}">${sunaoInner()}</button></div>`;
 }
 
 function viewSpeak() {
@@ -971,6 +971,7 @@ async function saveQuick(skip = false) {
 
 // ---------------- read aloud ----------------
 async function sunao() {
+  if (S.speaking) return stopSpeech();   // the same button stops it
   const m = S.board.meals[S.meal];
   const L = lang();
   const when = relDay(S.date);
@@ -988,17 +989,39 @@ async function sunao() {
       + (checks.length ? `ध्यान दीजिए: ${checks.map(r => `${r.name} का डब्बा बदला है, अब ${r.dabbas} डब्बा`).join('। ')}। ` : '')
       + (pending.length ? `अभी पैक करना है: ${pending.map(r => `${r.name} ${r.dabbas}${r.extra > 0 ? `, ${r.extra} रोटी एक्स्ट्रा` : r.extra < 0 ? `, ${-r.extra} रोटी कम` : ''}${noteOf(r) ? `, ध्यान दें: ${noteOf(r)}` : ''}`).join('; ')}।` : 'सब पैक हो गया।');
   }
-  await speakText(text, L === 'en' ? 'en' : 'hi');
+  await speakText(text, L === 'en' ? 'en' : 'hi', { sunao: true });
 }
 
-async function speakText(text, l = 'hi', { quiet = false } = {}) {
+// one voice at a time: a new read-aloud stops the old one, and a slow Sarvam reply that arrives after a newer tap is dropped
+const speech = { audio: null, token: 0 };
+const sunaoInner = () => `${icon(S.speaking ? 'stop' : 'speaker-high', 'fill')}<span>${S.speaking ? t('sunao_stop') : t('sunao')}</span>`;
+function setSpeaking(on) {
+  S.speaking = on;
+  document.querySelectorAll('[data-action=sunao]').forEach(b => { b.innerHTML = sunaoInner(); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+function stopSpeech() {
+  speech.token++;
+  if (speech.audio) { speech.audio.pause(); speech.audio = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  setSpeaking(false);
+}
+async function speakText(text, l = 'hi', { quiet = false, sunao = false } = {}) {
+  stopSpeech();
+  const my = speech.token;
+  if (sunao) setSpeaking(true);
+  const done = () => { if (my === speech.token) { speech.audio = null; setSpeaking(false); } };
   try {
     if (!S.me?.keys?.sarvam) throw new Error('no key');
     const blob = await api('/api/tts', { method: 'POST', body: { text, lang: l } });
-    const audio = new Audio(URL.createObjectURL(blob)); await audio.play();
+    if (my !== speech.token) return;   // stopped or replaced while Sarvam was preparing the voice
+    const audio = new Audio(URL.createObjectURL(blob));
+    speech.audio = audio; audio.onended = done; audio.onerror = done;
+    await audio.play();
   } catch {
-    if (!('speechSynthesis' in window)) { if (!quiet) toast(text); return; }
+    if (my !== speech.token) return;
+    if (!('speechSynthesis' in window)) { done(); if (!quiet) toast(text); return; }
     const u = new SpeechSynthesisUtterance(text); u.lang = l === 'en' ? 'en-IN' : 'hi-IN';
+    u.onend = done; u.onerror = done;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
 }
@@ -1023,7 +1046,32 @@ function readBack(applied) {
 }
 
 // ---------------- events ----------------
+// Hold the mic in the bottom bar to talk straight away: recording starts after a short hold (the speak screen shows the
+// flames), and letting go stops it and reads the note. A quick tap still just opens the speak screen.
+const HOLD_MS = 300;
+const hold = { timer: 0, active: false, until: 0 };
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.mic-nav') || S.recording || e.button > 0) return;
+  clearTimeout(hold.timer);
+  hold.timer = setTimeout(async () => {
+    hold.active = true;
+    if (S.view !== 'speak') { S.find = ''; S.view = 'speak'; render(); loadView(); }
+    await toggleMic();
+    if (!hold.active && S.recording?.phase === 'listening') stopMic();   // let go while the mic was still starting
+  }, HOLD_MS);
+});
+const endHold = () => {
+  clearTimeout(hold.timer);
+  if (!hold.active) return;
+  hold.active = false; hold.until = Date.now() + 600;   // swallow the click that follows the release
+  if (S.recording?.phase === 'listening') stopMic();
+};
+window.addEventListener('pointerup', endHold);
+window.addEventListener('pointercancel', endHold);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.mic-nav')) e.preventDefault(); });
+
 document.addEventListener('click', async (e) => {
+  if (Date.now() < hold.until && e.target.closest('.mic-nav')) return;
   const el = e.target.closest('[data-action]');
   if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
   const a = el.dataset.action;

@@ -61,6 +61,7 @@ const T = {
   packed_earlier: ['पहले पैक हुआ था', 'Pehle pack hua tha', 'Packed earlier'],
   empty_board: ['इस दिन कोई डब्बा नहीं', 'Is din koi dabba nahi', 'No dabbas on this day'],
   sunao: ['सुनाओ', 'Sunao', 'Read aloud'],
+  sunao_stop: ['रोकिए', 'Rokiye', 'Stop'],
   edit: ['बदलें', 'Badlo', 'Edit'],
   save: ['सेव करें', 'Save karo', 'Save'],
   cancel: ['रहने दो', 'Rehne do', 'Cancel'],
