@@ -1,4 +1,4 @@
-# DabbaDesk: *bas boliye, hisaab ho gaya*
+# DabbaDesk — *bas boliye, hisaab ho gaya*
 
 **A voice-first app for home tiffin kitchens in India.** The aunty who runs the kitchen speaks a meal change in Hindi, Hinglish, English or her own language, or forwards a customer's WhatsApp voice note. DabbaDesk turns it into a reviewed change. That change updates:
 - tomorrow's **cooking count** (dabbas and roti),
@@ -7,11 +7,11 @@
 
 Built for the Scaler × Wispr Flow *Build for Bharat* hackathon, Round 2. Theme: **Livelihoods and small business**.
 
-| Tomorrow's count | Speak, then confirm | "Which Rohit?" | Packer | Month ledger |
+| Tomorrow's count | Speak → confirm | "Which Rohit?" | Packer | Month ledger |
 |---|---|---|---|---|
 | <img src="docs/screens/light-02-home.png" width="170"> | <img src="docs/screens/light-04-change-card.png" width="170"> | <img src="docs/screens/light-05-which-rohit.png" width="170"> | <img src="docs/screens/light-06-packing.png" width="170"> | <img src="docs/screens/light-07-ledger.png" width="170"> |
 
-The app is light by default for bright kitchens and older eyes. Dark mode follows the phone setting: <a href="docs/screens/dark-02-home.png">dark home screen</a>.
+Light by default for bright kitchens and older eyes; dark mode follows the phone setting (<a href="docs/screens/dark-02-home.png">dark home</a>).
 
 ## Run it: one command, no keys needed
 
@@ -19,9 +19,9 @@ The app is light by default for bright kitchens and older eyes. Dark mode follow
 docker compose up --build
 ```
 
-1. Open **http://localhost:3000**. If port 3000 is taken, run `HOST_PORT=3001 docker compose up --build` and open port 3001.
+1. Open **http://localhost:3000** (port taken? `HOST_PORT=3001 docker compose up --build`, then open :3001).
 2. Pick a language.
-3. Tap **"Demo rasoi dekhiye"** (*"Try demo kitchen"* in English mode). You get your own kitchen with 11 sample customers and no sign-up. Meera only takes dinner, so the lunch list shows 10.
+3. Tap **"Demo rasoi dekhiye"** (*"Try demo kitchen"* in English mode). You get your own kitchen with 11 sample customers (Meera only takes dinner, so the lunch list shows 10), and no sign-up.
 
 **Words you'll see:**
 - **dabba**: one tiffin box (one meal for one person)
@@ -43,7 +43,7 @@ Features that need a key say "key not set".
 
 In the demo kitchen, tap the flame mic in the middle of the bottom bar, then say or type these and watch the card:
 
-1. First tap **Kal** (tomorrow) and **Lunch** on the List screen: 10 dabbas. Then, on the speak screen, type *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"* in the box under the mic: two changes, the date in words, and each count before and after. Tap **Haan, pakka** (*Yes, confirm*) and tomorrow's count drops from 10 to 9.
+1. First tap **Kal** (tomorrow) and **Lunch** on the List screen: 10 dabbas. Then, on the speak screen, type *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"* in the box under the mic: two changes, the date in words, before → after. Tap **Haan, pakka** (*Yes, confirm*) and tomorrow's count drops from 10 to 9.
 2. *"Rohit ka kal dinner cancel"*: there are two Rohits, so it asks **"Kaun sa?"** and confirm stays off until you pick one.
 3. *"Neha ko kal chawal mat bhejna"*: a **note** ("chawal nahi") on her dabba, not a cancel.
 4. Tap a **"Namoona voice note"**: a forwarded customer note. One has no name, and the app asks **"Kiska message hai?"**.
@@ -61,8 +61,7 @@ In the demo kitchen, tap the flame mic in the middle of the bottom bar, then say
 | AI parser key missing, out of credit or down | Falls back to the built-in rule parser (same card, same checks) |
 | Speech key missing | Phone's own mic recognition, sample notes, or typing |
 | Phone offline | Shows the last list read-only with an offline banner |
-| Double tap on confirm | Applied once. Each card has an id, and the server remembers applied ids |
-| A wrong change was saved | **Wapas lo** (*Undo*) on the saved message or in History puts the old counts back. If that dabba changed again since, nothing is undone and she is asked to say the correction |
+| Double tap on confirm | Applied once (each card has an id) |
 
 ### Optional keys (better voice)
 
@@ -77,7 +76,7 @@ docker compose up --build
 | `SARVAM_API_KEY` | Sarvam **saaras:v4** speech-to-text, in code-mix mode with customer names as hint words. Also WhatsApp voice notes and natural **Bulbul** Hindi read-aloud. |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | An AI model to understand messy messages. Sarvam's own model (`PARSER=sarvam`) can do this too. |
 
-**The AI only proposes.** Every change is checked by server code, shown on a card with the counts before and after, and saved only when the aunty taps **Haan, pakka** (*Yes, confirm*). Unclear names, dates or quantities are asked about, never guessed. Two defaults are always shown on the card before saving: if no day is said, it uses the day open on screen (tap **Kal** first); if no meal is said, a cancel or a note covers both meals.
+**The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Haan, pakka** (*Yes, confirm*). Unclear names, dates or quantities are asked about, never guessed. Two defaults are always shown on the card before saving: if no day is said, it uses the day open on screen (tap **Kal** first); if no meal is said, a cancel or a note covers both meals.
 
 ### Without Docker
 
@@ -97,20 +96,18 @@ node eval/run.js                      # score the recorded voice notes in eval/a
 ## What it does
 
 - **Speak a change.** Example: *"Rohit Sharma ka kal lunch cancel, Neha ko do roti extra"*. A card shows each change with the date in words ("Kal · Ravivaar 29 Nov") and the effect.
-- **Forward a WhatsApp voice note.** On Android with the app installed, long-press the note, tap Share, then DabbaDesk. Or upload the file. If the note doesn't say who sent it, the app asks *"Kiska message hai?"*.
+- **Forward a WhatsApp voice note.** Long-press the note → Share → DabbaDesk (installed app on Android), or upload it. If the note doesn't say who sent it, the app asks *"Kiska message hai?"*.
 - **Ask instead of guess.** With two Rohits it asks "which one?". A vague "thoda kam bhejna" is never saved.
 - **What to cook.** Dabbas and total roti for any day and meal. Roti per dabba can differ for lunch and dinner, and "2 roti kam" or "sirf 2 roti" lowers a customer's count.
 - **Notes for everything else.** "Neha ko kal chawal mat bhejna" saves a note ("chawal nahi") on Neha's dabbas (both meals, since no meal was said) instead of cancelling them. Extra items, taste ("kam teekha") and standing notes ("Jain", set on the customer) appear on the list and the packer's screen, and "Sunao" reads them aloud. A note changed after packing shows "Check karo".
 - **Packer screen.** The aunty creates a one-time invite code and sends it on WhatsApp. The packer sees only the packing list: big rows, *Pack kiya*, and **Sunao** (read the list aloud in Hindi). A change after a dabba was packed shows **"Check karo"** until it is checked.
-- **Month ledger.** Skipped and extra meals per customer, plus roti above the customer's usual count at the kitchen's price per extra roti, with the ₹ adjustment and bill. Fewer roti are not refunded. The roti price in force when a change was made is kept, so later price changes don't rewrite past months. It's a record only; no payments.
-- **Undo.** A saved change can be taken back with one tap, from the saved message or from History.
+- **Month ledger.** Skipped and extra meals per customer, plus roti above the customer's usual count at the kitchen's price per extra roti (fewer roti aren't refunded), with the ₹ adjustment and bill. The roti price in force when a change was made is kept, so later price changes don't rewrite past months. It's a record only; no payments.
 - **Add customers** by voice ("Naya customer Amit, lunch aur dinner, assi rupaye"), by form, or from phone contacts (Android Chrome).
 - **Display language** हिंदी / Hinglish / English. You can always speak in any language.
 - **Accounts:**
   - The owner logs in with phone + 6-digit PIN (scrypt-hashed) and gets a one-time recovery code.
   - Packers join with a single-use code that expires in 15 minutes, and the owner can remove them.
-  - 5 wrong PINs from one device lock that device for 15 minutes. 30 wrong PINs for one phone number, from any devices, lock all logins for that number for 15 minutes. Phones already logged in keep working.
-  - Logins expire after 180 days.
+  - 5 wrong tries lock for 15 minutes.
   - Demo kitchens are deleted after 24 hours.
 - **Privacy:** audio is transcribed and discarded, never stored.
 
@@ -137,25 +134,25 @@ Node server (standard library only, built-in SQLite)
 
 ## Deploy (live link)
 
-Any host that runs a Dockerfile and keeps a disk works. Vercel does not: it has no long-running server or disk for the SQLite file. Ready-made configs:
+Any host that runs a Dockerfile works. Ready-made configs are included:
 
 | Host | Steps |
 |---|---|
-| **Fly.io** (`fly.toml`, Mumbai region, one machine kept running so there is no cold start) | Run `fly launch --copy-config --no-deploy`, then `fly volumes create dabbadesk_data --size 1 --region bom`, then `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…`, then `fly deploy`. |
-| **Render** (`render.yaml`) | Choose New, then Blueprint, then this repo, and enter keys when asked. The disk needs the paid Starter plan. The free plan sleeps after 15 idle minutes and loses data on restart. |
-| **Railway** (`railway.json`) | Create a project from this repo and add a volume at `/data`. Set the keys and `CLIENT_IP_HEADER=x-real-ip`. |
+| **Fly.io** (`fly.toml`, Mumbai region) | `fly launch --copy-config --no-deploy` → `fly volumes create dabbadesk_data --size 1 --region bom` → `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…` → `fly deploy` |
+| **Render** (`render.yaml`) | New → Blueprint → this repo; enter keys when asked. The disk needs a paid instance; on the free plan delete the `disk:` block (data resets on restart). |
+| **Railway** (`railway.json`) | New project → this repo; add a volume at `/data`; variables: keys + `CLIENT_IP_HEADER=x-real-ip`. |
 
 Notes:
 - Data lives in `/data/dabbadesk.db`, so mount a persistent volume at `/data`. The container fixes the volume's ownership at start, then runs as the unprivileged `node` user. It honours the host's `PORT` and stops cleanly on SIGTERM.
 - **Real client IP for rate limits:** set `CLIENT_IP_HEADER` to a header your host always overwrites (`fly-client-ip`, `x-real-ip`), or `TRUST_PROXY=1` for proxies that append to `X-Forwarded-For`. To check, deploy once with `SHOW_CLIENT_IP=1`: `/api/health` then shows the IP the app sees. It should be your phone's IP, not the host's proxy. Then remove the setting.
-- HTTPS is required for the microphone, for installing the app, and for sharing WhatsApp voice notes to DabbaDesk. All these hosts provide it. Login cookies become `Secure` automatically behind an HTTPS proxy.
+- HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. All these hosts provide it. Login cookies become `Secure` automatically behind an HTTPS proxy.
 
 Public-link safety:
 - **Demo kitchens:** rate-limited per IP, capped at 80 customers (400 for a real kitchen), and deleted after 24 h.
 - **Paid calls:** speech, AI and read-aloud are rate-limited per kitchen and per IP, and the AI prompt carries at most 120 customers, so a public link can't drain API credits.
-- **Request checks:** every API write must come from the same site, and JSON routes accept only JSON. Pages send a strict Content-Security-Policy and can't be framed. The WhatsApp share target takes only audio up to 8 MB from the phone itself.
-- **PIN guessing:** 30 wrong PINs for one phone number lock that number's logins for 15 minutes, so guessing from many IPs gets at most 30 tries per 15 minutes.
-- **Audit:** an independent security review checked access between kitchens, packer permissions, sessions, XSS on every screen and SQL. Its findings are fixed with tests. A second review on 28 Nov covered the share target, uploads, AI output and headers.
+- **Request checks:** API writes must be JSON from the same site. Pages send a strict Content-Security-Policy, and can't be framed.
+- **Owner lockout:** wrong PINs lock guessing, but never lock the real owner out.
+- **Audit:** an independent security review checked access between kitchens, packer permissions, sessions, XSS on every screen and SQL. Its findings are fixed with tests. Locally, `HOST_PORT=3010 docker compose up` changes the host port.
 
 ## Evaluation
 
@@ -174,7 +171,7 @@ The scorer reports two numbers:
 | Run | Result |
 |---|---|
 | Written scripts, keyless rule parser | 24/24, 0 unsafe |
-| Parse and re-check time over HTTP, rule parser, 40 local runs on 28 Nov | Median 0.8 ms, p95 1.2 ms once warm. About 8 ms on a freshly started server. |
+| Parse + re-check time over HTTP, rule parser (local, 40 runs, re-measured 28 Nov after the parser grew) | median 0.8 ms; p95 1.2 ms once warm (about 8 ms on a freshly started server) |
 | Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
 | Adversarial tests: 13 sets, about 2,000 messages written by separate testers to break it (`node eval/adversarial/roundN.mjs`) | On the 8 sets of fresh everyday messages, each scored once before any fix: **14 of 1,080 saved wrong (1.3%), all fixed since**; unclear messages ask instead of guessing. On the last sealed set, one day of fixes took right answers from 60 to 71 of 150. Every set's command, current result and each flagged reading: [eval/adversarial/README.md](eval/adversarial/README.md#detailed-results) |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
@@ -183,4 +180,4 @@ The written-script result checks the parser logic only. The regional-language ro
 
 ## Cost
 
-Based on Sarvam's published prices: speech-to-text is about ₹29/hour, so a 10-second note costs about ₹0.08. Parsing costs less than one paisa per message. A 40-customer kitchen with about 10 spoken changes a day spends under ₹1 a day on speech-to-text. Every paid service has a free fallback, so the app keeps working if a key runs out.
+Based on Sarvam's published prices: speech-to-text is about ₹29/hour, so a 10-second note costs about ₹0.08. Parsing is a fraction of a paisa. A 40-customer kitchen with about 10 changes a day costs a few rupees a day. Every paid service has a free fallback, so the app keeps working if a key runs out.
