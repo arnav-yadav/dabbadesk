@@ -161,7 +161,7 @@ Public-link safety:
 - 12 spoken by the kitchen owner and 12 customer voice notes;
 - Hinglish, Hindi, English and one regional language;
 - 4 with real kitchen or street noise;
-- at least 4 speakers.
+- 4 speakers: 2 women and 2 men.
 
 They include traps: two customers named Rohit, a note with no name, a vague quantity, and a change after packing.
 
