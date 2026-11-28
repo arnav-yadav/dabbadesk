@@ -171,7 +171,7 @@ The scorer reports two numbers:
 | Run | Result |
 |---|---|
 | Written scripts, keyless rule parser | 24/24, 0 unsafe |
-| Parse + re-check time over HTTP, rule parser (local, 40 runs) | median 0.9 ms, p95 3.5 ms per sentence |
+| Parse + re-check time over HTTP, rule parser (local, 40 runs, re-measured 28 Nov after the parser grew) | median 0.8 ms; p95 1.2 ms once warm (about 8 ms on a freshly started server) |
 | Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
 | Adversarial test 1: 252 realistic owner and customer messages, keyless rule parser (`node eval/adversarial/round1.mjs`) | 213 right, 35 asked, 0 instructions flipped or wrong person (4 borderline readings) |
 | Adversarial test 2: 200 new messages, a generalisation check (`node eval/adversarial/round2.mjs all`) | everyday: 99/100 right, 1 asked; tricky: 42 right, 58 asked, **0 saved wrong** |
