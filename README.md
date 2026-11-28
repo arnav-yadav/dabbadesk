@@ -84,7 +84,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 118 logic, AI-mock, regression and fuzz tests
+npm test           # 119 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -184,7 +184,7 @@ The scorer reports two numbers:
 | Adversarial test 9: 120 more unseen everyday messages, run once with no changes afterwards (`node eval/adversarial/round9.mjs`) | **First run: 78 right, 23 asked, 18 over-asked, 0 saved wrong.** (One tester label said 6 Dec for "sunday"; today being Saturday, Sunday is 29 Nov, which the app saved. Label corrected.) Now 88 right, 23 asked, 9 over-asked, 0 saved wrong |
 | Adversarial test 10: 120 more unseen everyday messages, after all the changes above (`node eval/adversarial/round10.mjs`) | **First run: 81 right, 23 asked, 14 over-asked, 2 saved wrong** ("kal lunch cancel, kal raat ka dinner chalega" cancelled dinner too; "kuch din nahi chahiye" (some days) saved one day). Both fixed: now 83 right, 24 asked, 13 over-asked, 0 saved wrong |
 | Adversarial test 11: 150 more unseen everyday messages (45 in Hindi script, 25 owner shorthand), sealed before any change and scored once (`node eval/adversarial/round11.mjs`) | **First run: 60 right, 41 asked, 47 over-asked, 2 saved wrong**: "Kunal wed-fri lunch off" saved tomorrow (fixed: a dash between two weekdays is a range; a slash asks), and a new-customer message the tester labelled "ask" (the app shows the new-customer card, which we think is right). After fixing what its question list showed (owner shorthand like "Aman L 2 dabba kal", "aman: …", "kal off", initials), now 79 right, 41 asked, 29 over-asked (no longer unseen) |
-| Adversarial test 12: 150 more unseen everyday messages, sealed and scored once at the end of that work (`node eval/adversarial/round12.mjs`) | **First run: 69 right, 32 asked, 48 over-asked, 1 saved wrong.** The same set on the morning's code: 58 right, 58 over-asked, the same 1 wrong. That wrong save ("kal lunch mein bina pyaaz aur parson cancel" cancelled only parson's lunch) is fixed: it now asks which meal. After fixes chosen from its question list (Hindi number-word dates, डिब्बे, "+1 roti", "LD", a name signed after a full stop): 81 right, 32 asked, 37 over-asked (no longer unseen) |
+| Adversarial test 12: 150 more unseen everyday messages, sealed and scored once at the end of that work (`node eval/adversarial/round12.mjs`) | **First run: 69 right, 32 asked, 48 over-asked, 1 saved wrong.** The same set on the morning's code: 58 right, 58 over-asked, the same 1 wrong. That wrong save ("kal lunch mein bina pyaaz aur parson cancel" cancelled only parson's lunch) is fixed: it now asks which meal. After fixes chosen from its question list (Hindi number-word dates, डिब्बे, "+1 roti", "LD", a name signed after a full stop, plain delivery times): 84 right, 32 asked, 34 over-asked (no longer unseen) |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.

@@ -825,3 +825,8 @@ test('timing: only "meal + time + send verb" with no negation or question become
   for (const t of ['Aunty Aman, kal lunch 1 baje tak bhej sakti ho? meeting hai', 'Neha kal lunch 1 baje tak na bhejna', 'Neha kal 9 baje tak bata dungi', 'Neha kal lunch 2 baje tak rukna',
     'Neha kal lunch jaldi bhejna aur dinner cancel', 'Neha kal lunch late dinner na bhejna', 'time pe mat bhejna 2 baje bhejna neha kal lunch']) assert.equal(note(t), 'ASK', t);
 });
+
+test('review 8: a timing note only for the last request, one meal, hours 1-12, never "jaldi" with "late"', () => {
+  const ctx = setup();
+  for (const t of ['Neha kal lunch 1 baje tak bhejna aur dinner bhi', 'Neha lunch aur dinner 8 baje bhejna', 'Neha lunch / dinner 8 baje bhejna', 'Neha lunch 15 baje bhejna', 'Neha dinner jaldi late bhejna']) assert.equal(prep(ctx, t).ready, false, t);
+});

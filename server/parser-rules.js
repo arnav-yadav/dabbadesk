@@ -45,10 +45,15 @@ const T_NUM = { ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, pan
 const T_REL = { tak: 'tak', 'तक': 'tak', 'ke baad': 'baad', 'के बाद': 'baad', 'se pehle': 'pehle', 'से पहले': 'pehle' };
 function timingMarkers(s) {
   if (/\?/.test(s) || /(?:^|\s)(?:na|naa|nhi|nahi|nahin|nai|nako|mat|mt|matt|no|not|off|band|bnd|bandh|cancel|skip|rehne|rahne|ruk\S*|rok\S*|hold|sakti|sakte|sakta|kya|न|ना|नहीं|नही|मत|बंद|कैंसल|रुक\S*|क्या)(?=\s|$|[,.])/u.test(s)) return s;
+  if (/(?:^|\s)(?:jaldi|जल्दी|early)(?=\s|$)/u.test(s) && /(?:^|\s)(?:late|लेट|der)(?=\s|$)/u.test(s)) return s;   // "jaldi late": which?
   const W = Object.keys(T_NUM).join('|');
-  return s.replace(new RegExp(`(?<=^|\\s)(lunch|dinner|लंच|डिनर)\\s+(?:(?:thoda|thodi|थोड़ा|थोडा)\\s+)?(?:(jaldi|late|जल्दी|लेट)\\s+)?(?:(\\d{1,2}(?:[:.]\\d{2})?|${W})\\s*(?:baje|बजे)(?:\\s+(tak|ke\\s+baad|se\\s+pehle|तक|के\\s+बाद|से\\s+पहले))?\\s+)?(?:(jaldi|जल्दी)\\s+)?(bhejna|bhej\\s+dena|bhejo|bhej\\s+do|bhejiye|bhej\\s+dijiye|भेज\\s+देना|भेजना|भेजो|भेज\\s+दो)(?=\\s*(?:$|[,.]|aur\\s|please|pls|aunty|ji))`, 'gu'),
-    (m, meal, when1, hour, rel, when2, verb) => {
+  return s.replace(new RegExp(`(?<=^|\\s)(lunch|dinner|लंच|डिनर)\\s+(?:(?:thoda|thodi|थोड़ा|थोडा)\\s+)?(?:(jaldi|late|जल्दी|लेट)\\s+)?(?:(\\d{1,2}(?:[:.]\\d{2})?|${W})\\s*(?:baje|बजे)(?:\\s+(tak|ke\\s+baad|se\\s+pehle|तक|के\\s+बाद|से\\s+पहले))?\\s+)?(?:(jaldi|जल्दी)\\s+)?(bhejna|bhej\\s+dena|bhejo|bhej\\s+do|bhejiye|bhej\\s+dijiye|भेज\\s+देना|भेजना|भेजो|भेज\\s+दो)(?=(?:\\s+(?:please|pls|plz|aunty|aunti|ji|thanks|thx))*\\s*[.,]?\\s*$)`, 'gu'),
+    (m, meal, when1, hour, rel, when2, verb, at, str) => {
       if (!when1 && !hour && !when2) return m;
+      // only the message's last request, never right after another meal ("lunch aur dinner 8 baje"), hours 1–12 only
+      if (/(?:lunch|dinner|लंच|डिनर)\s*(?:aur|and|,|और|&|\/|ya|or)?\s*$/u.test(str.slice(0, at))) return m;
+      const hn = hour ? Number(T_NUM[hour] ?? String(hour).split(/[:.]/)[0]) : null;
+      if (hour && !(hn >= 1 && hn <= 12)) return m;
       const h = hour ? String(T_NUM[hour] ?? hour).replace(/[:.]/, 'x').replace(/\d/g, d => 'abcdefghij'[d]) : '';
       const w = (when1 || when2) ? (/^(?:late|लेट)$/u.test(when1 ?? '') ? 'late' : 'jaldi') : 'no';
       return `${meal} tnote_${h || 'none'}_${rel ? T_REL[rel.replace(/\s+/g, ' ')] : 'at'}_${w} ${verb}`;
