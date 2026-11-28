@@ -18,10 +18,10 @@ function num(tok) { return /^\d+$/.test(tok) ? Number(tok) : NUM[tok]; }
 const wb = (alts) => new RegExp(`(?:^|\\s)(?:${alts})(?=\\s|$)`, 'u');
 
 const DOW = [
-  ['sunday|sun|ravivar|itwar|itvaar|रविवार|इतवार|संडे', 0], ['monday|mon|somvar|somwar|सोमवार|मंडे', 1],
+  ['sunday|ravivar|itwar|itvaar|रविवार|इतवार|संडे', 0], ['monday|mon|somvar|somwar|सोमवार|मंडे', 1],
   ['tuesday|tue|mangalvar|mangalwar|मंगलवार', 2], ['wednesday|wed|budhvar|budhwar|बुधवार', 3],
   ['thursday|thu|guruvar|guruwar|brihaspativar|गुरुवार', 4], ['friday|fri|shukravar|shukrawar|शुक्रवार|फ्राइडे', 5],
-  ['saturday|sat|shanivar|shaniwar|शनिवार|सैटरडे', 6],
+  ['saturday|shanivar|shaniwar|शनिवार|सैटरडे', 6],
 ];
 const LUNCH = wb('lunch|lunches|launch|lanch|लंच|dopahar|दोपहर|subah|subha|सुबह|morning|afternoon');
 const DINNER = wb('dinner|dinners|डिनर|raat|रात|shaam|sham|शाम|night|evening|tonight');
@@ -82,7 +82,7 @@ const DEV_V = { 'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ii', 'उ': 'u', '�
 const DEV_M = { 'ा': 'aa', 'ि': 'i', 'ी': 'ii', 'ु': 'u', 'ू': 'uu', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o', 'ॅ': 'e' };
 const DEV_C = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n', 'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
   'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n', 'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h' };
-const DEV_KEYWORDS = new Set('कल आज परसों परसो लंच डिनर रात शाम सुबह दोपहर खाना टिफिन डब्बा डिब्बा का की के को ने से मत नहीं नही बंद रहने कैंसल कैंसिल कर करो करना दो देना दे दीजिए भेजना भेजो भेज रोटी एक्स्ट्रा double और भी है हैं हूं हूँ हुँ मैं आंटी आंटीजी नमस्ते बोल रहा रही रहे जी चाहिए दाल चावल सब्ज़ी सब्जी मेरा मेरी मेरे लिए में मे वाला वाली बस सिर्फ ज्यादा कम थोड़ा प्लीज़ प्लीज'.split(' '));
+const DEV_KEYWORDS = new Set('कमाल कल आज परसों परसो लंच डिनर रात शाम सुबह दोपहर खाना टिफिन डब्बा डिब्बा का की के को ने से मत नहीं नही बंद रहने कैंसल कैंसिल कर करो करना दो देना दे दीजिए भेजना भेजो भेज रोटी एक्स्ट्रा double और भी है हैं हूं हूँ हुँ मैं आंटी आंटीजी नमस्ते बोल रहा रही रहे जी चाहिए दाल चावल सब्ज़ी सब्जी मेरा मेरी मेरे लिए में मे वाला वाली बस सिर्फ ज्यादा कम थोड़ा प्लीज़ प्लीज'.split(' '));
 const skeleton = (s) => s.toLowerCase().replace(/[^a-zA]/g, '').replace(/([bcdgjklmnprstvzA])h/g, '$1').replace(/w/g, 'v').replace(/f/g, 'p').replace(/z/g, 'j').replace(/q/g, 'k')
   .replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([a-z])\1+/g, '$1');
 function devPattern(word) {
@@ -100,14 +100,20 @@ function devPattern(word) {
 }
 function romanizeNames(t, customers) {
   if (!/[\u0900-\u097f]/u.test(t)) return t;
-  const words = new Map();
-  for (const c of customers) for (const n of [c.name, ...(c.aliases ?? [])]) for (const w of normalizeName(n).split(' ')) if (w && !/[\u0900-\u097f]/u.test(w) && !TITLES.has(w)) words.set(skeleton(w), w);
-  return t.replace(/[\u0900-\u097f]+/gu, (w) => {
-    if (DEV_KEYWORDS.has(w) || NUM[w] !== undefined) return w;
-    const re = devPattern(w); if (!re) return w;
-    const hits = [...new Set([...words].filter(([sk]) => re.test(sk)).map(([, latin]) => latin))];
-    return hits.length === 1 ? hits[0] : w;
+  const words = [];   // [skeleton, latin word]; two customers spelt alike (Pooja / Puja) both stay, so the word then matches neither
+  for (const c of customers) for (const n of [c.name, ...(c.aliases ?? [])]) for (const w of normalizeName(n).split(' ')) if (w && !/[\u0900-\u097f]/u.test(w) && !TITLES.has(w)) words.push([skeleton(w), w]);
+  const toks = t.split(' ');
+  const latin = toks.map((w) => {
+    if (!/^[\u0900-\u097f]+$/u.test(w) || DEV_KEYWORDS.has(w) || NUM[w] !== undefined) return null;
+    const re = devPattern(w); if (!re) return null;
+    const hits = [...new Set(words.filter(([sk]) => re.test(sk)).map(([, l]) => l))];
+    return hits.length === 1 ? hits[0] : null;
   });
+  // only in a name's position: before का/की/के/को/ने/जी/बोल/और (or a following name word), or after मैं — so "कमाल है", "आशा है", "राम राम" stay words
+  const NEXT = new Set(['का', 'की', 'के', 'को', 'ने', 'जी', 'बोल', 'और', 'ka', 'ki', 'ke', 'ko', 'ne', 'ji', 'bol', 'aur', 'here', ',']);
+  const ok = new Array(toks.length).fill(false);
+  for (let i = toks.length - 1; i >= 0; i--) if (latin[i] && (NEXT.has(toks[i + 1]) || ok[i + 1] || ['मैं', 'मै', 'main'].includes(toks[i - 1]))) ok[i] = true;
+  return toks.map((w, i) => (ok[i] ? latin[i] : w)).join(' ');
 }
 
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
@@ -137,6 +143,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     // "3 aur 4 december", "5 ya 6 tareekh": next to each other → "3 se 4 december"; "ya" (either) or a gap → ask
     .replace(new RegExp(`(?:^|\\s)(\\d{1,2})\\s*(aur|and|&|,|ya|or)\\s*(\\d{1,2})\\s*(?=(?:${Object.keys(MONTHS).join('|')}|tareekh|tarikh|tarik|date)(?:\\s|$))`, 'gu'),
       (m, a, j, b) => (/ya|or/.test(j) || Number(b) !== Number(a) + 1 ? ' dowpair_unread ' : ` ${a} se ${b} `))
+    .replace(new RegExp(`(?:^|\\s)\\d{1,2}\\s+\\d{1,2}\\s*(?=(?:${Object.keys(MONTHS).join('|')}|tareekh|tarikh|tarik|date)(?:\\s|$))`, 'gu'), ' dowpair_unread ')
     // a speaker phrase ends a clause: "main Aman bol raha hoon mera aur Neha ka …"
     .replace(/((?:bol|bolra|bolri)\s+(?:raha|rahi|rahe)\s+(?:hoon|hu|hun|hain|hai)|(?:\s|^)(?:here|speaking|this side))(?=\s)/gu, '$1 ,');
   // commas split too ("Rohit ka kal lunch cancel, Neha ko do roti extra"); shared who/date/meal carry over between clauses
@@ -323,7 +330,7 @@ function findWho(clause, names) {
 }
 
 // explicit dates: "3 december", "chauthi december", "5 tareekh" (this month if still ahead, else next), "2 tareekh se 4 tak"
-const MONTHS = { jan: 1, january: 1, janvari: 1, feb: 2, february: 2, farvari: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, mai: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+const MONTHS = { jan: 1, january: 1, janvari: 1, feb: 2, february: 2, farvari: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
   sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12, disambar: 12, 'दिसंबर': 12, 'नवंबर': 11, 'जनवरी': 1 };
 const ORD = { pehli: 1, pehla: 1, first: 1, doosri: 2, dusri: 2, second: 2, teesri: 3, tisri: 3, third: 3, chauthi: 4, fourth: 4, paanchvi: 5, panchvi: 5, fifth: 5,
   chhathi: 6, sixth: 6, saatvi: 7, aathvi: 8, nauvi: 9, dasvi: 10 };
@@ -335,7 +342,9 @@ function explicitDate(c, today) {
   const [ty, tm] = today.split('-').map(Number);
   const one = (d, mon) => {
     if (mon) { let y = ty; if (!valid(y, mon, d)) return null; if (ymd(y, mon, d) < today) y += 1; return valid(y, mon, d) ? ymd(y, mon, d) : null; }
-    let y = ty, m = tm; if (valid(y, m, d) && ymd(y, m, d) >= today) return ymd(y, m, d);
+    let y = ty, m = tm; if (!valid(y, m, d)) return null;   // "31 tareekh" in November → ask, not 31 December
+    if (ymd(y, m, d) >= today) return ymd(y, m, d);
+    if (Number(today.slice(8)) - d <= 7) return null;          // "27 tareekh" on the 28th: just gone, or next month? → ask
     m += 1; if (m > 12) { m = 1; y += 1; } return valid(y, m, d) ? ymd(y, m, d) : null;
   };
   const monAlt = Object.keys(MONTHS).join('|');
@@ -347,7 +356,7 @@ function explicitDate(c, today) {
   }
   // a single date with "tak / till" ("2 december tak") is open-ended: from when? → ask
   if (new RegExp(`(?:^|\\s)(?:${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)|(?:${monAlt})\\s*${dayRe})\\s*(?:ko\\s+)?(?:tak|till|until)(?=\\s|$)`, 'u').test(c) || /(?:^|\s)(?:till|until|upto)\s+\S+/u.test(c)) return 'unread';
-  m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(${monAlt})(?=\\s|$)`, 'u')) || c.match(new RegExp(`(?:^|\\s)(${monAlt})\\s*${dayRe}(?=\\s|$)`, 'u'));
+  m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(${monAlt})(?=\\s|$)`, 'u')) || c.match(new RegExp(`(?:^|\\s)(${monAlt.replace(/\|may(?=\||$)/, '')})\\s*${dayRe}(?=\\s|$)`, 'u'));
   if (m) { const d = dayOf(MONTHS[m[1]] ? m[2] : m[1]), mon = MONTHS[MONTHS[m[1]] ? m[1] : m[2]]; const x = one(d, mon); return x ? { start: x, end: x } : 'unread'; }
   m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:tareekh|tarikh|tarik|date)(?=\\s|$)`, 'u'));
   if (m) { const x = one(dayOf(m[1]), null); return x ? { start: x, end: x } : 'unread'; }
@@ -355,19 +364,29 @@ function explicitDate(c, today) {
 }
 
 const DOW_ALL = DOW.map(([alts]) => alts).join('|');
-const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_ALL})(?:\\s*(?:aur|and|&|,|\\+|ya|or)?\\s*(?:${DOW_ALL}))+(?=\\s|$)`, 'gu');
-const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_ALL})(?=\\s|$)`, 'gu');
+const DOW_LONG = DOW.flatMap(([alts]) => alts.split('|').filter(a => a.length > 3)).join('|');   // pairs use full names only ("mon", "fri" alone are too easy to mishear)
+const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_LONG})(?:\\s*(?:aur|and|&|,|\\+|ya|or)?\\s*(?:${DOW_LONG}))+(?=\\s|$)`, 'gu');
+const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_LONG})(?=\\s|$)`, 'gu');
 const dowOf = (w) => DOW.find(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w))[1];
 function findDates(c, today) {
   if (/dowpair_unread/.test(c)) return 'unread';
   const todayDow = new Date(`${today}T00:00:00Z`).getUTCDay();
   // "agle monday" (this coming one, or the week after?) and a weekday that is today ("saturday" said on a Saturday) → ask
   if (new RegExp(`(?:^|\\s)(?:agle|agla|next|aane wale|aane wala)\\s+(?:${DOW_ALL})(?=\\s|$)`, 'u').test(c)) return 'unread';
-  { const m = c.match(/range_dow_(\d)_(\d)/); if (m) { if (Number(m[1]) === todayDow) return 'unread'; const start = nextWeekday(today, Number(m[1])); return { start, end: addDays(start, Number(m[2]) - 1) }; } }
+  { const m = c.match(/range_dow_(\d)_(\d)/); if (m && /(?:^|\s)(?:har|every|each|agle hafte|agla hafta|next week|is hafte|this week|weekly|roz)(?=\s|$)/u.test(c)) return 'unread'; if (m) { if (Number(m[1]) === todayDow) return 'unread'; const start = nextWeekday(today, Number(m[1])); return { start, end: addDays(start, Number(m[2]) - 1) }; } }
   // "do din baad", "parso ke baad", "after 3 days": counted from when? → ask
   if (new RegExp(`(?:^|\\s)(?:(?:${NUM_RE}|kuch|few|couple of)\\s+(?:din|dino|days?|दिन)\\s+(?:baad|bad|after|later)|(?:kal|parso|parson|parsoon|aaj|tomorrow|today|${DOW_ALL}|tareekh|tarikh|${Object.keys(MONTHS).join('|')})\\s+(?:ke|के)\\s+(?:baad|bad)|after\\s+(?:${NUM_RE}|a few|few)\\s+days?)(?=\\s|$)`, 'u').test(c)) return 'unread';
   if (/range_kal_parson/.test(c)) return { start: addDays(today, 1), end: addDays(today, 2) };
-  { const ex = explicitDate(c, today); if (ex) return ex; }
+  {
+    const ex = explicitDate(c, today);
+    if (ex === 'unread') return ex;
+    if (ex) {
+      // with a date: "se" with no end, "5 din", "pehle/baad", a week, "har/every/month", or kal/aaj in the same breath → ask
+      if (new RegExp(`(?:^|\\s)(?:pehle|before|baad|bad|after|week|weeks|hafte|hafta|har|every|mahine|month|monthly|roz|daily|kal|aaj|parson|parso|tomorrow|today)(?=\\s|$)|${NUM_RE}\\s*(?:din|dino|days?|दिन)(?=\\s|$)`, 'u').test(c)) return 'unread';
+      if (ex.start === ex.end && /(?:^|\s)(?:se|from|onwards)(?=\s|$)/u.test(c)) return 'unread';
+      return ex;
+    }
+  }
   if (/range_aaj_kal/.test(c)) return { start: today, end: addDays(today, 1) };
   // two different day words in one breath ("aaj dinner nahi kal bhi nahi"), we don't merge or pick → ask
   const dayWords = ['parson|parso|parsoon|परसों|परसो', 'kal|kl|tomorrow|tmrw|कल', 'aaj|aj|today|tonight|आज'].filter(a => wb(a).test(c)).length;

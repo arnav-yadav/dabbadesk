@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../server/db.js';
-import { createKitchen, seedDemoRoster, listCustomers, prepareProposal, applyProposal, markPacked, board, ledger } from '../server/domain.js';
+import { createKitchen, seedDemoRoster, addCustomer, listCustomers, prepareProposal, applyProposal, markPacked, board, ledger } from '../server/domain.js';
 import { parseRules } from '../server/parser-rules.js';
 
 const TODAY = '2026-11-28'; // Saturday
@@ -326,4 +326,27 @@ test('round 5 (unseen): Hindi-script guards, date lists, weekday runs, speaker a
   assert.deepEqual(rows('neha aur priya dono ka kal lunch cancel kar dena aman bol raha hu'), [['Neha', '2026-11-29', '2026-11-29', 'lunch'], ['Priya', '2026-11-29', '2026-11-29', 'lunch']]);
   assert.deepEqual(rows('aunty Neha here no lunch tomorrow, no dinner day after'), [['Neha', '2026-11-29', '2026-11-29', 'lunch'], ['Neha', '2026-11-30', '2026-11-30', 'dinner']]);
   assert.deepEqual(rows('Neha ka exam ke baad kal lunch cancel'), [['Neha', '2026-11-29', '2026-11-29', 'lunch']]);
+});
+
+test('code review of the date and Hindi-script changes: every wrong save it found now asks', async () => {
+  const ready = (text, { roster = ['Neha', 'Aman', 'Priya'], today = TODAY } = {}) => {
+    const db = openDb(':memory:'); const id = createKitchen(db, { name: 'T', isDemo: true });
+    for (const name of roster) addCustomer(db, id, { name }, { log: false, fromDate: '2000-01-01' });
+    const kitchen = db.prepare('SELECT * FROM kitchens WHERE id = ?').get(id);
+    return prepareProposal(db, kitchen, parseRules(text, listCustomers(db, id), { today }), today).ready;
+  };
+  for (const [t, o] of [
+    ['पूजा का कल लंच कैंसल', { roster: ['Pooja', 'Puja'] }], ['सोना का कल लंच कैंसल', { roster: ['Sona', 'Shona'] }],
+    ['कमाल है कल लंच कैंसल', { roster: ['Kamal', 'Neha'] }], ['आशा है कल लंच कैंसल', { roster: ['Asha', 'Neha'] }], ['राम राम आंटी कल लंच कैंसल', { roster: ['Ram', 'Neha'] }],
+    ['Neha ka 3 december se lunch band'], ['Neha ka 3 december se 5 din lunch cancel'], ['Neha ka 5 tareekh se teen din lunch cancel'], ['Neha ka 3 4 december ko lunch cancel'],
+    ['Neha ka december first week lunch cancel'], ['Neha ka 4 december se pehle lunch cancel'], ['har mahine 5 tareekh ko Neha ka lunch cancel'],
+    ['Neha ka har monday aur tuesday lunch cancel'], ['Neha ka every monday and tuesday lunch cancel'], ['Neha ka sunday ya monday lunch cancel'],
+    ['next week friday and saturday Neha lunch cancel', { today: '2026-12-03' }], ['Neha ka 31 tareekh lunch cancel'],
+    ['Neha ka 30 tareekh lunch cancel', { today: '2026-02-10' }], ['Neha ka 27 tareekh lunch cancel'],
+  ]) assert.equal(ready(t, o), false, t);
+  // and the right readings stay
+  const rows = (t, today = TODAY) => parseRules(t, [{ name: 'Neha' }, { name: 'Ram' }], { today }).changes.map(c => [c.who, c.start, c.meals.join('+'), c.extra?.value ?? null]);
+  assert.deepEqual(rows('Aunty sun, monday ko Neha ka lunch cancel'), [['Neha', '2026-11-30', 'lunch', null]]);
+  assert.deepEqual(rows('Neha ke kal lunch mai 2 roti extra', '2026-04-20'), [['Neha', '2026-04-21', 'lunch', 2]]);
+  assert.deepEqual(rows('राम का कल लंच कैंसल'), [['Ram', '2026-11-29', 'lunch', null]]);
 });
