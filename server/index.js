@@ -59,8 +59,7 @@ function readBody(req, limit) {
 async function json(req) {
   // JSON only (a cross-site form or text/plain post is refused), and same-origin when the browser says where it came from
   if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) throw new D.DomainError('content_type', 'Send JSON.', 415);
-  const origin = req.headers.origin;
-  if (origin) { try { if (new URL(origin).host !== req.headers.host) throw new Error(); } catch { throw new D.DomainError('origin', 'Cross-site request refused.', 403); } }
+  checkOrigin(req);
   const buf = await readBody(req, 64 * 1024);
   if (!buf.length) return {};
   let v;
@@ -89,7 +88,12 @@ const ip = (req) => {
   return String(req.socket.remoteAddress || '');
 };
 function kitchenOf(session) { return db.prepare('SELECT * FROM kitchens WHERE id = ?').get(session.kitchen_id); }
+function checkOrigin(req) {
+  const origin = req.headers.origin;
+  if (origin) { try { if (new URL(origin).host !== req.headers.host) throw new Error(); } catch { throw new D.DomainError('origin', 'Cross-site request refused.', 403); } }
+}
 function requireSession(req, role) {
+  if (req.method !== 'GET') checkOrigin(req); // also covers raw-body routes (/api/stt) and logout
   const s = A.readSession(db, cookies(req)[A.COOKIE]);
   if (!s) throw new D.DomainError('auth', 'Please log in.', 401);
   if (role === 'owner' && s.role !== 'owner') throw new D.DomainError('forbidden', 'Only the kitchen owner can do this.', 403);
@@ -139,6 +143,7 @@ const routes = {
     return { ok: true };
   },
   'POST /api/auth/logout': async (req, res) => {
+    checkOrigin(req);
     A.destroySession(db, cookies(req)[A.COOKIE]);
     setCookie(req, res, '');
     return { ok: true };
@@ -286,7 +291,7 @@ function serveStatic(req, res, pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return send(res, 400, { error: 'bad_path' }); }
   let file = path.normalize(path.join(PUBLIC, decoded));
-  if (!file.startsWith(PUBLIC)) return send(res, 403, { error: 'forbidden' });
+  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, { error: 'forbidden' });
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html'); // SPA routes like /join
   const ext = path.extname(file);
   res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300' });
@@ -313,6 +318,7 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500 && !(err instanceof AiError)) console.error(err);
+    if (err instanceof AiError) { console.warn(err.code, err.message); err.message = { stt_failed: 'Could not understand the audio. Please try again.', tts_failed: 'Could not read it aloud right now.', llm_failed: 'AI is unavailable right now.' }[err.code] || 'The voice service failed. Please try again.'; }
     send(res, status, { error: err.code || 'server_error', message: status === 500 ? 'Something went wrong. Please try again.' : err.message });
   }
 });

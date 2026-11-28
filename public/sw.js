@@ -1,5 +1,5 @@
 // DabbaDesk service worker: app shell cache + WhatsApp voice-note share target.
-const SHELL = 'dd-shell-v26';
+const SHELL = 'dd-shell-v27';
 const ASSETS = ['/', '/index.html', '/app.js', '/i18n.js', '/style.css', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/vendor/phosphor/regular.css', '/vendor/phosphor/bold.css', '/vendor/phosphor/fill.css', '/vendor/phosphor/Phosphor.woff2', '/vendor/phosphor/Phosphor-Bold.woff2', '/vendor/phosphor/Phosphor-Fill.woff2'];
 
 self.addEventListener('install', (e) => {
@@ -16,7 +16,11 @@ self.addEventListener('fetch', (e) => {
       try {
         const form = await e.request.formData();
         const file = form.get('audio');
-        if (file && typeof file !== 'string') {
+        // only a share from the phone itself (no foreign Origin), only audio, only up to 8 MB like /api/stt
+        // shortcut: Origin 'null' is allowed because the OS share may send it; she still confirms every change
+        const origin = e.request.headers.get('origin');
+        const sameSite = !origin || origin === 'null' || origin === location.origin;
+        if (sameSite && file && typeof file !== 'string' && /^audio\/|^application\/ogg|^$/.test(file.type) && file.size <= 8 * 1024 * 1024) {
           const cache = await caches.open('dd-share');
           await cache.put('/shared-audio', new Response(file, { headers: { 'content-type': file.type || 'audio/ogg' } }));
         }

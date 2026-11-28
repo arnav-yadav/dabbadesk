@@ -76,6 +76,15 @@ test('#1 a malformed URL returns 400 and the server keeps running', async () => 
   assert.equal((await fetch(`${base}/api/health`)).status, 200);
 });
 
+test('cross-site writes are refused even on raw-body routes and logout', async () => {
+  const res = await fetch(`${base}/api/auth/signup`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: '9123456701', pin: '482917', name: 'O' }) });
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  const evil = { cookie, origin: 'https://evil.example' };
+  assert.equal((await fetch(`${base}/api/stt`, { method: 'POST', headers: evil, body: 'x' })).status, 403);
+  assert.equal((await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: evil })).status, 403);
+  assert.equal((await fetch(`${base}/api/me`, { headers: { cookie } })).status, 200, 'session survived');
+});
+
 test('#2 x-forwarded-for is ignored unless TRUST_PROXY=1 (demo limit cannot be dodged)', async () => {
   let last;
   for (let i = 0; i < 22; i++) last = await fetch(`${base}/api/auth/demo`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `9.9.9.${i}` }, body: '{}' });
