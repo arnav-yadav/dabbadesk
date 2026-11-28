@@ -824,14 +824,18 @@ function findCountOps(c) {
 
   const dabba = '(dabba|dabbe|dabbas|dabbon|tiffin|tiffins|box|boxes|meal|meals|plate|plates|डब्बा|डब्बे|टिफिन)';
   // "ek aur dabba" / "1 extra dabba" (one more than usual) and "cancel … double" in one clause: we don't guess → ask
-  if (new RegExp(`(extra|aur|zyada|more|एक्स्ट्रा)\\s*${dabba}|${dabba}\\s*(extra|zyada)`, 'u').test(c)) return 'conflict';
+  // "ek extra dabba", "1 dabba extra", "ek aur dabba", "एक एक्स्ट्रा डब्बा": one MORE than usual (add); without a number → ask
+  {
+    const addM = c.match(new RegExp(`(?:^|\\s)${NUM_RE}\\s+(?:extra|aur|more|zyada|jyada|एक्स्ट्रा|और|ज़्यादा)\\s+${dabba}(?=\\s|$)|(?:^|\\s)${NUM_RE}\\s*${dabba}\\s+(?:extra|zyada|jyada|aur|more|एक्स्ट्रा|ज़्यादा)(?=\\s|$)`, 'u'));
+    if (addM) { if (CANCEL.test(c)) return 'conflict'; ops.dabbas = { op: 'add', value: num(addM[1] ?? addM[3]) }; }
+    else if (new RegExp(`(extra|aur|zyada|more|एक्स्ट्रा)\\s*${dabba}|${dabba}\\s*(extra|zyada)`, 'u').test(c)) return 'conflict';
+  }
   if (/(?:^|\s)double(?=\s|$)/u.test(c) && (CANCEL.test(c.replace(/(?:^|\s)double(?=\s|$)/gu, ' ')))) return 'conflict';
-  if (/(?:^|\s)double(?=\s|$)/u.test(c)) ops.dabbas = { op: 'set', value: 2 };
+  if (ops.dabbas) { /* an add, above */ }
+  else if (/(?:^|\s)double(?=\s|$)/u.test(c)) ops.dabbas = { op: 'set', value: 2 };
   // "cancel kar do lunch": "do" here is the verb, not 2
   else if ((m = c.match(new RegExp(`(?<!(?:kar|kr|de|bhej|rakh|kardo)\\s)${NUM_RE}\\s*${dabba}`, 'u')))) {
     if (CANCEL.test(c)) return 'conflict';
-    // "ek dabba extra / zyada / aur": one MORE (an add we don't do yet) → ask
-    if (new RegExp(`${NUM_RE}\\s*${dabba}\\s+(?:extra|zyada|jyada|aur|more|एक्स्ट्रा|और)(?=\\s|$)|(?:extra|zyada|aur|more|एक्स्ट्रा|और)\\s+${NUM_RE}?\\s*${dabba}`, 'u').test(c)) return 'vague';
     ops.dabbas = { op: 'set', value: num(m[1]) };
   }
   else if ((m = c.match(new RegExp(`(?<!(?:kar|kr|de|bhej|rakh|kardo)\\s)${NUM_RE}\\s*(lunches|dinners|lunch|dinner)(?=\\s|$)`, 'u'))) && num(m[1]) >= 2 && num(m[1]) <= 10 && !CANCEL.test(c)) ops.dabbas = { op: 'set', value: num(m[1]) };

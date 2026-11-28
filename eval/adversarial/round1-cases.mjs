@@ -278,5 +278,5 @@ export const cases = [
   ['z25', 'Neha ka 30 tarikh se 2 tarikh tak lunch band', alts([['Neha', P, WED, L, C]])],
   ['z26', 'Aman 1 dec ko dinner nahi', [['Aman', TUE, TUE, Dn, C]]],
   ['z27', 'parson se Isha ka khana phir se shuru', alts([['Isha', P, P, B, R]])],
-  ['z28', 'Neha ko kal lunch me 2 extra roti aur 1 extra dabba', A],
+  ['z28', 'Neha ko kal lunch me 2 extra roti aur 1 extra dabba', [['Neha', K, K, L, X(2)], ['Neha', K, K, L, { dabbas: { op: 'add', value: 1 } }]]],   // was A until 'one more dabba' was supported (28 Nov)
 ];

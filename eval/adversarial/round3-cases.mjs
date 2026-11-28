@@ -102,7 +102,7 @@ export const CASES = [
   ['M08', 'aunty Kunal bol raha hoon kal launch cancel kar do', 'ask'],
   // ---- counts
   ['K01', 'aunty Rohit Sharma bol raha hoon kal lunch mein do dabbe bhej dena dost aa raha hai', ['Rohit Sharma 29 L 2']],
-  ['K02', 'aunty Neha here kal dinner mein ek extra dabba bhej dena guest hai', 'ask'],
+  ['K02', 'aunty Neha here kal dinner mein ek extra dabba bhej dena guest hai', ['Neha 29 D 2']],   // was 'ask' until 'one more dabba' was supported (28 Nov)
   ['K03', 'aunty Dev bol raha hoon kal dinner mein roti kam bhejna', 'ask'],
   ['K04', 'aunty Vivek bol raha hoon aaj dinner mein 2 roti extra', ['Vivek 28 D 1 e3']],
   ['K05', 'aunty Aman bol raha hoon kal dinner teen dabbe chahiye ghar pe log aa rahe hain', ['Aman 29 D 3']],

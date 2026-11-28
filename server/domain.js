@@ -320,7 +320,7 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     else if (end < start || end > addDays(today, MAX_DAYS_AHEAD)) issues.push('date_range');
     let meals = Array.isArray(ch.meals) ? [...new Set(ch.meals.filter(m => MEALS.includes(m)))] : [];
     if (!meals.length) issues.push('meal');
-    const dabbas = ch.dabbas && ['set', 'default'].includes(ch.dabbas.op) ? { op: ch.dabbas.op, value: ch.dabbas.op === 'set' ? clampInt(ch.dabbas.value, null, 10) : null } : null;
+    const dabbas = ch.dabbas && ['set', 'default', 'add'].includes(ch.dabbas.op) ? { op: ch.dabbas.op, value: ch.dabbas.op === 'set' ? clampInt(ch.dabbas.value, null, 10) : ch.dabbas.op === 'add' ? clampInt(ch.dabbas.value, null, 5, 1) : null } : null;
     // extra: add ±N, set N extra, or total N roti in the dabba
     const extra = ch.extra && ['set', 'add', 'total'].includes(ch.extra.op)
       ? { op: ch.extra.op, value: clampInt(ch.extra.value, null, ch.extra.op === 'total' ? 40 : 20, ch.extra.op === 'total' ? 0 : -20) } : null;
@@ -328,7 +328,7 @@ export function prepareProposal(db, kitchen, raw, today = todayIST()) {
     const note = ch.note && ['add', 'set', 'clear'].includes(ch.note.op)
       ? { op: ch.note.op, value: ch.note.op === 'clear' ? null : cleanNote(ch.note.value) } : null;
     if (note && note.op !== 'clear' && !note.value) issues.push('note');
-    if (dabbas?.op === 'set' && dabbas.value === null) issues.push('quantity');
+    if ((dabbas?.op === 'set' || dabbas?.op === 'add') && dabbas.value === null) issues.push('quantity');
     if (extra && extra.value === null) issues.push('quantity');
     if (!dabbas && !extra && !note) issues.push('quantity');
 
@@ -373,6 +373,7 @@ function clampInt(v, fallback, max, min = 0) {
 function applyOps(before, dabbas, extra, def, note = null, perDabba = 4) {
   let d = before.dabbas, e = before.extra, n = before.note ?? null, clamped = false;
   if (dabbas?.op === 'set') d = dabbas.value;
+  if (dabbas?.op === 'add') d = Math.min(10, d + dabbas.value);   // "ek dabba extra": one more than she gets that day
   if (dabbas?.op === 'default') { d = def.dabbas || 1; e = def.extra; }
   if (extra?.op === 'set') e = extra.value;
   if (extra?.op === 'add') e = e + extra.value;

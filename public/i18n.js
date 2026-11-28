@@ -173,6 +173,7 @@ const T = {
   always_note_ph: ['जैसे: जैन, प्याज़ नहीं', 'Jaise: Jain, pyaaz nahi', 'e.g. Jain, no onion'],
   issue_no_dabba: ['इस दिन इस खाने का डब्बा नहीं जाता, नोट किस पर लगाएँ?', 'Is din is khane ka dabba nahi jaata. Note kis par lagayein?', 'No dabba goes for this meal that day, so the note has nothing to attach to.'],
   issue_note: ['नोट खाली है', 'Note khali hai', 'The note is empty'],
+  dabba_extra: ['डब्बा एक्स्ट्रा', 'dabba extra', 'extra dabba'],
   issue_not_taken: ['ये खाना इनके प्लान में नहीं है, बंद करने को कुछ नहीं', 'Ye khana inke plan mein nahi hai, band karne ko kuch nahi', 'They don\'t take this meal, so there is nothing to cancel'],
   issue_not_in_plan_add: ['इस खाने का डब्बा नहीं जाता, रोटी किस पर बदलें?', 'Is khane ka dabba nahi jaata, roti kis par badlein?', 'No dabba goes for this meal, so there is no roti to change'],
   op_total: ['कुल', 'Kul', 'Total'],

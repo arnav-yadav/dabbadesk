@@ -100,7 +100,7 @@ ${roster}
 Return ONLY a JSON object, no prose:
 {
   "intent": "changes" | "add_customer" | "no_change" | "unclear",
-  "changes": [ { "who": string|null, "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "meals": ["lunch"|"dinner"], "dabbas": {"op":"set","value":int} | {"op":"default"} | null, "extra": {"op":"add"|"set"|"total","value":int} | null, "note": {"op":"add","value":string} | {"op":"clear"} | null } ],
+  "changes": [ { "who": string|null, "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "meals": ["lunch"|"dinner"], "dabbas": {"op":"set","value":int} | {"op":"add","value":int} | {"op":"default"} | null, "extra": {"op":"add"|"set"|"total","value":int} | null, "note": {"op":"add","value":string} | {"op":"clear"} | null } ],
   "new_customer": { "name": string, "lunch": 0|1, "dinner": 0|1, "extra": int, "price": int|null } | null,
   "question": string|null
 }
@@ -111,7 +111,7 @@ Rules:
 - Calendar dates: "3 december", "chauthi december", "2 se 4 december tak" = those dates. A day number with no month ("5 tareekh") = this month if still ahead, else next month. Intent unclear instead when the date is impossible ("31 november"), just passed, either-or ("5 ya 6 december", "monday ya tuesday"), open-ended ("3 december se", "2 december tak"), recurring ("har monday", "every"), counted from an unclear point ("do din baad"), "agle monday" (this coming one or the next?), or a weekday name that is today.
 - Names may come in Hindi script (नेहा = Neha). A Hindi word is a name only where a name would be ("नेहा का", "मैं नेहा बोल रही हूं"), never an everyday word ("कमाल है", "आशा है"). If it could be two customers (Pooja / Puja), intent unclear.
 - Meals: "khana", "dono", "both", or a full-day cancellation with no meal named = ["lunch","dinner"].
-- Cancel/skip/mat/nahi/band/rehne do = dabbas set 0. "double" = dabbas set 2. "N dabbe/tiffin" = dabbas set N. "start again/phir se shuru/resume" = dabbas default.
+- Cancel/skip/mat/nahi/band/rehne do = dabbas set 0. "double" = dabbas set 2. "N dabbe/tiffin" = dabbas set N. "ek dabba extra / ek aur dabba" (one MORE than usual) = dabbas add 1. "start again/phir se shuru/resume" = dabbas default.
 - Roti: "N roti extra" = extra add N. "N roti kam" = extra add -N (fewer than the normal dabba is allowed). "total N roti" / "sirf N roti" = extra total N.
 - Note: anything about WHAT goes in the dabba that is not a count of dabbas or roti: skipping an item ("chawal mat bhejna" → note add "chawal nahi"; it does NOT cancel the dabba), an extra item ("extra dal" → "extra dal"), taste ("kam teekha", "no onion"), packing ("alag dabbe mein sabzi"). Short Hinglish words, max 80 characters. "note hata do" / "normal bhejna" = note clear. Only cancel the dabba when the whole meal is cancelled.
 - One change per customer per kind of instruction; split "X ka lunch cancel aur Y ko roti extra" into two changes. Ignore chit-chat and reasons.

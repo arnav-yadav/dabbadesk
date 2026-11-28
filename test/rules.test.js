@@ -531,8 +531,7 @@ test('code review 20: a payment date is never the day of the change; "tab tak" a
 test('round 7 (unseen everyday): quantities said must reach the card; "aaya hai" is a reason; weekday and relative ranges', () => {
   const ctx = setup();
   const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null, c.note?.value ?? null]);
-  for (const t of ['aunty dev bol raha hu parson dinner mein 2 roti aur zyada daal dena bahut bhookh lagti hai', 'आंटी सना बोल रही हूं कल डिनर में एक डब्बा ज्यादा भेजना मेहमान आ रहे हैं',
-    'आंटी अमन बोल रहा हूं आज डिनर में एक डब्बा एक्स्ट्रा भेज देना दोस्त आया है', 'Neha ka lunch cancel monday se friday, thursday ko normal lunch', 'Priya ka lunch nahi aaya tha kal'])
+  for (const t of ['aunty dev bol raha hu parson dinner mein 2 roti aur zyada daal dena bahut bhookh lagti hai',     'Neha ka lunch cancel monday se friday, thursday ko normal lunch', 'Priya ka lunch nahi aaya tha kal'])
     assert.equal(prep(ctx, t).ready, false, t);
   assert.deepEqual(rows('आंटी रोहित शर्मा बोल रहा हूं आज डिनर में दो डब्बे भेज देना भाई आया है'), [['Rohit Sharma', '2026-11-28', '2026-11-28', 'dinner', 2, null]]);
   assert.deepEqual(rows('aunty aman here aaj se Monday tak dinner band rakhiye main pune mein hu'), [['Aman', '2026-11-28', '2026-11-30', 'dinner', 0, null]]);
@@ -623,4 +622,19 @@ test('review 27: D/L shorthand only before "mein"; a lone l/d asks; "dabba 2" is
   for (const t of ['Neha D ke liye kal lunch cancel', 'Aman D ko kal lunch cancel', 'Priya D ki taraf se kal lunch cancel', 'Neha ko l nahi d chahiye kal', 'Neha kal lunch cancel dinner chahiye dabba 2'])
     assert.equal(prep(ctx, t).ready, false, t);
   for (const t of ['Sana ko aaj D mein extra dahi', 'Neha L off kal', 'Aman D x2 parso']) assert.equal(prep(ctx, t).ready, true, t);
+});
+
+test('"ek dabba extra" / "ek extra dabba" / "एक एक्स्ट्रा डब्बा" add one dabba to what she gets that day; the ledger charges it', () => {
+  const ctx = setup();
+  const p = prep(ctx, 'hello aunty meera bol rahi hu kal dinner mein ek extra dabba chahiye dost aayegi');
+  assert.equal(p.ready, true);
+  assert.deepEqual(p.changes[0].rows.map(r => [r.meal, r.before.dabbas, r.after.dabbas]), [['dinner', 1, 2]]);
+  assert.deepEqual(prep(ctx, 'Dev ko kal lunch mein ek dabba extra').changes[0].rows.map(r => [r.after.dabbas, r.after.roti]), [[2, 10]]);
+  assert.equal(prep(ctx, 'मीरा बोल रही हूं कल डिनर में एक एक्स्ट्रा डब्बा चाहिए दोस्त आ रही है').ready, true);
+  assert.deepEqual(prep(ctx, 'आंटी सना बोल रही हूं कल डिनर में एक डब्बा ज्यादा भेजना मेहमान आ रहे हैं').changes[0].rows.map(r => r.after.dabbas), [2]);
+  assert.deepEqual(prep(ctx, 'आंटी अमन बोल रहा हूं आज डिनर में एक डब्बा एक्स्ट्रा भेज देना दोस्त आया है').changes[0].rows.map(r => r.after.dabbas), [2]);
+  for (const t of ['Neha ko kal extra dabba', 'Neha ka kal lunch ek dabba extra cancel']) assert.equal(prep(ctx, t).ready, false, t);
+  applyProposal(ctx.db, ctx.kitchen, parse('Neha ko kal lunch mein ek dabba extra', ctx.customers), { today: TODAY });
+  const row = ledger(ctx.db, ctx.kitchen, '2026-11').rows.find(r => r.name === 'Neha');
+  assert.equal(row.adjustment, 90);
 });

@@ -648,6 +648,7 @@ function opText(ch) {
   const parts = [];
   if (ch.dabbas?.op === 'set') parts.push(ch.dabbas.value === 0 ? `${ch.meals.map(mealName).join(' + ')} ${t('op_cancel')}` : `${ch.dabbas.value} ${t('dabbe')}`);
   if (ch.dabbas?.op === 'default') parts.push(t('op_default'));
+  if (ch.dabbas?.op === 'add') parts.push(`+${ch.dabbas.value} ${t('dabba_extra')}`);
   if (ch.extra?.op === 'add') parts.push(rotiTxt(ch.extra.value));
   if (ch.extra?.op === 'set') parts.push(`${t('op_extra_set')} ${ch.extra.value}`);
   if (ch.extra?.op === 'total') parts.push(`${t('op_total')} ${ch.extra.value} ${t('roti')}`);
