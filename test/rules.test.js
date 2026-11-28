@@ -350,3 +350,16 @@ test('code review of the date and Hindi-script changes: every wrong save it foun
   assert.deepEqual(rows('Neha ke kal lunch mai 2 roti extra', '2026-04-20'), [['Neha', '2026-04-21', 'lunch', 2]]);
   assert.deepEqual(rows('राम का कल लंच कैंसल'), [['Ram', '2026-11-29', 'lunch', null]]);
 });
+
+test('round 5 over-asks: Hindi-script joins, "kam teekha", English ordinals, a range across months, bare "nahi" after both meals', () => {
+  const ctx = setup();
+  const rows = (t) => parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.note?.value ?? null]);
+  assert.deepEqual(rows('नेहा बोल रही हूं सोमवार और मंगलवार का लंच कैंसल कर देना'), [['Neha', '2026-11-30', '2026-12-01', 'lunch', null]]);
+  assert.deepEqual(rows('अमन बोल रहा हूं कल लंच और डिनर दोनों नहीं चाहिए शहर से बाहर हूं'), [['Aman', '2026-11-29', '2026-11-29', 'lunch+dinner', null]]);
+  assert.deepEqual(rows('प्रिया बोल रही हूं कल लंच में कम तीखा बनाना प्लीज'), [['Priya', '2026-11-29', '2026-11-29', 'lunch', 'kam teekha']]);
+  assert.deepEqual(rows('hi this is Sana please skip my dinner on the 3rd'), [['Sana', '2026-12-03', '2026-12-03', 'dinner', null]]);
+  assert.deepEqual(rows('vivek here on the 6th of december i need two extra rotis at dinner').map(r => r.slice(0, 4)), [['Vivek', '2026-12-06', '2026-12-06', 'dinner']]);
+  assert.deepEqual(rows('priya here 29 se 1 december tak dinner cancel'), [['Priya', '2026-11-29', '2026-12-01', 'dinner', null]]);
+  assert.deepEqual(rows('Aman ka kal lunch aur dinner nahi'), [['Aman', '2026-11-29', '2026-11-29', 'lunch+dinner', null]]);
+  assert.equal(prep(ctx, 'नेहा का सोमवार या मंगलवार लंच कैंसल').ready, false);
+});

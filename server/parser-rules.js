@@ -129,8 +129,8 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (/\?/.test(String(text)) && !(/(?:^|\s)(can you|could you|please|pls|plz)(?=\s)/u.test(t) && !PAST.test(t))) return { intent: 'unclear', changes: [], question: 'question' };
 
   const protectedText = t
-    .replace(/lunch\s*(aur|and|or|\+|&|,)\s*dinner/g, ' both_meals ')
-    .replace(/dinner\s*(aur|and|or|\+|&|,)\s*lunch/g, ' both_meals ')
+    .replace(/(?:lunch|लंच)\s*(aur|and|or|और|\+|&|,)\s*(?:dinner|डिनर)/gu, ' both_meals ')
+    .replace(/(?:dinner|डिनर)\s*(aur|and|or|और|\+|&|,)\s*(?:lunch|लंच)/gu, ' both_meals ')
     .replace(/(tomorrow|kal)\s*(and|aur)\s*(the\s*)?(day after( tomorrow)?|parson|parso)/g, ' range_kal_parson ')
     .replace(/(today|aaj)\s*(and|aur)\s*(tomorrow|kal)/g, ' range_aaj_kal ')
     // two weekdays together ("monday aur tuesday", "monday tuesday dono din"): next to each other → a range; any other pair → ask
@@ -348,24 +348,26 @@ function explicitDate(c, today) {
     m += 1; if (m > 12) { m = 1; y += 1; } return valid(y, m, d) ? ymd(y, m, d) : null;
   };
   const monAlt = Object.keys(MONTHS).join('|');
+  c = c.replace(/(\d{1,2})(st|nd|rd|th)\s+of\s+/u, '$1$2 ');   // "the 6th of december"
   let m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:se|-|to|from)\\s*${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)?\\s*(?:tak|till)?(?=\\s|$)`, 'u'));
   if (m && new RegExp(`(tareekh|tarikh|tarik|date|tak|${monAlt})`, 'u').test(m[0])) {
     const mon = MONTHS[(m[0].match(new RegExp(`(${monAlt})`, 'u')) || [])[1]];
-    const a = one(dayOf(m[1]), mon), b = one(dayOf(m[2]), mon);
+    // "29 se 1 december tak": the first day is in the month before
+    const a = one(dayOf(m[1]), mon && dayOf(m[1]) > dayOf(m[2]) ? (mon === 1 ? 12 : mon - 1) : mon), b = one(dayOf(m[2]), mon);
     return a && b && b >= a ? { start: a, end: b } : 'unread';
   }
   // a single date with "tak / till" ("2 december tak") is open-ended: from when? → ask
   if (new RegExp(`(?:^|\\s)(?:${dayRe}\\s*(?:${monAlt}|tareekh|tarikh|tarik|date)|(?:${monAlt})\\s*${dayRe})\\s*(?:ko\\s+)?(?:tak|till|until)(?=\\s|$)`, 'u').test(c) || /(?:^|\s)(?:till|until|upto)\s+\S+/u.test(c)) return 'unread';
   m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(${monAlt})(?=\\s|$)`, 'u')) || c.match(new RegExp(`(?:^|\\s)(${monAlt.replace(/\|may(?=\||$)/, '')})\\s*${dayRe}(?=\\s|$)`, 'u'));
   if (m) { const d = dayOf(MONTHS[m[1]] ? m[2] : m[1]), mon = MONTHS[MONTHS[m[1]] ? m[1] : m[2]]; const x = one(d, mon); return x ? { start: x, end: x } : 'unread'; }
-  m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:tareekh|tarikh|tarik|date)(?=\\s|$)`, 'u'));
+  m = c.match(new RegExp(`(?:^|\\s)${dayRe}\\s*(?:tareekh|tarikh|tarik|date)(?=\\s|$)`, 'u')) || c.match(/(?:^|\s)the\s+(\d{1,2})(?:st|nd|rd|th)(?=\s|$)/u);
   if (m) { const x = one(dayOf(m[1]), null); return x ? { start: x, end: x } : 'unread'; }
   return null;
 }
 
 const DOW_ALL = DOW.map(([alts]) => alts).join('|');
 const DOW_LONG = DOW.flatMap(([alts]) => alts.split('|').filter(a => a.length > 3)).join('|');   // pairs use full names only ("mon", "fri" alone are too easy to mishear)
-const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_LONG})(?:\\s*(?:aur|and|&|,|\\+|ya|or)?\\s*(?:${DOW_LONG}))+(?=\\s|$)`, 'gu');
+const DOW_RUN = new RegExp(`(?<=^|\\s)(?:${DOW_LONG})(?:\\s*(?:aur|and|और|&|,|\\+|ya|or|या)?\\s*(?:${DOW_LONG}))+(?=\\s|$)`, 'gu');
 const DOW_ONE = new RegExp(`(?<=^|\\s)(${DOW_LONG})(?=\\s|$)`, 'gu');
 const dowOf = (w) => DOW.find(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w))[1];
 function findDates(c, today) {
@@ -458,7 +460,7 @@ function findNotes(c) {
   take(new RegExp(`(?:^|\\s)(?:extra|zyada|jyada|double|एक्स्ट्रा|ज्यादा)\\s+(${ITEM_ALT})(?=\\s|$)`, 'gu'), extraItem);
   take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:extra|zyada|jyada|double|एक्स्ट्रा|ज्यादा)(?=\\s|$)`, 'gu'), extraItem);
   take(new RegExp(`(?:^|\\s)(${ITEM_ALT})\\s+(?:kam|thoda kam)(?=\\s|$)`, 'gu'), m => `kam ${ITEM_NAME(m[1])}`);
-  take(/(?:^|\s)(?:kam|less|halka|halki)\s+(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)(?=\s|$)/gu, () => 'kam teekha');
+  take(/(?:^|\s)(?:kam|less|halka|halki|कम|हल्का)\s+(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)(?=\s|$)/gu, () => 'kam teekha');
   take(/(?:^|\s)(?:teekha|tikha|teekhi|spicy|mirchi|masala|तीखा|मिर्च)\s+(?:kam|less|halka|mat|nahi|कम)(?=\s|$)/gu, () => 'kam teekha');
   take(/(?:^|\s)jain\s+(?:khana|khaana|food|wala|wali|style)(?=\s|$)/gu, () => 'Jain');   // bare "Jain" is a surname
   // an item we don't list ("lunch mein bhindi mat bhejna", "karela nahi dalna"): still a note, never a cancel
@@ -510,7 +512,7 @@ function findCountOps(c) {
   else if ((CANCEL.test(c) || /(?:^|\s)na\s+(?:bhej|bhejna|bhejo|dena|chahiye|aaye|aayega|आए|भेजना)/u.test(c)) && !ops.extra) {
     // "main ghar pe nahi hoon" (a reason) vs "lunch nahi chahiye": a plain "nahi/not" with no food or send words is chit-chat
     const strong = /(?:^|\s)(cancel\w*|band|bandh|skip\w*|mat|matt|rehne|rahne|don'?t|dont|won'?t|wont|मत|बंद|रहने|कैंसल|bhej\w*|chahiye|chaiye|bhejiye)(?=\s|$)/u.test(c);
-    const food = /(?:^|\s)(lunch|launch|dinner|khana|khaana|tiffin|dabba|dabbe|meal|food|subah|dopahar|raat|shaam|sham|लंच|डिनर|खाना|टिफिन)(?=\s|$)/u.test(c);
+    const food = /(?:^|\s)(both_meals|lunch|launch|dinner|khana|khaana|tiffin|dabba|dabbe|meal|food|subah|dopahar|raat|shaam|sham|लंच|डिनर|खाना|टिफिन)(?=\s|$)/u.test(c);
     if (!strong && !food) return null;
     // a positive "bhej dena / chahiye" next to a cancel word ("kal lunch bhej dena main ghar pe nahi hoon") → ask
     if (/(?<!(?:mat|na|nahi|nahin|मत)\s)(?:^|\s)(bhej dena|bhej do|bhejna hai|bhej dijiye|zaroor bhejna|bhejte rehna|chahiye hai)(?=\s|$)/u.test(c) && !/(?:^|\s)(mat|na|nahi|nahin|मत)\s+(bhej|chahiye)/u.test(c)) return 'conflict';
