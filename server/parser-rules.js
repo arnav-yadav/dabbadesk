@@ -86,8 +86,15 @@ export function normalizeText(text) {
     // "एक से पांच दिसंबर", "ek se paanch december": number words in a date range before a month become digits
     .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das|\d{1,2})\s+(से|se)\s+(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das|\d{1,2})\s+(दिसंबर|दिसम्बर|december|dec|जनवरी|january|jan)(?=\s|$)/gu,
       (m, a, se, b, mon) => { const N = { 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 }; return ` ${N[a] ?? a} ${se} ${N[b] ?? b} ${mon}`; })
+    // "दो दिसंबर को", "दिसंबर एक को": a number word next to a month is a date
+    .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das)\s+(दिसंबर|दिसम्बर|december|dec|जनवरी|january|jan)(?=\s|$)/gu, (m, n, mon) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n]} ${mon}`)
+    .replace(/(?:^|\s)(दिसंबर|दिसम्बर|december|dec)\s+(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das|\d{1,2})\s+(को|ko|ka|का)(?=\s|$)/gu, (m, mon, n, k) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n] ?? n} ${mon} ${k}`)
+    // "डिब्बे", "dibba": the same word as dabba; "+1 roti" = one extra roti; "LD" = both meals
+    .replace(/डिब्ब/gu, 'डब्ब').replace(/(?<=^|\s)dibb(a|e|on)(?=\s|$)/gu, 'dabb$1')
+    .replace(/(?:^|\s)\+\s*(\d{1,2})\s+(roti|rotis|रोटी)(?=\s|$)/gu, ' $1 $2 extra').replace(/(?<=^|\s)ld(?=\s|$)/gu, 'lunch aur dinner')
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
-    .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
+    .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim()
+    .replace(/\s*\.\s*([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?)\s*\.?$/u, (m, w) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|cancel|band|nahi|mat|please|pls|thanks|thx|ok|okay|ji|aunty|bhi|hai)(?=\s|$)/u.test(w) ? m : ` , ${w}`));
 }
 
 // Guards: when a sentence corrects itself, negates an instruction, asks a question, talks about the past, hedges,

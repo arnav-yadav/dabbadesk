@@ -483,7 +483,7 @@ test('code review 18: numeric and Hindi-script dates, festivals, narson, "agle d
   const ctx = setup();
   const ready = (t) => prep(ctx, t).ready;
   for (const t of ['Neha ka kal lunch cancel aur meri behan ka bhi', 'Neha ka kal lunch cancel aur 5/12 bhi', 'Neha ka kal lunch cancel aur 5-12-2026 ko bhi',
-    'Neha ka kal lunch cancel aur paanch december bhi', 'Neha ka kal lunch cancel aur diwali pe bhi', 'Neha ka kal lunch cancel aur narson bhi', 'Neha ka parson lunch cancel aur uske agle din bhi',
+    'Neha ka kal lunch cancel aur diwali pe bhi', 'Neha ka kal lunch cancel aur narson bhi', 'Neha ka parson lunch cancel aur uske agle din bhi',
     'Neha ka kal lunch cancel aur sanivar ko bhi', 'Neha ka kal lunch cancel aur 5 tak bhi', 'Neha ka kal lunch cancel aur dono ka bhi']) assert.equal(ready(t), false, t);
   for (const t of ['Neha ka kal lunch cancel aur 5 december ko bhi', 'Neha ka kal lunch cancel aur ५ दिसम्बर को भी', 'Neha ka kal lunch cancel aur परसों भी', 'hello aunty Isha here I am going home for diwali break from monday for three days no food please', 'Neha aur Aman ka kal lunch cancel aur Priya ka bhi', 'Neha ka kal lunch cancel monday se start'])
     assert.equal(ready(t), true, t);
@@ -791,4 +791,16 @@ test('round 12 (unseen): a cancel with no meal never borrows the meal of a note 
   const ctx = setup();
   assert.equal(prep(ctx, 'Aman. kal lunch mein bina pyaaz aur parson cancel. thx').ready, false);
   assert.equal(prep(ctx, 'rohit verma bol raha hu kal lunch mein ek extra roti dena aur parson cancel').ready, true);
+});
+
+test('round 12 (working set): Hindi number-word dates, डिब्बे, +N roti, LD, a name signed after a full stop', () => {
+  const ctx = setup();
+  const rows = (t) => { const p = prep(ctx, t); return p.ready ? parse(t, ctx.customers).changes.map(c => [c.who, c.start, c.end, c.meals.join('+'), c.dabbas?.value ?? null, c.extra?.value ?? null]) : 'ASK'; };
+  assert.deepEqual(rows('देव दो दिसंबर को डिनर बंद'), [['Dev', '2026-12-02', '2026-12-02', 'dinner', 0, null]]);
+  assert.deepEqual(rows('प्रिया दिसंबर एक को लंच कैंसल'), [['Priya', '2026-12-01', '2026-12-01', 'lunch', 0, null]]);
+  assert.deepEqual(rows('ईशा कल लंच में दो डिब्बे भेज देना मेहमान आ रहे हैं'), [['Isha', '2026-11-29', '2026-11-29', 'lunch', 2, null]]);
+  assert.deepEqual(rows('dev parson D +1 roti'), [['Dev', '2026-11-30', '2026-11-30', 'dinner', null, 1]]);
+  assert.deepEqual(rows('rohit sharma kal LD 2 dabba'), [['Rohit Sharma', '2026-11-29', '2026-11-29', 'lunch+dinner', 2, null]]);
+  assert.deepEqual(rows('Aunty pls aaj dinner mat bhejna. Isha'), [['Isha', '2026-11-28', '2026-11-28', 'dinner', 0, null]]);
+  assert.deepEqual(rows('Neha ka kal lunch cancel aur paanch december bhi'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0, null], ['Neha', '2026-12-05', '2026-12-05', 'lunch', 0, null]]);
 });
