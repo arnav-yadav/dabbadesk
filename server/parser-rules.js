@@ -150,18 +150,6 @@ export function parseRules(text, customers, { today, contextDate = null, context
   // "monday ke alawa", "chhod ke", "except", "ke beech", "mein se ek": the meaning is the opposite or a subset → ask
   if (EXCEPT.test(t)) return { intent: 'unclear', changes: [], question: 'unsure' };
   {
-    // after the instruction, a weekday that gets its own "nahi / mat / rakhna / normal / bina / chhod / hata" or "sirf/bas <day>"
-    // or "ya phir": the instruction is being qualified ("lunch cancel monday se friday, wednesday ko mat") → ask.
-    // (kal/aaj/parson are left out: "main ghar pe nahi hoon, kal lunch mat bhejna" is ordinary.)
-    const opAt = t.search(/(?:^|\s)(?:cancel|band|bandh|skip|mat|nahi|nahin|double|extra|कैंसल|बंद|मत|नहीं)(?=\s|$)/u);
-    if (opAt >= 0) {
-      const tail = t.slice(opAt + 1);
-      const WD = `(?:${DOW_LONG}|mon|tue|wed|thu|fri|\\d{1,2}\\s*(?:tareekh|tarikh|${Object.keys(MONTHS).join('|')}))`;
-      const ownMeal = (frag) => /(?:^|\s)(?:lunch|dinner|both_meals|लंच|डिनर)(?=\s|$)/u.test(frag);
-      const qual = new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}(?:nahi|nahin|na|mat|rakh\\S*|rahega|rahegi|normal|chalega|bina|chhod\\S*|chod\\S*|छोड\\S*|hata\\S*|nikal\\S*|नहीं|मत)(?=\\s|$)`, 'gu');
-      const qualified = [...tail.matchAll(qual)].some(m => { const before = tail.slice(0, m.index); const from = Math.max(before.lastIndexOf(' aur '), before.lastIndexOf(' and '), before.lastIndexOf(' , ')); const frag = tail.slice(from < 0 ? 0 : from, m.index + m[0].length) + ' ' + tail.slice(m.index + m[0].length).split(/\s(?:aur|and|,)\s/u)[0]; return !ownMeal(frag); });
-      if (qualified || new RegExp(`(?:^|\\s)(?:sirf|bas|only|just)\\s+(?:\\S+\\s+)?${WD}(?=\\s|$)|(?:^|\\s)(?:ya|or)\\s+(?:phir|fir|else)(?=\\s|$)`, 'u').test(tail)) return { intent: 'unclear', changes: [], question: 'correction' };
-    }
     // "kal/parson ke bina", "dinner ke bina", "Aman ke bina sabka", "baaki ke din dinner", "sabka", "X ka … X ka"
     if (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|लंच|डिनर)\s+(?:(?:ke|ko)\s+(?:bina|chhod\S*|chod\S*|hata\S*|nikal\S*)|(?:chhod\S*|chod\S*|hata\S*|nikal\S*)\s+(?:ke|kar|kr))(?=\s|$)/u.test(t)
       || /(?:^|[,.]\s*|\s(?:aur|and|bhi)\s+)(?:didi|bhabhi|दीदी|भाभी)\s+(?:ka|ki|ke|ko|का|की|के|को)(?=\s|$)/u.test(t.replace(/\s,\s/g, ', '))
@@ -201,6 +189,41 @@ export function parseRules(text, customers, { today, contextDate = null, context
     .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
 
   if (clauses.length > 30) return { intent: 'unclear', changes: [], question: 'not_understood' };
+  {
+    // Qualifiers said after the instruction. What counts depends on what the instruction itself said:
+    //  R1 a range ("monday se friday", "kal aur parson", "3 din", a weekday list): any later day mention asks
+    //     ("…, wednesday ko lunch rakhna");
+    //  R2 no day of its own ("dinner band, monday wala dinner normal"): a later day + keep/negation/exclusion asks;
+    //  R3 its own single day: only exclusions, or nahi/mat without their own meal, ask ("kal lunch band, monday se normal" saves).
+    const pt = protectedText;
+    const opAt = pt.search(/(?:^|\s)(?:cancel|band|bandh|skip|mat|nahi|nahin|double|extra|कैंसल|बंद|मत|नहीं)(?=\s|$)/u);
+    if (opAt >= 0) {
+      const head = pt.slice(0, opAt + 1), tail = pt.slice(opAt + 1);
+      const MON = Object.keys(MONTHS).join('|');
+      const WD = `(?:${DOW_LONG}|mon|tue|wed|thu|fri|\\d{1,2}(?:st|nd|rd|th)?\\s*(?:tareekh|tarikh|date|${MON})|the\\s+\\d{1,2}(?:st|nd|rd|th)|${Object.keys(ORD).join('|')})`;
+      const WDX = `(?:${WD}|kal|aaj|parson|parso|tomorrow|today|कल|आज|परसों|range_\\S+|dowlist_\\S+)`;
+      const isRange = /(?:^|\s)(?:range_\S+|dowlist_\S+)(?=\s|$)|(?:^|\s)(?:se|from)\s+(?:\S+\s+){0,3}(?:tak|till|to|until)(?=\s|$)|(?:\d+|ek|do|teen|char|chaar|paanch|panch)\s*(?:din|dino|days?|दिन)(?=\s|$)|(?:^|\s)(?:hafte|hafta|week)(?=\s|$)/u.test(head)
+        || /(?:^|\s)(?:range_\S+|dowlist_\S+)(?=\s|$)/u.test(pt.slice(0, opAt + 40));
+      const headDay = new RegExp(`(?:^|\\s)${WDX}(?=\\s|$)`, 'u').test(head);
+      const KEEP = '(?:nahi|nahin|na|mat|rakh\\S*|rahega|rahegi|rehne|rahne|normal|chalega|chalu|wapas|bina|chhod\\S*|chod\\S*|छोड\\S*|hata\\S*|nikal\\S*|नहीं|मत)';
+      const EXCL = '(?:bina|chhod\\S*|chod\\S*|छोड\\S*|hata\\S*|nikal\\S*)';
+      const ownMeal = (frag) => /(?:^|\s)(?:lunch|dinner|both_meals|लंच|डिनर)(?=\s|$)/u.test(frag);
+      const fragAt = (m) => { const before = tail.slice(0, m.index); const from = Math.max(before.lastIndexOf(' aur '), before.lastIndexOf(' and '), before.lastIndexOf(' , ')); return tail.slice(from < 0 ? 0 : from, m.index + m[0].length) + ' ' + tail.slice(m.index + m[0].length).split(/\s(?:aur|and|,)\s/u)[0]; };
+      let unsafe = false;
+      // R1 ("teen din ke liye band, kal se": the range's own start said after it is fine)
+      if (isRange && [...tail.matchAll(new RegExp(`(?:^|\\s)${WDX}(?=\\s|$)`, 'gu'))].some(m => headDay || !/^\s+(?:se|from)(?=\s|$)/u.test(tail.slice(m.index + m[0].length)))) unsafe = true;
+      else if (!headDay && new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}${KEEP}(?=\\s|$)`, 'u').test(tail)) unsafe = true;  // R2
+      else {                                                                                                                     // R3
+        if (new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}${EXCL}(?=\\s|$)`, 'u').test(tail)) unsafe = true;
+        if ([...tail.matchAll(new RegExp(`(?:^|\\s)${WD}\\s+(?:\\S+\\s+){0,2}(?:nahi|nahin|na|mat|नहीं|मत)(?=\\s|$)`, 'gu'))].some(m => !ownMeal(fragAt(m)))) unsafe = true;
+      }
+      if (new RegExp(`(?:^|\\s)(?:sirf|bas|only|just)\\s+(?:\\S+\\s+)?${WD}(?=\\s|$)|(?:^|\\s)(?:ya|or)\\s+(?:phir|fir|else)(?=\\s|$)`, 'u').test(tail)) unsafe = true;
+      if (unsafe) return { intent: 'unclear', changes: [], question: 'correction' };
+    }
+    // "kal ya monday", "monday ya friday": either day → ask
+    { const D = `(?:${DOW_LONG}|kal|aaj|parson|parso|tomorrow|today|कल|आज|परसों|\\d{1,2}(?:st|nd|rd|th)?)`;
+      if (new RegExp(`(?:^|\\s)${D}\\s+(?:ko\\s+)?(?:ya|or|या)\\s+${D}(?=\\s|$)`, 'u').test(protectedText)) return { intent: 'unclear', changes: [], question: 'date' }; }
+  }
   // "monday friday lunch cancel aur aage bhi": the days plus "onwards" said in another clause → ask
   if (/(?:dowlist_|range_dow_)/.test(protectedText) && /(?:^|\s)(?:aage|aagey|onwards|hamesha|uske baad)(?=\s|$)/u.test(protectedText)) return { intent: 'unclear', changes: [], question: 'date' };   // a message, not an essay
   const names = buildNameIndex(customers);
