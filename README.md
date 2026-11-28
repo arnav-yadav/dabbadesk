@@ -62,6 +62,7 @@ In the demo kitchen, tap the flame mic in the middle of the bottom bar, then say
 | Speech key missing | Phone's own mic recognition, sample notes, or typing |
 | Phone offline | Shows the last list read-only with an offline banner |
 | Double tap on confirm | Applied once (each card has an id) |
+| A wrong change was saved | **Wapas lo** (*Undo*) on the saved message or in History puts it back, unless that dabba changed again since |
 
 ### Optional keys (better voice)
 
@@ -151,7 +152,7 @@ Public-link safety:
 - **Demo kitchens:** rate-limited per IP, capped at 80 customers (400 for a real kitchen), and deleted after 24 h.
 - **Paid calls:** speech, AI and read-aloud are rate-limited per kitchen and per IP, and the AI prompt carries at most 120 customers, so a public link can't drain API credits.
 - **Request checks:** API writes must be JSON from the same site. Pages send a strict Content-Security-Policy, and can't be framed.
-- **Owner lockout:** wrong PINs lock guessing, but never lock the real owner out.
+- **PIN guessing:** 30 wrong PINs for one phone number, from any devices, lock that number's logins for 15 minutes (phones already logged in keep working). Logins expire after 180 days.
 - **Audit:** an independent security review checked access between kitchens, packer permissions, sessions, XSS on every screen and SQL. Its findings are fixed with tests. Locally, `HOST_PORT=3010 docker compose up` changes the host port.
 
 ## Evaluation
