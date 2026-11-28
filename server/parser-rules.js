@@ -69,6 +69,14 @@ export function normalizeText(text) {
     .replace(/(?<=^|\s)(lunch|dinner|khana|tiffin|dabba|लंच|डिनर|खाना|टिफिन)\s+(?:off|ऑफ)(?=\s|$)/gu, '$1 cancel').replace(/(?<=^|\s)(?:off|ऑफ)\s+(lunch|dinner|khana|tiffin|लंच|डिनर)(?=\s|$)/gu, 'cancel $1')
     // "एक तारीख", "teen tareekh": a number word before a date word is a day number
     .replace(/(?:^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ek|do|teen|tin|char|chaar|paanch|panch|chhe|saat|aath|nau|das)\s+(तारीख|तारिख|tareekh|tarikh|tarik|तक|tak)(?=\s|$)/gu, (m, n, w) => ` ${({ 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10 })[n]} ${w}`)
+    // "wed-fri", "monday-friday": two weekdays joined by a dash are a range ("se … tak"); a slash ("tue/fri": both? either?) or
+    // three joined ("wed-thu-fri") can't be read safely → a marker that asks
+    .replace(/(?<=^|\s)[a-z\u0900-\u097f]+(?:\s*[-–\/]\s*[a-z\u0900-\u097f]+)+(?=\s|$)/gu, (m) => {
+      const parts = m.split(/\s*([-–\/])\s*/u); const words = parts.filter((_, k) => k % 2 === 0); const seps = parts.filter((_, k) => k % 2 === 1);
+      const isDow = (w) => DOW.some(([alts]) => new RegExp(`^(?:${alts})$`, 'u').test(w));
+      if (!words.some(isDow)) return m;
+      return words.length === 2 && words.every(isDow) && seps[0] !== '/' ? `${words[0]} se ${words[1]} tak` : ' dowpair_unread ';
+    })
     .replace(/₹\s*(\d+)/g, '$1 rupaye')
     .replace(/[“”"]/g, ' ').replace(/['’]s(?=\s|$)/g, ' ').replace(/['’]/g, '').replace(/,/g, ' , ').replace(/[?!।]/g, '.').replace(/\s+/g, ' ').trim();
 }
@@ -80,7 +88,7 @@ const CORRECTION = /(?:^|\s)(nahi nahi|nahin nahin|no no|galti se|galat bola|i m
 const SORRY_FIX = /(?:^|\s)(?:sorry|matlab)\s*,?\s+(?:lunch|dinner|kal|aaj|parson|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+|ek|do|teen|char|chaar)(?=\s|$)/u;
 // reported speech is not a past event: "Neha bol rahi thi kal lunch nahi" = Neha said …
 const REPORTED = /(?<!(?:maine|mene|maine pehle|i)\s(?:\S+\s){0,2})(?:^|\s)(bol rahi thi|bol raha tha|bol rahe the|keh rahi thi|keh raha tha|bola tha|boli thi|kaha tha|kahi thi|phone aaya tha|phone aayi thi|message aaya tha|call aaya tha)(?=\s|$)/gu;
-const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band|कैंसल|बंद)\s+(?:mat|nahi|nahin|na|not|mt|मत|नहीं|ना)|(?:don'?t|dont|do not|mat|na)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
+const DONT = /(?:^|\s)(?:not\s+cancel\w*|(?:no|not)\s+(?:band|skip\w*)|(?:cancel|band|bandh|skip|rok\w*|mana|double|bhejna band|कैंसल|बंद)\s+(?:mat|nahi|nahin|na|not|mt|nhi|nai|naa|matt|mut|मत|नहीं|ना|नही|नहि|न)|(?:don'?t|dont|do not|mat|na|nhi|matt|mut|naa)\s+(?:cancel|band|skip|rok\w*|mana))(?=\s|$)/u;
 const HEDGE = /(?:^|\s)(shayad|shaayad|agar|maybe|ho sakta|pata nahi|poochna|puchna|confirm karke|baad mein bata\w*|bataungi|bataunga|dekhte hain|sochke|soch ke|jab woh|jab wo)(?=\s|$)/u;
 const QUESTION_WORD = /(?:^|\s)(kya|kyun|kab|kaise|kaisa|kaisi|why|is my|are you|will there|is there|will you|do you|क्या|कैसा|कैसी|क्यों|कब)(?=\s|$)/u;
 const EXCEPT_DAY = '(?:kal|aaj|parson|parso|mon|tue|wed|thu|fri|monday|tuesday|wednesday|thursday|friday|saturday|sunday|somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar|lunch|dinner|din|dino|tareekh|tarikh|\\d{1,2}(?:st|nd|rd|th)?|dowlist_[a-g]+|range_dow_[a-h]+|both_meals|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|लंच|डिनर|कल|आज|परसों)';
@@ -276,7 +284,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   // no day split when the message corrects itself or names several people: one breath, read (and asked) as before
   const noSplit = /(?:^|\s)(?:sorry|matlab|jagah|bajaye|bajay|instead|wrong|galat|galti|minute|actually|no|nahi\s+nahi|ruko|wait|mean|पहले|जगह|बजाय|गलत|गलती)(?=\s|$)/u.test(t) || findAllWho(t, buildNameIndex(customers)).length >= 2;
   const splitMade = new Set();   // clauses the day split created
-  const clauses = (noSplit ? (protectedTextSigned ?? protectedText) : splitAtNewDay(protectedTextSigned ?? protectedText, splitMade)).split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और|lekin|but|magar|just|anyway|toh)\s/u)
+  const clauses = (noSplit ? (protectedTextSigned ?? protectedText) : splitAtNewDay(protectedTextSigned ?? protectedText, splitMade, new Set(customers.flatMap(cu => [cu.name, ...(cu.aliases ?? [])].flatMap(n => normalizeName(n).split(' ')))))).split(/[;.\n]+/u).flatMap(sentence => sentence.split(/\s,\s|\s(?:aur|and|also|plus|or phir|फिर|और|lekin|but|magar|just|anyway|toh)\s/u)
     .map((text, i) => ({ text: text.trim(), sentenceStart: i === 0 }))).filter(c => c.text);
 
   if (clauses.length > 30) return { intent: 'unclear', changes: [], question: 'not_understood' };
@@ -446,7 +454,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     }
     dangling = false; oplessSet = false; oplessFrag = null; lastKeep = false;
     // "kal dinner cancel parson 1 roti kam": a clause the day split made, with no meal of its own → which meal? ask
-    if (splitMade.has(clause) && !meals && !(ops.dabbas?.value === 0 && !ops.extra)) return ask('meal');
+    if (splitMade.has(clause) && !meals) return ask('meal');   // "kal lunch cancel parson cancel": lunch again, or the whole day?
     if (ops === 'vague') return { intent: 'unclear', changes: [], question: 'quantity' };
     if (ops === 'unclear_item') { unclearItem = true; continue; }
     if (sentenceStart && who && who !== carry.who && !meals) carry = { ...carry, meals: null };
@@ -603,7 +611,7 @@ function cleanClause(words, { allowHai = true } = {}) {
   return true;
 }
 const SPLIT_SEP = /^(?:,|aur|and|lekin|but|magar|toh|और)$/u;
-function splitAtNewDay(s, made = new Set()) {
+function splitAtNewDay(s, made = new Set(), nameWords = new Set()) {
   const toks = s.split(/\s+/u).filter(Boolean);
   const dayRe = new RegExp(`^${NEWDAY_DAY}$`, 'u');
   const out = [];
@@ -616,8 +624,15 @@ function splitAtNewDay(s, made = new Set()) {
       && !/^(?:se|tak|till|until|to|from|-)$/u.test(toks[i + 1] ?? '')
       && !/^(?:se|from|to|tak|ke|ka|ki)$/u.test(toks[i - 1] ?? '')) {
       let j = i + 1; while (j < toks.length && !SPLIT_SEP.test(toks[j])) j++;
-      const bareNeg = seg.some((x, k) => /^(?:nahi|nahin|mat|na|नहीं|मत)$/u.test(x) && !SEND_AFTER_NEG.test(seg[k + 1] ?? ''));   // "kal mat karo parson …"
-      if (!bareNeg && cleanClause(toks.slice(i, j))) { out.push(','); seg = []; made.add(toks.slice(i, j).join(' ')); }
+      // the stretch before must be clean too (names and a greeting aside), and after its last instruction word only
+      // "kar do / please" may come before the new day: "… cancel har / pichle / mera / do / raat ko / 2 parson …" stays one clause
+      const segWords = seg.filter(x => !nameWords.has(x) && !/^(?:main|mai|hello|hi|namaste|aunty|aunti|ji)$/u.test(x));
+      const lastOp = Math.max(...seg.map((x, k) => (NEWDAY_OP.test(` ${x} `) ? k : -1)));
+      const afterOp = seg.slice(lastOp + 1);
+      // "cancel do monday": "do" right before a weekday or date may be "two Mondays"
+      const twoOf = toks[i - 1] === 'do' && !/^(?:kal|aaj|parson|parso|कल|आज|परसों)$/u.test(w);
+      const segOk = !twoOf && cleanClause(segWords) && afterOp.every(x => /^(?:kar|karo|karna|kardo|krdo|do|dena|dijiye|dijie|please|pls|plz|ji|aunty|aunti|hai|कर|करो|दो|देना|दीजिए|प्लीज)$/u.test(x));
+      if (segOk && cleanClause(toks.slice(i, j))) { out.push(','); seg = []; made.add(toks.slice(i, j).join(' ')); }
     }
     out.push(w); seg.push(w);
   }

@@ -725,8 +725,37 @@ test('two instructions for different days in one breath (no commas in voice note
   assert.deepEqual(rows('Neha kal lunch cancel monday tuesday bhi'), [['Neha', '2026-11-29', '2026-11-29', 'lunch', 0], ['Neha', '2026-11-30', '2026-12-01', 'lunch', 0]]);
   // a send-as-usual day said beside the change is context, not a dropped day
   assert.deepEqual(rows('rohit verma bol raha hu aaj lunch cancel kal lunch dena'), [['Rohit Verma', '2026-11-28', '2026-11-28', 'lunch', 0]]);
-  assert.deepEqual(rows('meera bol rahi hu aaj dinner dena kal nahi chahiye'), [['Meera', '2026-11-29', '2026-11-29', 'dinner', 0]]);
   // still asks: a range end, a resume with a gap, a bare "nahi", the Friday decision, "bhi hai"
   for (const t of ['Neha ka kal lunch cancel monday ko bhi hai', 'kal dinner band friday ko normal aa jaungi neha', 'Neha kal lunch nahi parson lunch cancel karna',
     'Neha kal lunch cancel parson tak', 'Neha aaj lunch cancel tuesday se phir chalu']) assert.equal(rows(t), 'ASK', t);
+});
+
+test('day split reviews 1-2: a split happens only between two clean stretches; everything else asks', () => {
+  const ctx = setup();
+  const ready = (t) => prep(ctx, t).ready;
+  for (const t of [
+    // a "don't" or a bare negation before or after the new day
+    'Neha ka kal dinner double parson mat karna', 'Neha ka aaj lunch cancel kal mat karna', 'Neha ka kal mat karo parson cancel karo', 'Neha ka kal lunch cancel nhi karna parson dinner cancel', 'Neha ka kal lunch cancel nhi karna',
+    // corrections
+    'Neha ka kal lunch cancel ki jagah parson lunch cancel', 'नेहा का कल लंच कैंसल सॉरी परसों लंच कैंसल', 'Neha ka kal lunch cancel oops parson lunch cancel', 'Neha ka kal lunch cancel balki parson lunch cancel',
+    // a kept day inside a range; keeps that imply more ("hi", "same", "dono", a time); a meal not in the plan
+    'Neha ka monday se friday tak lunch cancel wednesday ko dena', 'Neha ka aaj dinner cancel kal lunch hi dena', 'Neha ka aaj dinner cancel kal same', 'Neha ka aaj lunch cancel kal dono dena',
+    'Neha ka aaj dinner cancel kal subah dena', 'Rohit Verma ka kal lunch cancel parson dinner dena', 'Neha ka aaj lunch cancel kal lunch dena parson bhi', 'Neha ka kal lunch dena kal cancel',
+    // "bhi" with something else in it; past events and questions
+    'Neha ka aaj dinner cancel kal bhi batati hu', 'Neha ka aaj lunch cancel kal bhi bola tha', 'Neha ka kal lunch cancel parson bhi bahar hai', 'Neha ka aaj lunch cancel kal bhi kya',
+    'Neha ka aaj dinner cancel kal double bhej diya', 'Neha ka aaj lunch cancel kal double kar sakte ho', 'Neha ka aaj lunch double bhej diya kal lunch cancel',
+    // words between the instruction and the new day: every / last / two / mine / a meal / a number
+    'Neha ka kal lunch cancel har monday bhi', 'Neha ka kal lunch cancel pichle monday bhi', 'Neha ka kal lunch cancel do monday cancel', 'Neha ka kal lunch cancel mera parson dinner bhi',
+    'Neha ka kal lunch cancel dinner monday cancel', 'Neha ka kal lunch cancel 2 parson dinner bhi',
+    // several people; a split-off instruction with no meal of its own
+    'Neha aur Aman dono ka kal lunch cancel parson bhi', 'Neha ka kal lunch cancel parson cancel', 'Neha ka kal dinner cancel parson 1 roti kam', 'meera bol rahi hu aaj dinner dena kal nahi chahiye',
+  ]) assert.equal(ready(t), false, t);
+  for (const t of ['Neha ka kal lunch cancel parson dinner bhi', 'Neha ka kal lunch cancel kar do parson dinner double', 'नेहा का कल लंच कैंसल परसों डिनर भी', 'Neha ka aaj lunch cancel kal lunch mat dena'])
+    assert.equal(ready(t), true, t);
+});
+
+test('round 11 (unseen): "wed-fri" is a range; a slash or three joined weekdays ask (never fall back to tomorrow)', () => {
+  const ctx = setup();
+  assert.deepEqual(parse('Kunal wed-fri lunch off', ctx.customers).changes.map(c => [c.who, c.start, c.end]), [['Kunal', '2026-12-02', '2026-12-04']]);
+  for (const t of ['Kunal mon/tue dinner cancel', 'Neha wed-thu-fri lunch off', 'Neha tue/fri lunch off']) assert.equal(prep(ctx, t).ready, false, t);
 });
