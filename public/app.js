@@ -45,10 +45,26 @@ function setOnline(on) {
 
 // ---------------- toast ----------------
 let toastTimer;
-function toast(msg, kind = '') {
+// action: optional { label, run } — a button in the toast (e.g. "Wapas lo"); stays up longer so she can reach it
+function toast(msg, kind = '', action = null) {
   const el = document.getElementById('toast');
-  el.textContent = msg; el.className = `toast show ${kind}`;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; toastTimer = setTimeout(() => { el.textContent = ''; }, 300); }, 3000);
+  el.textContent = msg; el.className = `toast show ${kind}${action ? ' act' : ''}`;
+  if (action) {
+    const b = document.createElement('button');
+    b.className = 'tbtn'; b.type = 'button'; b.textContent = action.label;
+    b.onclick = () => { b.disabled = true; el.className = 'toast'; action.run(); };
+    el.append(b);
+  }
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; toastTimer = setTimeout(() => { el.textContent = ''; }, 300); }, action ? 8000 : 3000);
+}
+
+async function undoSaved(eventId) {
+  try {
+    await api('/api/undo', { method: 'POST', body: { event_id: eventId } });
+    toast(t('undone'), 'ok');
+  } catch (e) { toast(e.code === 'changed_since' ? t('undo_moved') : e.message, 'bad'); }
+  S.customerList = null;
+  await loadView();
 }
 
 // ---------------- boot ----------------
@@ -415,7 +431,12 @@ function sampleNotes() {
 function historyItem(e) {
   const time = new Date(e.at).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', hour12: false });
   let what = esc(e.kind);
-  if (e.kind === 'changes_applied') what = (e.detail.applied || []).map(a => `${esc(a.name)} · ${shortDate(a.date)} ${mealName(a.meal)}: ${a.before.dabbas}→${a.after.dabbas} ${t('dabba')}${a.before.extra !== a.after.extra ? `, ${t('roti')} ${signed(a.before.extra)}→${signed(a.after.extra)}` : ''}${(a.after.note ?? null) !== (a.before.note ?? null) ? ` · “${esc(a.after.note || t('note_removed'))}”` : ''}${a.needs_check ? ' ⚠' : ''}`).join('<br>') || t('nothing_changed');
+  const rowsText = (list) => (list || []).map(a => `${esc(a.name)} · ${shortDate(a.date)} ${mealName(a.meal)}: ${a.before.dabbas}→${a.after.dabbas} ${t('dabba')}${a.before.extra !== a.after.extra ? `, ${t('roti')} ${signed(a.before.extra)}→${signed(a.after.extra)}` : ''}${(a.after.note ?? null) !== (a.before.note ?? null) ? ` · “${esc(a.after.note || t('note_removed'))}”` : ''}${a.needs_check ? ' ⚠' : ''}`).join('<br>') || t('nothing_changed');
+  if (e.kind === 'changes_applied') what = rowsText(e.detail.applied);
+  if (e.kind === 'change_undone') what = `<b>${t('undone')}</b><br>${rowsText(e.detail.applied)}`;
+  // a saved change can be taken back from history too (the server refuses if it changed again since)
+  const undoBtn = e.kind === 'changes_applied' && e.detail.applied?.length && !e.detail.undone_by && e.detail.applied.every(a => a.rev != null)
+    ? `<button class="btn small" data-action="undo" data-id="${e.id}">${icon('arrow-u-up-left', 'bold')}<span>${t('undo')}</span></button>` : '';
   if (e.kind === 'packed') what = `${esc(e.detail.name)} · ${shortDate(e.detail.date)} ${mealName(e.detail.meal)} — ${t('packed')}`;
   if (e.kind === 'checked') what = `${esc(e.detail.name)} — ${t('checked')}`;
   if (e.kind === 'customer_added') what = `${t('new_customer')}: ${esc(e.detail.name)}`;
@@ -425,7 +446,7 @@ function historyItem(e) {
   if (e.kind === 'customer_updated') what = `${t('edit')}: ${esc(e.detail.name)}`;
   if (e.kind === 'contacts_imported') what = `+ ${(e.detail.added || []).length} ${t('nav_customers')}`;
   const ic = { voice: 'microphone', voice_note: 'whatsapp-logo', browser_mic: 'microphone', typed: 'keyboard', tap: 'hand-tap', form: 'pencil-simple', invite: 'key', contacts: 'address-book' }[e.source] || 'dot';
-  return `<li><span class="h-ico">${icon(ic, 'regular')}</span><div>${what}${e.transcript ? `<q>${esc(e.transcript)}</q>` : ''}<small>${esc(e.actor)} · ${time}</small></div></li>`;
+  return `<li><span class="h-ico">${icon(ic, 'regular')}</span><div>${what}${e.transcript ? `<q>${esc(e.transcript)}</q>` : ''}<small>${esc(e.actor)} · ${time}${e.detail?.undone_by ? ` · ${t('undone')}` : ''}</small>${undoBtn}</div></li>`;
 }
 
 function viewLedger() {
@@ -843,7 +864,8 @@ async function confirmProposal() {
     if (res.added_customer) toast(`${t('saved')}: ${res.added_customer.name}`, 'ok');
     else if (!res.applied.length) toast(t('nothing_changed'));
     else {
-      toast(`${t('saved')} · ${res.applied.length}${res.applied.some(a => a.needs_check) ? ` · ${t('needs_check')}` : ''}`, 'ok');
+      toast(`${t('saved')} · ${res.applied.length}${res.applied.some(a => a.needs_check) ? ` · ${t('needs_check')}` : ''}`, 'ok',
+        res.event_id ? { label: t('undo'), run: () => undoSaved(res.event_id) } : null);
       if (['voice', 'voice_note', 'browser_mic'].includes(P.source)) readBack(res.applied);
       S.date = res.applied[0].date; S.meal = res.applied[0].meal;
     }
@@ -960,6 +982,7 @@ document.addEventListener('click', async (e) => {
     case 'demo': try { await api('/api/auth/demo', { method: 'POST', body: { lang: lang() } }); S.me = await api('/api/me'); S.date = S.me.today; await enterApp(); } catch (err) { toast(err.message, 'bad'); } break;
     case 'recovery-done': S.me = await api('/api/me'); await enterApp(); break;
     case 'logout': await api('/api/auth/logout', { method: 'POST' }).catch(() => {}); LS.set('dd_me', ''); LS.set('dd_board', ''); S.me = null; S.authTab = 'login'; document.body.classList.remove('has-nav'); renderAuth(); break;
+    case 'undo': el.disabled = true; await undoSaved(Number(el.dataset.id)); break;
     case 'nav': if (S.recording) stopMic(); if (S.view !== el.dataset.view) S.find = ''; S.view = el.dataset.view; render(); await loadView(); if (S.view === 'speak') prefetchCustomers(); break;
     case 'date': S.date = el.dataset.date; S.find = ''; await loadView(); break;
     case 'meal': S.meal = el.dataset.meal; S.find = ''; renderView(); break;

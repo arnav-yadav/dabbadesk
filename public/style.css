@@ -348,6 +348,8 @@ nav.bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: ca
 /* never on top of a fixed button (packing list "Sunao"): sit above it */
 body.has-nav:has(.fixed-cta) .toast { bottom: calc(184px + env(safe-area-inset-bottom)); }
 .toast.bad { background: var(--chilli); color: var(--on-chilli); } .toast.ok { background: var(--leaf); color: var(--on-leaf); }
+.toast.act { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; }
+.toast .tbtn { min-height: 44px; padding: 0 16px; border-radius: var(--pill); background: rgba(255, 255, 255, .2); color: inherit; font: 700 15px var(--text); border: 0; }
 body.offline [data-action='pack'], body.offline [data-action='check'], body.offline [data-action='confirm'], body.offline [data-action='mic'] { opacity: .35; pointer-events: none; }
 
 /* row v2: whole row opens quick edit; one round action on the right */

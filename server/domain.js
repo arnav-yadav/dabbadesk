@@ -415,13 +415,56 @@ export function applyProposal(db, kitchen, raw, { actor = 'owner', source = 'voi
           roti_price: after.extra !== current.extra || current.roti_price == null ? (kitchen.roti_price ?? 10) : current.roti_price,
           needs_check: differsFromPacked, checked_at: differsFromPacked ? null : current.checked_at,
         });
-        applied.push({ name: customer.name, customer_id: customer.id, date: r.date, meal: r.meal,
+        applied.push({ name: customer.name, customer_id: customer.id, date: r.date, meal: r.meal, rev: current.revision + 1,
           before: { dabbas: current.dabbas, extra: current.extra, note: curNote }, after: { dabbas: after.dabbas, extra: after.extra, note: after.note }, needs_check: differsFromPacked });
       }
     }
-    logEvent(db, kitchen.id, actor, 'changes_applied', source, transcript, { applied });
+    const logged = logEvent(db, kitchen.id, actor, 'changes_applied', source, transcript, { applied });
+    const event_id = applied.length ? logged : null;
     bumpVersion(db, kitchen.id);
-    return { applied };
+    return { applied, event_id };
+  });
+}
+
+// ---------- undo ----------
+// Puts back what one saved change replaced. All or nothing: if any of those dabbas changed again since
+// (another change, or Hisaab already moved on), nothing is touched and she is told which ones.
+export function undoChange(db, kitchen, eventId, { actor = 'owner' } = {}) {
+  return tx(db, () => {
+    const ev = db.prepare('SELECT * FROM events WHERE id = ? AND kitchen_id = ?').get(Number(eventId) || 0, kitchen.id);
+    if (!ev || ev.kind !== 'changes_applied') throw new DomainError('not_found', 'This change was not found.', 404);
+    const detail = JSON.parse(ev.detail);
+    if (detail.undone_by) throw new DomainError('already_undone', 'This change was already taken back.', 409);
+    const rows = detail.applied ?? [];
+    if (!rows.length || rows.some(r => r.rev == null)) throw new DomainError('cannot_undo', 'This change is too old to take back. Please say the correction instead.', 409);
+    const plan = [];
+    const moved = [];
+    for (const r of rows) {
+      const customer = db.prepare('SELECT * FROM customers WHERE id = ? AND kitchen_id = ?').get(r.customer_id, kitchen.id);
+      if (!customer) { moved.push(r.name); continue; }
+      const current = getOrder(db, kitchen.id, customer, r.date, r.meal);
+      if (current.revision !== r.rev) { moved.push(`${r.name} (${r.date} ${r.meal})`); continue; }
+      plan.push({ r, customer, current });
+    }
+    if (moved.length) throw new DomainError('changed_since', `Changed again since, so nothing was taken back: ${moved.join(', ')}. Please say the correction instead.`, 409);
+    const undone = [];
+    for (const { r, customer, current } of plan) {
+      const def = defaultsAt(db, customer, r.date, r.meal);
+      const back = { dabbas: r.before.dabbas, extra: r.before.extra, note: r.before.note ?? null };
+      const packed = Boolean(current.packed_at);
+      const differsFromPacked = packed && (back.dabbas !== current.packed_dabbas || back.extra !== current.packed_extra || back.note !== (current.packed_note ?? null));
+      writeOrder(db, kitchen.id, customer.id, r.date, r.meal, {
+        ...current, ...back, revision: current.revision + 1,
+        follows_plan: back.dabbas === def.dabbas && back.extra === def.extra,
+        needs_check: differsFromPacked, checked_at: differsFromPacked ? null : current.checked_at,
+      });
+      undone.push({ name: r.name, customer_id: r.customer_id, date: r.date, meal: r.meal, rev: current.revision + 1,
+        before: { dabbas: current.dabbas, extra: current.extra, note: current.note ?? null }, after: back, needs_check: differsFromPacked });
+    }
+    const undoId = logEvent(db, kitchen.id, actor, 'change_undone', 'tap', null, { of: ev.id, applied: undone });
+    db.prepare('UPDATE events SET detail = ? WHERE id = ?').run(JSON.stringify({ ...detail, undone_by: undoId }), ev.id);
+    bumpVersion(db, kitchen.id);
+    return { undone, event_id: undoId };
   });
 }
 
@@ -488,8 +531,8 @@ export function ledger(db, kitchen, month) {
 
 // ---------- history ----------
 export function logEvent(db, kitchenId, actor, kind, source, transcript, detail) {
-  db.prepare('INSERT INTO events (kitchen_id, at, actor, kind, source, transcript, detail) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(kitchenId, nowIso(), actor, kind, source, transcript ? String(transcript).slice(0, 2000) : null, JSON.stringify(detail ?? {}));
+  return Number(db.prepare('INSERT INTO events (kitchen_id, at, actor, kind, source, transcript, detail) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(kitchenId, nowIso(), actor, kind, source, transcript ? String(transcript).slice(0, 2000) : null, JSON.stringify(detail ?? {})).lastInsertRowid);
 }
 
 export function history(db, kitchenId, limit = 50) {

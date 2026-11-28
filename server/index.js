@@ -232,6 +232,11 @@ const routes = {
     if (noteKey) applied.set(noteKey, { result, at: Date.now() });
     return result;
   },
+  'POST /api/undo': async (req) => {
+    const s = requireSession(req, 'owner');
+    limit(`undo:${s.kitchen_id}`, 300, HOUR);
+    return D.undoChange(db, kitchenOf(s), (await json(req)).event_id);
+  },
   'POST /api/pack': async (req) => {
     const s = requireSession(req);
     limit(`pack:${s.kitchen_id}`, 2000, HOUR);
