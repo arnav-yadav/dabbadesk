@@ -173,7 +173,17 @@ nav.bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: ca
 .flame i { position: relative; color: #ffe2b8; font-size: 24px; }
 .flame.lit::before { animation: flicker 1.6s ease-in-out infinite; }
 @keyframes flicker { 0%, 100% { opacity: 1; } 45% { opacity: .82; } 60% { opacity: .95; } }
-@media (prefers-reduced-motion: reduce) { .flame.lit::before { animation: none; } }
+/* flame tongues: rise and fall with her voice (--lvl 0..1, smoothed in app.js) */
+.flame { --r: 27px; --h: 15px; }
+.tongues { position: absolute; inset: 0; pointer-events: none; }
+.tongues b { position: absolute; left: 50%; bottom: 50%; width: calc(var(--h) * .42); height: var(--h); margin-left: calc(var(--h) * -.21); transform-origin: 50% 100%;
+  transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(calc(.18 + var(--lvl) * var(--k) * 1.05)); transition: transform .09s linear; }
+.tongues b::before { content: ''; position: absolute; inset: 0; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, #ff7a2a 0%, #ffb02e 45%, rgba(255, 214, 120, .85) 80%, rgba(255, 230, 170, 0) 100%);
+  opacity: calc(.35 + var(--lvl) * .65); animation: lick 0.9s ease-in-out infinite alternate; animation-delay: var(--d); }
+@keyframes lick { from { transform: scaleY(.86) skewX(-4deg); } to { transform: scaleY(1.08) skewX(4deg); } }
+.mic-stage .flame { --r: 66px; --h: 38px; }
+@media (prefers-reduced-motion: reduce) { .flame.lit::before, .tongues b::before { animation: none; } .tongues b { transition: none; } }
 
 /* ---------- speak view ---------- */
 .speak { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 22px 0; }

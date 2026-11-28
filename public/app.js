@@ -177,7 +177,7 @@ function render() {
   <div id="banner"></div>
   <main id="view" class="view"></main>
   ${owner ? `<nav class="bottom">${nav.map(([id, ic, label]) => id === 'speak'
-    ? `<button class="nav mic-nav" data-action="nav" data-view="speak" aria-label="${label}"><span class="flame ${S.view === 'speak' ? 'lit' : ''}">${icon('microphone', 'fill')}</span><small>${label}</small></button>`
+    ? `<button class="nav mic-nav" data-action="nav" data-view="speak" aria-label="${label}"><span class="flame ${S.view === 'speak' ? 'lit' : ''}">${TONGUES}${icon('microphone', 'fill')}</span><small>${label}</small></button>`
     : `<button class="nav ${S.view === id ? 'on' : ''}" data-action="nav" data-view="${id}">${icon(ic, S.view === id ? 'fill' : 'regular')}<small>${label}</small></button>`).join('')}</nav>` : ''}
   <div id="sheet" class="sheet-wrap" hidden></div>`;
   renderBanner();
@@ -382,7 +382,7 @@ function viewSpeak() {
     <p class="hint">${esc(t('speak_hint'))}</p>
     ${!keys.sarvam ? `<div class="banner subtle" style="margin:14px 0 0;text-align:left">${icon('info')}<span>${t('key_not_set_stt')}</span></div>` : ''}
     ${canRecord ? `
-    <div class="mic-stage"><button class="flame ${phase === 'listening' ? 'lit' : ''} ${phase === 'working' ? 'working' : ''}" data-action="mic" aria-label="${t('tap_to_speak')}" ${phase === 'working' ? 'disabled' : ''}>${icon(phase === 'listening' ? 'stop' : 'microphone', 'fill')}</button></div>
+    <div class="mic-stage"><button class="flame ${phase === 'listening' ? 'lit' : ''} ${phase === 'working' ? 'working' : ''}" data-action="mic" aria-label="${t('tap_to_speak')}" ${phase === 'working' ? 'disabled' : ''}>${TONGUES}${icon(phase === 'listening' ? 'stop' : 'microphone', 'fill')}</button></div>
     <p class="mic-label">${phase === 'listening' ? `${t('tap_to_stop')}<b id="mic-timer">${rec.seconds ?? 0}s</b>` : phase === 'working' ? t('transcribing') : t('tap_speak_long')}</p>
     <p class="live">${esc(rec?.live || '')}</p>` : `<div class="banner warn" style="margin:18px 0 0">${icon('microphone-slash')}<span>${t('no_mic')}</span></div>`}
     <div class="speak-alt">
@@ -515,6 +515,24 @@ function viewMore() {
 // ---------------- voice capture ----------------
 const MAX_SECONDS = 28;
 let meter = null;
+// 12 flame tongues around the burner; each has its own reach (--k) and flicker phase (--d)
+const TONGUES = '<span class="tongues" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) =>
+  `<b style="--a:${i * 30}deg;--k:${[1, .8, .95, .7, 1.1, .85, .9, .75, 1.05, .8, .95, .7][i]};--d:-${(i * 0.37) % 0.9}s"></b>`).join('') + '</span>';
+// One smoothed level for the flame: rises fast, falls slowly, like a gas knob
+const flameLevel = { cur: 0, target: 0, raf: 0, synth: 0 };
+function flameLoop() {
+  const f = flameLevel;
+  if (f.synth > 0) { f.target = Math.max(f.target, f.synth * (0.5 + 0.4 * Math.random())); f.synth *= 0.965; if (f.synth < 0.05) f.synth = 0; }
+  f.cur += (f.target - f.cur) * (f.target > f.cur ? 0.45 : 0.1);
+  if (!meter) f.target *= 0.9; // browser speech has no audio level: let it settle when nothing new is heard
+  document.querySelectorAll('.flame').forEach(el => el.style.setProperty('--lvl', f.cur.toFixed(3)));
+  f.raf = requestAnimationFrame(flameLoop);
+}
+function startFlame() { if (!flameLevel.raf) flameLevel.raf = requestAnimationFrame(flameLoop); }
+function stopFlame() {
+  cancelAnimationFrame(flameLevel.raf); Object.assign(flameLevel, { cur: 0, target: 0, raf: 0, synth: 0 });
+  document.querySelectorAll('.flame').forEach(el => el.style.setProperty('--lvl', 0));
+}
 async function toggleMic() {
   if (S.recording?.phase === 'listening') return stopMic();
   if (S.me.keys.sarvam) return startRecorder();
@@ -530,17 +548,17 @@ function startMeter(stream) {
     const tick = () => {
       an.getByteTimeDomainData(buf);
       let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
-      const lvl = Math.min(1, peak / 60);
-      document.querySelectorAll('.flame').forEach(el => el.style.setProperty('--lvl', lvl.toFixed(2)));
+      flameLevel.target = Math.min(1, Math.max(0, (peak - 4) / 56)); // ignore room hiss
       meter.raf = requestAnimationFrame(tick);
     };
     meter = { ctx, raf: requestAnimationFrame(tick) };
+    startFlame();
   } catch { meter = null; }
 }
 function stopMeter() {
   if (!meter) return;
   cancelAnimationFrame(meter.raf); meter.ctx.close().catch(() => {}); meter = null;
-  document.querySelectorAll('.flame').forEach(el => el.style.setProperty('--lvl', 0));
+  stopFlame();
 }
 
 async function startRecorder() {
@@ -584,10 +602,12 @@ function startBrowserRecognition() {
     }
     S.recording.live = (finalText + interim).trim();
     const el = document.querySelector('.live'); if (el) el.textContent = S.recording.live;
-    document.querySelectorAll('.flame').forEach(f => f.style.setProperty('--lvl', (0.4 + Math.random() * 0.5).toFixed(2)));
+    flameLevel.synth = 1;
   };
+  rec.onsoundstart = () => { flameLevel.synth = Math.max(flameLevel.synth, 0.6); };
   rec.onerror = (e) => { if (e.error !== 'aborted') toast(`${t('no_mic')} (${e.error})`, 'bad'); };
   rec.onend = async () => {
+    stopFlame();
     clearInterval(S.recording?.timer);
     const text = (S.recording?.live || finalText).trim();
     S.recording = null; renderView();
@@ -597,6 +617,7 @@ function startBrowserRecognition() {
   S.recording.timer = setInterval(() => { S.recording.seconds += 1; const el = document.getElementById('mic-timer'); if (el) el.textContent = `${S.recording.seconds}s`; if (S.recording.seconds >= MAX_SECONDS) stopMic(); }, 1000);
   rec.start();
   renderView();
+  startFlame();
 }
 
 function stopMic() {
