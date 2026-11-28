@@ -53,11 +53,14 @@ export function normalizeText(text) {
     .replace(/(?:^|\s)(?:sorry\s+for\s+(?:the\s+)?late\w*|itna\s+late|late\s+(?:message|msg|reply|bata\w*|bol\w*|ho\s+gaya|hua)|sorry\s+late)(?=\s|[,.!?]|$)/gu, ' sorry ')
     .replace(/(?:^|\s)(?:thank\s*you|thanks|thnx|shukriya|dhanyavaad|dhanyawad)(?=\s|[,.!?]|$)/gu, ' ')
     .replace(/[०-९]/g, d => String('०१२३४५६७८९'.indexOf(d)))
+    // "tabiyat theek nahi" (not feeling well) is a reason, not a cancel
+    .replace(/(?<=^|\s)(?:(?:meri|mera|uski|unki)\s+)?(?:tabiyat|tabiyet|tabeeyat|health|mood|mann|man|तबीयत)\s+(?:theek|thik|thiik|achhi|acchi|sahi|ठीक|अच्छी)\s+(?:nahi|nahin|nai|नहीं)(?:\s+(?:hai|thi|lag\s+rahi|लग\s+रही|है))?(?=\s|$)/gu, ' tabiyat-kharab ')
     // WhatsApp typos and owner shorthand: "cancle", "lnch", "dnr", "prsu"; "Neha L off kal", "Aman D x2 parso"
     .replace(/(?<=^|\s)(?:cancle|cancl|cncl|cancal|cansel|kancel)(?=\s|$)/gu, 'cancel').replace(/(?<=^|\s)(?:lnch|lunh|luch|lanch)(?=\s|$)/gu, 'lunch')
     .replace(/(?<=^|\s)(?:dnr|dinr|dinnr)(?=\s|$)/gu, 'dinner').replace(/(?<=^|\s)(?:prsu|parsu|parsoo)(?=\s|$)/gu, 'parson')
     .replace(/(?<=^|\s)l\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'lunch $1').replace(/(?<=^|\s)d\s+(off|cancel|band|x2|double)(?=\s|$)/gu, 'dinner $1')
     .replace(/(?<=^|\s)(lunch|dinner)\s+x2(?=\s|$)/gu, '$1 double')
+    .replace(/(?<=^|\s)l\s+(?=(?:mein|me|ka|ki|ko|ke)(?:\s|$))/gu, 'lunch ').replace(/(?<=^|\s)d\s+(?=(?:mein|me|ka|ki|ko|ke)(?:\s|$))/gu, 'dinner ')
     // "lunch off", "off lunch", "लंच ऑफ": a cancel only next to a meal ("kal mera off hai" is a day off, a reason)
     .replace(/(?<=^|\s)(lunch|dinner|khana|tiffin|dabba|लंच|डिनर|खाना|टिफिन)\s+(?:off|ऑफ)(?=\s|$)/gu, '$1 cancel').replace(/(?<=^|\s)(?:off|ऑफ)\s+(lunch|dinner|khana|tiffin|लंच|डिनर)(?=\s|$)/gu, 'cancel $1')
     // "एक तारीख", "teen tareekh": a number word before a date word is a day number
@@ -104,7 +107,7 @@ const OK_WORDS = /(?:^|\s)(theek hai|thik hai|normal|as usual|same as usual|same
 const PLAN = /(?:^|\s)(ab se|aaj se hamesha|hamesha|from now|from now on|permanently|sirf lunch|sirf dinner|only lunch|only dinner|bas lunch|bas dinner)(?=\s|$)/u;
 // timing requests ("time pe mat bhejna, 2 baje bhejna") are not cancels → ask
 const TIMING = /(?:^|\s)(\d{1,2}\s*baje|time pe|time par|late|jaldi|der se|early|der)(?=\s|$)/u;
-const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?<!(?:^|\s)(?:se|from)\s(?:\S+\s)?)(?:kal|aaj|parson|parso|कल|आज|परसों)\s+(?:tak|till)(?=\s|$)|(?:^|\s)(?:double|x2|extra|cancel)\s+off(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
+const DATE_UNREAD = /(?:^|\s)\d{1,2}\s*[\/-]\s*\d{1,2}(?:\s*[\/-]\s*\d{2,4})?(?=\s|$)|(?:^|\s)(?:diwali|deepawali|dhanteras|holi|christmas|xmas|new\s+year|eid|rakhi|raksha\s+bandhan|navratri|dussehra|dashehra|chhath|lohri|pongal|onam|narak\s+chaturdashi)\s+(?:pe|par|ko|tak|se|on|ke\s+din|wale\s+din|ke\s+baad|ke\s+pehle|ke\s+agle\s+din)(?=\s|$)|(?:^|\s)[a-z]\d{1,2}(?=\s|$)|(?:^|\s)(?:us\s+din|usi\s+din|that\s+day|उस\s+दिन|उसी\s+दिन)(?=\s|$)|(?:^|\s)(?:sirf\s+)?(?:weekdays|weekday|weekends|working\s+days|office\s+wale\s+din)(?=\s|$)|(?:^|\s)(?<!(?:^|\s)(?:se|from)\s(?:\S+\s)?)(?:kal|aaj|parson|parso|कल|आज|परसों)\s+(?:tak|till)(?=\s|$)|(?:^|\s)(?:double|x2|extra|cancel)\s+off(?=\s|$)|(?:^|\s)(?:tab\s+tak|jab\s+tak|तब\s+तक|जब\s+तक|hai\s+tak|है\s+(?:तक|tak))(?=\s|$)|(?:^|\s)(?:narson|narsoon|narso|tarson|tarsoon|tarso|agle\s+din|agla\s+din|next\s+day)(?=\s|$)|(?:^|\s)\d{1,2}\s*(?:ko|ka|ki|ke|th|st|nd|rd)(?=\s|$)|(?:^|\s)(tarikh|tareekh|tarik|date|december|dec|january|jan|february|feb|november|nov|till|until|upto|agle hafte|agla hafta|next week|is hafte|this week|roz|rozana|daily|har din|everyday|every day|weekend|mahine|month)(?=\s|$)/u;
 
 // Devanagari names: Chrome's Hindi speech recognition writes "नेहा", the roster says "Neha".
 // Each Devanagari word becomes a loose Latin pattern (the inherent "a" optional, as Hindi drops it: कमला = Kamla);
@@ -318,7 +321,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
     const dates = findDates(clause, today);
     if (dates === 'unread') return ask('date');
     // "kal dinner cancel kar do lunch theek hai": the meal that's fine is not part of the change
-    const okMeal = clause.match(/(?:^|\s)(lunch|dinner|लंच|डिनर)\s+(?:ठीक\s+है|theek\s+है|theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna)(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
+    const okMeal = CANCEL.test(clause) && clause.match(/(?:^|\s)(lunch|dinner|लंच|डिनर)\s+(?:ठीक\s+है|theek\s+है|theek hai|thik hai|normal|same as usual|as usual|chalega|ok hai|zaroor bhejna|rakhna|rakhiye|rakho|chalu rakhna|bhejte rehna|aayega|aayegi|aana|chahiye|bhejna|bhej\s+dena|dena)(?!\s+(?:mat|nahi|nahin|na|मत|नहीं))(?=\s|$)/u);   // ("rehne do" = skip it, not keep)
     const meals = findMeals(okMeal ? clause.replace(okMeal[0], ' ') : clause);
     let ops = findOps(clause);
     // a reason in the past ("tabiyat theek nahi thi") is not an instruction; but a past/question clause with a date or meal is → ask

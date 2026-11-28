@@ -84,7 +84,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 95 logic, AI-mock, regression and fuzz tests
+npm test           # 96 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -180,6 +180,7 @@ The scorer reports two numbers:
 | Adversarial test 5: 120 new messages in Hindi script, calendar dates and weekday combos (`node eval/adversarial/round5.mjs`) | First run: 8 saved wrong, all fixed. Now 65 right, 48 asked, 3 over-asked. The script prints `WRONG: 4` where its label said "ask" and the app chose a reading shown on the card (no meal → both meals; no day → the day open on screen; "tiffin" = both meals; "Neha aur Priya … Aman bol raha hu" → Neha and Priya). Listed in `eval/adversarial/README.md`; judge them yourself |
 | Adversarial test 6: 150 new *everyday* messages (100 Hinglish voice notes, 30 in Hindi script with no punctuation, 20 genuinely unclear), written without seeing the code (`node eval/adversarial/round6.mjs`) | First run: 98 right, 27 over-asked, 0 saved wrong. Now 113 right, 23 asked, 12 over-asked. The script prints `WRONG: 2`: both are "kal cancel" with no meal said, which the app reads as both meals and shows on the card |
 | Adversarial test 7: 120 more unseen everyday messages (52 Hinglish voice notes, 28 in Hindi script, 20 owner commands, 20 unclear) (`node eval/adversarial/round7.mjs`) | First run: 63 right, 29 over-asked, 2 real wrong saves ("एक डब्बा ज्यादा" saved as 1 dabba; "2 roti aur zyada daal" dropped the roti), both fixed. Now 71 right, 24 asked, 23 over-asked. The script prints `WRONG: 2`: no day said, read as the day open on screen (shown on the card) |
+| Adversarial test 8: 120 more unseen everyday messages (45 customer voice notes, 30 in Hindi script, 25 owner commands, 20 unclear) (`node eval/adversarial/round8.mjs`) | First run: 77 right, 19 over-asked, **5 saved wrong** (e.g. "tabiyat theek nahi", a reason, cancelled dinner; "lunch nahi … dinner aayega" cancelled both). All fixed. Now 81 right, 20 asked, 19 over-asked, 0 saved wrong |
 | Recorded voice notes, Sarvam + AI parser | Not measured yet: recordings are in progress (`eval/check-audio.js` checks them, `node eval/run.js` scores them) |
 
 The written-script result checks the parser logic only. The regional-language rows there are English placeholders. Real speech results come from the recordings.
