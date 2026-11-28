@@ -85,7 +85,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 133 logic, AI-mock, regression and fuzz tests
+npm test           # 145 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -175,7 +175,7 @@ The scorer reports two numbers:
 | Parse + re-check time over HTTP, rule parser (local, 40 runs, re-measured 28 Nov after the parser grew) | median 0.8 ms; p95 1.2 ms once warm (about 8 ms on a freshly started server) |
 | Owner's change reaching the packer's open screen (`node test/two-phones.mjs`) | 2.5 s |
 | Adversarial tests: 13 sets, about 2,000 messages written by separate testers to break it (`node eval/adversarial/roundN.mjs`) | On the 8 sets of fresh everyday messages, each scored once before any fix: **14 of 1,080 saved wrong (1.3%), all fixed since**; unclear messages ask instead of guessing. On the last sealed set, one day of fixes took right answers from 60 to 71 of 150. Every set's command, current result and each flagged reading: [eval/adversarial/README.md](eval/adversarial/README.md#detailed-results) |
-| Recorded voice notes: 24 real recordings, Sarvam speech-to-text + rule parser (`node eval/run.js`, 29 Nov) | **16/24 right before any edit (67%), 0 saved wrong.** The other 8 ask instead of saving. Regional lines: Gujarati 2/3, Marathi 2/3 (`--audio=eval/audio/mr`), both via Sarvam's English translation. With Sarvam's own chat model as the parser the Hindi/English audio gave 7/24 right and 7 saved wrong, so that model is opt-in only (`PARSER=sarvam`). |
+| Recorded voice notes: 24 real recordings, Sarvam speech-to-text + rule parser (`node eval/run.js`, 29 Nov) | **First run on the unseen recordings: 16/24 right before any edit (67%), 0 saved wrong.** After fixing general gaps the recordings showed (Hindi-script speaker and reported-speech phrases, a trailing "ठीक?", "afternoon lunch", a new customer said in Hindi script): **21/24, 0 saved wrong**, measured on the same recordings, so a best case. The 3 left ask: two speech-to-text mishearings, and "Sunday" said on a Sunday. Regional lines: Gujarati 2/3, Marathi 2/3 (`--audio=eval/audio/mr`), both via Sarvam's English translation. With Sarvam's own chat model as the parser the Hindi/English audio gave 7/24 right and 7 saved wrong, so that model is opt-in only (`PARSER=sarvam`). |
 
 The written-script result checks the parser logic only. In the recordings, the three regional-language lines (A10, A11, C19) are in Gujarati, with a Marathi set as well. A note in a language other than Hindi or English is sent back to Sarvam for its English meaning before parsing.
 

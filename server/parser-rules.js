@@ -31,9 +31,14 @@ const CANCEL = wb(CANCEL_ALTS);
 const RESUME = wb('start|shuru|chalu|chaalu|resume|wapas|vapas|फिर|शुरू|चालू|वापस');
 const NO_CHANGE = /(no change|koi change nahi|kuch change nahi|koi badlav nahi|same as usual|कोई बदलाव नहीं)/u;
 const VAGUE = wb('thoda|thodi|kuch|little|some|zyada|jyada|थोड़ा|थोड़ी');
-const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|नया कस्टमर|नया ग्राहक)/u;
+const NEW_CUSTOMER = /(naya customer|nayi customer|new customer|naye customer|नया कस्टमर|नया ग्राहक|(?:नया|नए|नई|नयी)\s+customer)/u;
+// Hindi-script words in a "naya customer" message, as Latin, so the guards and the reader below see them (Sarvam writes Hindi lines in Devanagari)
+const NC_DEV = { 'नया': 'naya', 'नए': 'naye', 'नई': 'nayi', 'नयी': 'nayi', 'करो': 'karo', 'कर': 'kar', 'दो': 'do', 'जोड़ो': 'jodo', 'जोडो': 'jodo', 'और': 'aur', 'दोनों': 'dono', 'एक': 'ek', 'लंच': 'lunch', 'डिनर': 'dinner',
+  'कल': 'kal', 'आज': 'aaj', 'परसों': 'parson', 'मत': 'mat', 'नहीं': 'nahi', 'नही': 'nahi', 'बंद': 'band', 'कैंसल': 'cancel', 'कैंसिल': 'cancel', 'डब्बा': 'dabba', 'डिब्बा': 'dabba', 'डब्बे': 'dabbe', 'डिब्बे': 'dabbe', 'टिफिन': 'tiffin', 'नोट': 'note' };
 
-const DEV_GUARD = { 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
+const DEV_GUARD = { 'बोल': 'bol', 'रही': 'rahi', 'रहा': 'raha', 'रहे': 'rahe', 'हूँ': 'hoon', 'हूं': 'hoon',
+  // reported speech in Hindi script ("नेहा बोल रही थी", "phone आया था") so REPORTED sees it the same as Latin
+  'था': 'tha', 'थी': 'thi', 'थे': 'the', 'आया': 'aaya', 'आयी': 'aayi', 'आई': 'aayi', 'कहा': 'kaha', 'बोला': 'bola', 'बोली': 'boli', 'फोन': 'phone', 'मैसेज': 'message', 'कॉल': 'call', 'मैंने': 'maine', 'मैने': 'maine', 'शायद': 'shayad', 'शायद्': 'shayad', 'अगर': 'agar', 'रुको': 'ruko', 'रुकिए': 'ruko', 'रुकिये': 'ruko', 'मतलब': 'matlab', 'सॉरी': 'sorry', 'सोरी': 'sorry',
   'गलती': 'galti', 'गलत': 'galat', 'पता': 'pata', 'बाद': 'baad', 'बताती': 'batati', 'बताता': 'batata', 'बताऊंगी': 'bataungi', 'बताऊँगी': 'bataungi', 'बताऊंगा': 'bataunga', 'बताऊँगा': 'bataunga',
   'में': 'mein', 'पक्का': 'pakka', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'हो': 'ho', 'वेट': 'wait', 'एक्चुअली': 'actually', 'अगले': 'agle', 'अगला': 'agla', 'हफ्ते': 'hafte', 'तारीख': 'tareekh', 'तारिख': 'tareekh', 'तक': 'tak', 'से': 'se', 'या': 'ya', 'ज्यादा': 'zyada', 'ज़्यादा': 'zyada', 'जादा': 'zyada', 'थोड़ा': 'thoda', 'थोडा': 'thoda', 'थोड़ी': 'thodi', 'थोडी': 'thodi', 'वापस': 'wapas', 'आऊंगी': 'aaungi', 'आऊँगी': 'aaungi', 'आऊंगा': 'aaunga', 'आऊँगा': 'aaunga', 'पेमेंट': 'payment', 'दिसंबर': 'december', 'दिसम्बर': 'december', 'नवंबर': 'november', 'नवम्बर': 'november', 'जनवरी': 'january', 'आगे': 'aage', 'हमेशा': 'hamesha', 'बिना': 'bina', 'सिर्फ': 'sirf', 'सिर्फ़': 'sirf', 'बस': 'bas', 'फिर': 'phir', 'नॉर्मल': 'normal', 'रखना': 'rakhna', 'रखो': 'rakho', 'रहेगा': 'rahega', 'चलेगा': 'chalega', 'भाई': 'bhai', 'बहन': 'behen', 'दीदी': 'didi', 'मामा': 'mama', 'मामी': 'mami', 'चाचा': 'chacha', 'चाची': 'chachi', 'भाभी': 'bhabhi', 'दादी': 'dadi', 'नानी': 'nani', 'वाला': 'wala', 'वाले': 'wale', 'वाली': 'wali', 'चालू': 'chalu', 'हां': 'haan', 'हाँ': 'haan', 'साथ': 'saath', 'घर': 'ghar', 'पास': 'paas', 'शादी': 'shaadi', 'बर्थडे': 'birthday', 'पार्टी': 'party' };
 // A delivery-time request said plainly ("kal lunch 1 baje tak bhej dena", "dinner thoda jaldi bhejna", "डिनर आठ बजे के बाद भेजना"):
@@ -63,6 +68,8 @@ export function normalizeText(text) {
   return timingMarkers(String(text ?? '').normalize('NFKC').toLowerCase())
     .replace(/^\s*((?:[\p{L}\p{M}]+\s+){0,2}[\p{L}\p{M}]+)\s*(?::|\s[-–]\s)\s*/u, (m, who) => (/(?:^|\s)(?:kal|aaj|parson|parso|lunch|dinner|note|naya|nayi|new|customer|cancel|aunty|hi|hello|namaste|re|fwd)(?=\s|$)/u.test(who) ? m : `${who} here , `))
     .replace(/\u093c/g, '').replace(/डबल/g, 'double')
+    // "Sana's afternoon lunch", "night dinner" (English from Sarvam's translation): the time word is the meal, not part of a name
+    .replace(/(?:^|\s)(?:afternoon|noon|evening|night)\s+(?=(?:lunch|dinner)(?:\s|$|[,.!?]))/gu, ' ')
     // Hindi-script words the guards below look for (Chrome's hi-IN speech writes Devanagari)
     .replace(/नहीं\s+नहीं/gu, 'nahi nahi').replace(/[\u0900-\u097f]+/gu, (w) => DEV_GUARD[w] ?? w)
     // chit-chat that contains "mat/nahi/no" but isn't about food: "tension mat lena", "bhoolna mat", "no problem", greetings, "late bata rahi"
@@ -172,7 +179,8 @@ const DEV_C = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', '�
 const DEV_KEYWORDS = new Set('कमाल कल आज परसों परसो लंच डिनर रात शाम सुबह दोपहर खाना टिफिन डब्बा डिब्बा का की के को ने से मत नहीं नही बंद रहने कैंसल कैंसिल कर करो करना दो देना दे दीजिए भेजना भेजो भेज रोटी एक्स्ट्रा double और भी है हैं हूं हूँ हुँ मैं आंटी आंटीजी नमस्ते बोल रहा रही रहे जी चाहिए दाल चावल सब्ज़ी सब्जी मेरा मेरी मेरे लिए में मे वाला वाली बस सिर्फ ज्यादा कम थोड़ा प्लीज़ प्लीज'.split(' '));
 const skeleton = (s) => s.toLowerCase().replace(/[^a-zA]/g, '').replace(/([bcdgjklmnprstvzA])h/g, '$1').replace(/w/g, 'v').replace(/f/g, 'p').replace(/z/g, 'j').replace(/q/g, 'k')
   .replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([a-z])\1+/g, '$1');
-function devPattern(word) {
+// Devanagari word → Latin letters, an unwritten vowel as "A" ("अमित" → "amitA"); null if not a plain Devanagari word
+function devLatin(word) {
   const ch = [...word]; let out = '';
   for (let i = 0; i < ch.length; i++) {
     const c = ch[i];
@@ -182,6 +190,11 @@ function devPattern(word) {
     else if (c === 'ः') continue;
     else return null;   // not a plain Devanagari word
   }
+  return out;
+}
+function devPattern(word) {
+  const out = devLatin(word);
+  if (out === null) return null;
   const sk = skeleton(out.replace(/A$/, ''));
   return sk.replace(/A/g, '') .length >= 3 ? new RegExp(`^${sk.replace(/A/g, 'a?')}$`) : null;
 }
@@ -217,7 +230,9 @@ function expandInitials(t, customers) {
   return t;
 }
 export function parseRules(text, customers, { today, contextDate = null, contextMeal = null } = {}) {
-  const t = romanizeNames(expandInitials(normalizeText(text), customers), customers);
+  // "…khana mat bhejiyega. ठीक?": a lone "ok?/theek?" sentence after a full stop is a polite tag, not a question
+  text = String(text ?? '').replace(/([.!।])\s*(?:ठीक|ठीक\s+है|theek|thik|theek\s+hai|thik\s+hai|ok|okay|ओके)\s*\?\s*$/iu, '$1');
+  let t = romanizeNames(expandInitials(normalizeText(text), customers), customers);   // let: only the new-customer branch (which always returns) rewrites it
   // "Neha: kal Aman ka lunch cancel mera nahi": a "name:" prefix with someone else named — who is the change for? → ask
   if (/^\s*(?:[\p{L}\p{M}]+\s+){0,2}[\p{L}\p{M}]+\s*(?::|\s[-–]\s)/u.test(String(text ?? '')) && / here , /u.test(t) && findAllWho(t, buildNameIndex(customers)).length >= 2) return { intent: 'unclear', changes: [], question: 'who' };
   // "नेहा और आमन दोनों", "Neha aur Amann ka": a word in a list next to a customer that matches no one → ask (never drop that person)
@@ -230,6 +245,7 @@ export function parseRules(text, customers, { today, contextDate = null, context
   if (/(?:^|\s)(?:aur|and|&|और|,)\s+[b-ce-hj-km-z](?=\s|$)/u.test(t) || /(?:^|\s)[b-ce-hj-km-z]\s+(?:aur|and|&|और|,)(?=\s)/u.test(t)) return { intent: 'unclear', changes: [], question: 'who' };
   if (!t) return { intent: 'unclear', changes: [], question: 'empty' };
   if (NEW_CUSTOMER.test(t)) {
+    t = t.replace(/[\u0900-\u097f]+/gu, (w) => NC_DEV[w] ?? w);
     // only a clean "naya customer <name>, <meals>, <roti>, <price>": anything else in the same breath (another customer's change,
     // a dabba count, two names, a note like "jain") isn't read safely → ask
     const idxN = buildNameIndex(customers);
@@ -1105,11 +1121,18 @@ function findCountOps(c) {
   return ops;
 }
 
+// a new customer's name said in Hindi script, written in Latin like the rest of the list ("अमित" → "Amit"); the card shows it to check
+export function latinName(name) {
+  return name.split(/\s+/).map(w => /[\u0900-\u097f]/u.test(w)
+    ? (devLatin(w) ?? w).replace(/A$/, '').replace(/A/g, 'a').replace(/ii/g, 'i').replace(/uu/g, 'u').replace(/aa/g, 'a').replace(/^\w/, ch => ch.toUpperCase())
+    : w).join(' ');
+}
+
 function parseNewCustomer(t) {
   const m = t.match(/(?:customer|कस्टमर|ग्राहक)\s*(?:add karo|add kar do|jodo)?[\s,:-]*(?:hai|naam|name|is)?[\s,:-]*([\p{L}\p{M}]+(?:\s[\p{L}\p{M}]+)?)/u);
   let name = m ? m[1] : null;
   if (name) name = name.split(/\s(lunch|dinner|aur|and|dono|ek|do|teen)\b/)[0].trim();
-  if (name) name = name.replace(/\b\w/g, ch => ch.toUpperCase());
+  if (name) name = latinName(name).replace(/\b\w/g, ch => ch.toUpperCase());
   const meals = findMeals(t) ?? ['lunch', 'dinner'];
   const roti = t.match(new RegExp(`${NUM_RE}\\s*(roti|rotis|रोटी)`, 'u'));
   const price = t.match(new RegExp(`${NUM_RE}(?:\\s*${NUM_RE})?\\s*(rupaye|rupay|rupees|rs|रुपये|रुपए)`, 'u'));
