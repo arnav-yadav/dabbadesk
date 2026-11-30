@@ -5,10 +5,10 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.documentElement;
 
-  // ---------- light / dark (follows the phone unless the visitor picks one) ----------
+  // ---------- light by default; the toggle switches to dark and remembers it ----------
   const themeBtn = document.querySelector('.theme');
   if (themeBtn) themeBtn.addEventListener('click', () => {
-    const current = root.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const current = root.dataset.theme === 'dark' ? 'dark' : 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
     try { localStorage.setItem('dd-landing-theme', next); } catch { /* not saved; fine */ }
@@ -28,7 +28,7 @@
       const cycle = t % 9;                                  // same 9 s clock as the sheet's handwriting
       const speaking = cycle < 5.2 ? 1 : 0.22;
       ctx.clearRect(0, 0, W, H);
-      const dark = root.dataset.theme === 'dark' || (!root.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const dark = root.dataset.theme === 'dark';
       ctx.fillStyle = dark ? '#E9B35A' : '#E07A12';
       for (const q of parts) {
         const x = (q.x + t * q.v * (reduce ? 0 : 1)) % 1;

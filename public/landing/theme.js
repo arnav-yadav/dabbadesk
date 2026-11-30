@@ -1,4 +1,4 @@
-// Apply a saved light/dark choice before the page paints (otherwise the page follows the phone's setting).
+// Apply a saved light/dark choice before the page paints (the page is light unless the visitor picked dark).
 try {
   const t = localStorage.getItem('dd-landing-theme');
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
