@@ -13,7 +13,10 @@ services:
     envVars:
       - key: TRUST_PROXY
         value: "1"           # verify after deploy with SHOW_CLIENT_IP=1 (see README → Deploy)
-      - key: PARSER
-        value: rules         # the built-in parser: free, and what the deck's numbers measure
+      # Understanding messages: with ANTHROPIC_API_KEY set, Claude answers (Opus, capped at 120 calls per kitchen and
+      # 1,500 per day in total); with no key, or if Claude fails or hits its cap, the built-in rule parser answers.
+      # To force the free parser, add:  - key: PARSER  value: rules
+      - key: ANTHROPIC_API_KEY
+        sync: false
       - key: SARVAM_API_KEY  # speech-to-text and read-aloud; leave empty to use the phone's own speech
         sync: false

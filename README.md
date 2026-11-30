@@ -140,7 +140,7 @@ Any host that runs a Dockerfile works. Ready-made configs are included:
 | Host | Steps |
 |---|---|
 | **Fly.io** (`fly.toml`, Mumbai region) | `fly launch --copy-config --no-deploy` → `fly volumes create dabbadesk_data --size 1 --region bom` → `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…` → `fly deploy` |
-| **Render** (`render.yaml`, free plan) | New → Blueprint → this repo; enter `SARVAM_API_KEY` when asked (or leave it empty). The free plan has no disk, so data resets on each deploy/restart, and the service sleeps after 15 idle minutes: add the uptime monitor below. For real kitchens use a paid instance with a disk. |
+| **Render** (`render.yaml`, free plan) | New → Blueprint → this repo; enter `SARVAM_API_KEY` and `ANTHROPIC_API_KEY` when asked (either can be left empty: no Claude key means the built-in parser, no Sarvam key means the phone's own speech). The free plan has no disk, so data resets on each deploy/restart, and the service sleeps after 15 idle minutes: add the uptime monitor below. For real kitchens use a paid instance with a disk. |
 | **Railway** (`railway.json`) | New project → this repo; add a volume at `/data`; variables: keys + `CLIENT_IP_HEADER=x-real-ip`. |
 
 Notes:
