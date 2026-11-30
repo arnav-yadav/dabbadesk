@@ -14,7 +14,7 @@ for (const mode of MODES) {
   try {
     await c.viewport(390, 844, true);
     await c.page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: mode }] });
-    await c.navigate(BASE);
+    await c.navigate(`${BASE}/app`);
     await c.click('[data-lang="hinglish"]');
     await c.wait('Boolean(document.querySelector("[data-action=demo]"))');
     await sleep(500); await c.screenshot(`${OUT}/${mode}-01-welcome.png`);

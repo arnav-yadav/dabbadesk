@@ -291,7 +291,7 @@ function routeFor(method, pathname) {
 function serveStatic(req, res, pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return send(res, 400, { error: 'bad_path' }); }
-  let file = path.normalize(path.join(PUBLIC, decoded));
+  let file = path.normalize(path.join(PUBLIC, decoded === '/' ? 'landing.html' : decoded));  // '/' is the landing page; the app lives at /app
   if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, { error: 'forbidden' });
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html'); // SPA routes like /join
   const ext = path.extname(file);

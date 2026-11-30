@@ -97,7 +97,7 @@ async function enterApp(shared = false) {
   setLang(LS.get('dd_lang') || S.me.kitchen.lang);
   S.date = S.date || S.me.today;
   if (S.me.role === 'packer') S.view = 'packer';
-  if (location.pathname === '/join' || location.search) history.replaceState(null, '', '/');
+  if (location.pathname === '/join' || location.search) history.replaceState(null, '', '/app');
   render();
   await loadView();
   startSync();
@@ -113,7 +113,7 @@ function renderLangPicker() {
     ${markHtml()}
     <div>
       <h1>भाषा चुनें.<br>Choose language.</h1>
-      <p class="lead" style="margin-top:12px">${esc(t('pick_lang_note'))} — हिंदी, Hinglish, English, मराठी, বাংলা, தமிழ்…</p>
+      <p class="lead" style="margin-top:12px">${esc(t('pick_lang_note'))}</p>
     </div>
     <div class="lang-list">${LANGS.map(l => `<button class="lang-btn" data-action="pick-lang" data-lang="${l.id}"><div><b>${l.label}</b><span>${esc(l.sample)}</span></div>${icon('arrow-right')}</button>`).join('')}</div>
   </main>`;

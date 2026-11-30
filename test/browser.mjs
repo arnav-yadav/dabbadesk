@@ -17,7 +17,7 @@ const typeAndSubmit = async (c, text) => {
 const c = await Chrome.start();
 try {
   await c.viewport(390, 844, true);
-  await c.navigate(BASE);
+  await c.navigate(`${BASE}/app`);
   check('language picker shown on first open', (await c.evaluate('document.querySelectorAll("[data-action=pick-lang]").length')) === 3);
   await c.screenshot(`${OUT}/01-language.png`);
   await c.click('[data-lang="hinglish"]');
@@ -153,6 +153,7 @@ try {
   check('packer joins via invite link, no owner nav', !(await c.evaluate('Boolean(document.querySelector("nav.bottom"))')));
   await c.evaluate('document.querySelectorAll("[data-action=date]")[0].click()');
   await sleep(500);
+  await c.click('[data-meal=lunch]'); await sleep(300);   // the packer's default meal is dinner after 15:00; Neha's change is lunch
   check('packer sees Needs check for Neha', /Neha/.test(await c.text('.row.needs') || ''));
   await c.screenshot(`${OUT}/14-packer.png`);
 

@@ -12,7 +12,7 @@ const packer = await Chrome.start();
 try {
   for (const c of [owner, packer]) await c.viewport(390, 844, true);
   // owner phone: demo kitchen, invite a packer
-  await owner.navigate(BASE);
+  await owner.navigate(`${BASE}/app`);
   await owner.click('[data-lang="hinglish"]');
   await owner.wait('Boolean(document.querySelector("[data-action=demo]"))');
   await owner.click('[data-action=demo]');
@@ -27,6 +27,7 @@ try {
   await packer.wait('Boolean(document.querySelector("form[data-form=packer]"))');
   await packer.evaluate('document.querySelector("form[data-form=packer]").requestSubmit()');
   await packer.wait('Boolean(document.querySelector(".rows.pack"))');
+  await packer.click('[data-meal=lunch]');   // the packer opens on dinner after 15:00; this test is about lunch
   await sleep(500);
   const before = await packer.evaluate('document.querySelector(".rows.pack")?.textContent || ""');
   check('packer sees today\'s packing list', /Neha/.test(before));

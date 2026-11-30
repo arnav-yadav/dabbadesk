@@ -1,6 +1,6 @@
 // DabbaDesk service worker: app shell cache + WhatsApp voice-note share target.
-const SHELL = 'dd-shell-v33';
-const ASSETS = ['/', '/index.html', '/app.js', '/i18n.js', '/style.css', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/vendor/phosphor/regular.css', '/vendor/phosphor/bold.css', '/vendor/phosphor/fill.css', '/vendor/phosphor/Phosphor.woff2', '/vendor/phosphor/Phosphor-Bold.woff2', '/vendor/phosphor/Phosphor-Fill.woff2'];
+const SHELL = 'dd-shell-v35';
+const ASSETS = ['/', '/app', '/landing.js', '/index.html', '/app.js', '/i18n.js', '/style.css', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/vendor/phosphor/regular.css', '/vendor/phosphor/bold.css', '/vendor/phosphor/fill.css', '/vendor/phosphor/Phosphor.woff2', '/vendor/phosphor/Phosphor-Bold.woff2', '/vendor/phosphor/Phosphor-Fill.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
           await cache.put('/shared-audio', new Response(file, { headers: { 'content-type': file.type || 'audio/ogg' } }));
         }
       } catch { /* fall through */ }
-      return Response.redirect('/?shared=1', 303);
+      return Response.redirect('/app?shared=1', 303);
     })());
     return;
   }

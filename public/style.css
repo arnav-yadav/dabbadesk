@@ -401,3 +401,20 @@ button:not(:disabled):active, .chip:active, .ck:active, label.alt-row:active { t
 .hero .tiffin::after { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 6px; margin-left: -5px; border: 2px solid var(--steel-2); border-bottom: 0; border-radius: 6px 6px 0 0; }
 .hero .tiffin i { position: relative; }
 @media (prefers-reduced-motion: reduce) { button, .chip, .ck, .nav, label.alt-row { transition: none; } }
+
+/* laptop: the phone-width app sits in a column, with a short guide beside it (hidden on phones and tablets) */
+.desk-guide { display: none; }
+@media (min-width: 1000px) {
+  body { background: var(--surface-2); }
+  #app { background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(22, 19, 15, .14); }
+}
+@media (min-width: 1180px) {
+  .desk-guide { display: block; position: fixed; top: 50%; right: calc(50% + 260px + 40px); transform: translateY(-50%); width: min(340px, calc(50vw - 260px - 72px)); color: var(--ink-2); font: 400 16px/1.55 var(--text); }
+  .desk-guide .back { display: inline-block; margin-bottom: 22px; color: var(--ink-3); font-weight: 600; text-decoration: none; }
+  .desk-guide .back:hover { color: var(--ink); }
+  .desk-guide h2 { font: 700 26px/1.15 var(--display); letter-spacing: -.02em; color: var(--ink); margin-bottom: 12px; }
+  .desk-guide p.try { margin-top: 22px; font: 600 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--chilli); }
+  .desk-guide ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .desk-guide li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .desk-guide li span { color: var(--ink-3); }
+}

@@ -8,7 +8,7 @@ export const LANGS = [
 const T = {
   app_tag: ['बोलिए, हिसाब हो गया', 'Bas boliye, hisaab ho gaya', 'Just speak. The list updates.'],
   pick_lang: ['भाषा चुनें', 'Bhasha chuniye', 'Choose your language'],
-  pick_lang_note: ['बोलने के लिए कोई भी भाषा चलेगी', 'Bolne ke liye koi bhi bhasha chalegi', 'You can speak in any language'],
+  pick_lang_note: ['बोलने के लिए 22 भारतीय भाषाएँ चलेंगी', 'Bolne ke liye 22 Indian bhashayein chalengi', 'You can speak in any of 22 Indian languages'],
 
   // auth
   login: ['लॉग इन', 'Login', 'Log in'],

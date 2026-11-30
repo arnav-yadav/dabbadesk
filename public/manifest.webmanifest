@@ -2,7 +2,7 @@
   "name": "DabbaDesk — bas boliye, hisaab ho gaya",
   "short_name": "DabbaDesk",
   "description": "Voice-first meal-change board for home tiffin kitchens.",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

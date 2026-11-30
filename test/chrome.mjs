@@ -84,7 +84,7 @@ export class Chrome {
   }
   async text(selector) { return this.evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent`); }
   async screenshot(filename) { const result = await this.page('Page.captureScreenshot', { format: 'png' }); await writeFile(filename, Buffer.from(result.data, 'base64')); }
-  async viewport(width, height, mobile = false) { await this.page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }); }
+  async viewport(width, height, mobile = false) { await this.page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: Number(process.env.DPR) || 1, mobile }); }
   async newTab(url) {
     const target = await this.send('Target.createTarget', { url: 'about:blank' });
     const attached = await this.send('Target.attachToTarget', { targetId: target.targetId, flatten: true });
