@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DabbaDesk · Bas boliye, hisaab ho gaya</title>
+  <meta name="description" content="For home tiffin kitchens: say a customer's change once, and tomorrow's cooking count, the packer's list and the month's bill update themselves.">
+  <meta property="og:title" content="DabbaDesk · Bas boliye, hisaab ho gaya">
+  <meta property="og:description" content="A home tiffin owner changes tomorrow's meals by speaking. The cooking count, the packer's list and the month's bill update themselves.">
+  <meta property="og:image" content="https://dabbadesk.onrender.com/landing/img/story-2.png">
+  <meta name="theme-color" content="#16130F">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Geist:wght@400;500;600&family=Inter+Tight:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/landing/landing.css">
+</head>
+<body>
+
+<!-- small pictures used on the paper slips (same pictures as in our video) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-dabba" viewBox="-50 -150 100 150"><path d="M-24-112v-16q24-18 48 0v16" fill="none" stroke="#3A2414" stroke-width="7"/><g fill="#C9C4BC" stroke="#3A2414" stroke-width="3"><rect x="-44" y="-110" width="88" height="34" rx="9"/><rect x="-44" y="-74" width="88" height="34" rx="9"/><rect x="-44" y="-38" width="88" height="34" rx="9"/></g></symbol>
+    <symbol id="i-roti" viewBox="-50 -45 100 90"><ellipse rx="46" ry="40" fill="#E9C27A" stroke="#3A2414" stroke-width="3"/><g fill="#B9803C"><circle cx="-14" cy="-10" r="7"/><circle cx="16" cy="6" r="6"/><circle cx="-4" cy="16" r="5"/></g></symbol>
+    <symbol id="i-onion" viewBox="-56 -70 112 120"><path d="M0-50q8 14 30 32 22 22 4 48-16 16-34 16t-34-16q-18-26 4-48 22-18 30-32z" fill="#B0457A" stroke="#3A2414" stroke-width="3"/><path d="M-4-50-10-66M4-50l6-16" stroke="#2E7D4F" stroke-width="5"/></symbol>
+    <symbol id="i-cross" viewBox="-50 -50 100 100"><path d="M-40-40 40 40M40-40-40 40" stroke="#C93A1E" stroke-width="12" stroke-linecap="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="hero">
+  <div class="torana" aria-hidden="true"></div>
+  <div class="sky" aria-hidden="true">
+    <span class="thread sun-thread"><span class="sun"></span></span>
+    <span class="thread star s1"><i></i></span><span class="thread star s2"><i></i></span><span class="thread star s3"><i></i></span>
+  </div>
+
+  <nav class="nav">
+    <a class="brand" href="/landing.html"><span class="brand-mic"><svg><use href="#i-mic"/></svg></span>DabbaDesk</a>
+    <a class="nav-link" href="https://github.com/arnav-yadav/dabbadesk">GitHub</a>
+    <a class="btn btn-small" href="/">Open the app</a>
+  </nav>
+
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Build for Bharat · Livelihoods and small business</p>
+      <h1>Bas boliye,<br><span class="haldi">hisaab ho gaya.</span></h1>
+      <p class="lead">For the home tiffin kitchen. Customers' changes arrive as WhatsApp voice notes while she cooks. With DabbaDesk she says each one once, and <b>tomorrow's cooking count, the packer's list and the month's bill</b> update themselves.</p>
+      <div class="cta-row">
+        <a class="btn" href="/">Demo rasoi dekhiye <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#story">Sunita aunty ki kahani</a>
+      </div>
+      <ul class="pills">
+        <li>Free during the pilot</li>
+        <li>Hinglish, Hindi, Gujarati, Marathi</li>
+        <li>Installs from the browser</li>
+      </ul>
+    </div>
+
+    <div class="hero-phone">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="phone">
+        <img src="/landing/img/app-03-speak.png" alt="DabbaDesk's speak screen: Sunita Aunty ki Rasoi, 'Bolke badlav bataiye', with the flame microphone." width="390" height="844">
+        <div class="flame" aria-hidden="true"></div>
+      </div>
+      <!-- hanging paper slips: customers' changes as pictures -->
+      <div class="slip slip-a" aria-hidden="true"><b>Rohit</b><span class="pic"><svg class="dabba"><use href="#i-dabba"/></svg><svg class="x"><use href="#i-cross"/></svg></span></div>
+      <div class="slip slip-b" aria-hidden="true"><b>Neha</b><span class="pic"><svg class="roti"><use href="#i-roti"/></svg><em class="plus">+2</em></span></div>
+      <div class="slip slip-c" aria-hidden="true"><b>Kunal</b><span class="pic"><svg class="onion"><use href="#i-onion"/></svg><svg class="x"><use href="#i-cross"/></svg></span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section id="story" class="story">
+    <p class="eyebrow center">Ek subah, Sunita aunty ki rasoi mein…</p>
+    <h2 class="center">One morning, in Sunita aunty's kitchen</h2>
+    <ol class="panels">
+      <li class="panel reveal"><img src="/landing/img/story-1.png" alt="Sunita aunty rolls roti and hums in her kitchen; dabbas stand in rows." loading="lazy" width="960" height="540"><span class="step">1</span><p class="folk">Sab kuch shaant tha.</p><p>Roti on the tawa, the cooker on the stove, the day's dabbas lined up.</p></li>
+      <li class="panel reveal"><img src="/landing/img/story-2.png" alt="Her phone explodes with messages; paper slips with changes drop from the ceiling." loading="lazy" width="960" height="540"><span class="step">2</span><p class="folk">Tabhi… ping, ping, ping.</p><p>Skip lunch. Two extra roti. One less. No onion. All at once, while she cooks.</p></li>
+      <li class="panel reveal"><img src="/landing/img/story-3.png" alt="Close-up of her phone: voice notes and messages stacking up." loading="lazy" width="960" height="540"><span class="step">3</span><p class="folk">Har message yaad rakhna hai.</p><p>Voice notes and texts. Each one a change to remember, write down, recount and tell the packer.</p></li>
+      <li class="panel reveal"><img src="/landing/img/story-4.png" alt="At night, three customers at their windows: angry, sad, shocked." loading="lazy" width="960" height="540"><span class="step">4</span><p class="folk">Shaam tak: ek dabba bekaar, ek customer bhookha, ek naraaz.</p><p>A missed change means a wasted meal or a hungry customer. A disputed month-end count means lost money.</p></li>
+      <li class="panel panel-hero reveal"><img src="/landing/img/story-5.png" alt="Her phone now shows DabbaDesk with the flame microphone lit: 'Agar wo bas bol de…?'" loading="lazy" width="960" height="540"><span class="step">5</span><p class="folk">Ab: bas boliye.</p><p>She says the change once. DabbaDesk does the remembering, the counting and the hisaab.</p></li>
+    </ol>
+  </section>
+
+  <section class="how">
+    <p class="eyebrow center">Teen kadam. Bas.</p>
+    <h2 class="center">Speak it. Check one card. Everything updates.</h2>
+    <div class="steps">
+      <article class="step-card reveal">
+        <div class="mini-phone"><img src="/landing/img/app-03-speak.png" alt="Speak screen" loading="lazy" width="390" height="844"></div>
+        <h3><span class="num">1</span> Boliye</h3>
+        <p>Hold the mic and speak, or forward the customer's WhatsApp voice note.</p>
+        <p class="say">“Rohit Sharma ka kal lunch cancel, Neha ko do roti extra.”</p>
+      </article>
+      <article class="step-card reveal">
+        <div class="mini-phone"><img src="/landing/img/app-04-change-card.png" alt="Change card with Haan, pakka button" loading="lazy" width="390" height="844"></div>
+        <h3><span class="num">2</span> Card dekhiye, “Haan, pakka”</h3>
+        <p>Who, which day in words, which meal, and the count before and after. <b>Nothing is saved until she taps.</b></p>
+      </article>
+      <article class="step-card reveal">
+        <div class="mini-phone"><img src="/landing/img/app-02-home.png" alt="Tomorrow's count: 9 dabbe" loading="lazy" width="390" height="844"></div>
+        <h3><span class="num">3</span> Sab update</h3>
+        <p>Tomorrow's dabbas and roti, the packer's phone within seconds, and the month's ₹ hisaab.</p>
+      </article>
+    </div>
+    <div class="duo reveal">
+      <figure><div class="mini-phone"><img src="/landing/img/app-06-packing.png" alt="Packer's phone with a red alert" loading="lazy" width="390" height="844"></div><figcaption><b>Packer's phone.</b> Joins with a one-time code, sees changes in about 2.5 s, turns red if a packed dabba changes, and reads the list aloud (“Sunao”).</figcaption></figure>
+      <figure><div class="mini-phone"><img src="/landing/img/app-07-ledger.png" alt="Hisaab: the month's bill in rupees" loading="lazy" width="390" height="844"></div><figcaption><b>Hisaab.</b> Skipped meals and extra roti per customer, already in ₹, for month end. No diary, no arguments.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="safety">
+    <div class="safety-head">
+      <p class="eyebrow">Andaaza nahi. Sawaal.</p>
+      <h2>It asks instead of guessing</h2>
+      <p class="aside">For a kitchen, one wrong dabba costs more than one extra question. The AI proposes, the app's own code checks, and she confirms.</p>
+    </div>
+    <ul class="asks">
+      <li class="reveal"><span class="said">“Rohit ka kal dinner cancel”</span><span class="does">Two Rohits? It asks <b>“Kaun sa? Rohit Sharma / Rohit Verma”</b></span></li>
+      <li class="reveal"><span class="said">A voice note with no name</span><span class="does">It asks <b>“Kiska message hai?”</b></span></li>
+      <li class="reveal"><span class="said">“Kal lunch cancel <i>mat</i> karna”</span><span class="does">It asks. A keyword app would cancel it.</span></li>
+      <li class="reveal"><span class="said">A change to a dabba already packed</span><span class="does">Packer's screen turns red: <b>“Neha ka dabba nikaalo”</b></span></li>
+      <li class="reveal"><span class="said">A wrong change slipped through</span><span class="does"><b>“Wapas lo”</b> undoes it in one tap</span></li>
+    </ul>
+  </section>
+
+  <section class="numbers">
+    <p class="eyebrow center">Humne gina</p>
+    <h2 class="center">We publish how often it is wrong</h2>
+    <div class="num-grid">
+      <div class="num-card reveal"><div class="big"><span data-count="21">21</span>/24</div><p><b>real recorded voice notes understood first time, 0 saved wrong.</b> Five languages, four speakers. The other 3 ask.</p></div>
+      <div class="num-card reveal"><div class="big"><span data-count="1.3" data-decimals="1">1.3</span>%</div><p><b>15 of 1,144 unseen messages saved wrong</b>, scored once before any fix, all fixed since.</p></div>
+      <div class="num-card reveal"><div class="big"><span data-count="2.5" data-decimals="1">2.5</span> s</div><p><b>from a change on her phone to the packer's open screen</b>, measured on two phones.</p></div>
+      <div class="num-card reveal"><div class="big"><span data-count="0">0</span> keys</div><p><b>needed to run it.</b> <code>docker compose up</code> gives the full app with the phone's own speech.</p></div>
+    </div>
+    <p class="fine center">Every number has a command in the <a href="https://github.com/arnav-yadav/dabbadesk#readme">README</a> that reproduces it.</p>
+  </section>
+
+  <section class="value">
+    <div class="value-copy reveal">
+      <p class="eyebrow">Ek bacha hua dabba</p>
+      <h2>One saved dabba pays for months of voice</h2>
+      <p>A 40-customer kitchen with 10 spoken changes a day spends <b>under ₹1 a day</b> on speech. One wasted dabba (₹80 to ₹100 in our demo kitchen) costs more than two months of that.</p>
+    </div>
+    <div class="value-cards">
+      <div class="v-card reveal"><div class="v-big">₹0</div><p>during our pilot with 10 kitchens</p></div>
+      <div class="v-card reveal"><div class="v-big">&lt; ₹1</div><p>a day on speech for a 40-customer kitchen</p></div>
+      <div class="v-card reveal"><div class="v-big">~10 min</div><p>to set up: she dictates her customer list</p></div>
+    </div>
+  </section>
+
+  <section class="who">
+    <p class="eyebrow center">Kiske liye?</p>
+    <h2 class="center">Built for the people who run the kitchen</h2>
+    <div class="who-grid">
+      <article class="who-card reveal"><span class="tag red">Primary</span><h3>The home tiffin aunty</h3><p>Runs 15 to 60 meal subscriptions from her own kitchen, for students, PG residents and office workers. Takes changes by WhatsApp and phone, and settles the month from memory and a diary.</p></article>
+      <article class="who-card reveal"><span class="tag">Second</span><h3>Her packer</h3><p>A family member or helper who packs and sends the dabbas. Gets a big list, a red alert when something changes, and the list read aloud in Hindi.</p></article>
+      <article class="who-card reveal"><span class="tag green">Also</span><h3>PG messes and small caterers</h3><p>Anyone who runs meals on subscriptions and WhatsApp: hostel and PG messes, small caterers, cloud kitchens.</p></article>
+    </div>
+  </section>
+
+  <section class="finale">
+    <div class="torana" aria-hidden="true"></div>
+    <div class="flame-mic reveal" aria-hidden="true"><div class="flame big-flame"></div><span class="mic-core"><svg><use href="#i-mic"/></svg></span></div>
+    <h2>Aunty bolti hain.<br><span class="haldi">Dabbe sahi jaate hain.</span></h2>
+    <p class="lead center">The aunty speaks. The dabbas are right.</p>
+    <div class="cta-row center">
+      <a class="btn" href="/">Demo rasoi dekhiye <span aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost" href="https://github.com/arnav-yadav/dabbadesk">See the code</a>
+    </div>
+    <p class="fine center">No sign-up for the demo: one tap opens a sample kitchen with customers already in it.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><b>DabbaDesk</b> · Bas boliye, hisaab ho gaya</p>
+  <p>Made by Arnav Yadav, Ratnesh Vaibhav and Shambhu Yadav · Scaler School of Technology, Bengaluru · Build for Bharat 2026</p>
+  <p><a href="https://github.com/arnav-yadav/dabbadesk">github.com/arnav-yadav/dabbadesk</a> · <a href="/">Open the app</a></p>
+</footer>
+
+<script src="/landing/landing.js" defer></script>
+</body>
+</html>
