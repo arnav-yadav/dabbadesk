@@ -13,9 +13,9 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&family=Instrument+Serif:ital@0;1&family=Kalam:wght@400;700&family=Mukta:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css">
-  <script src="/landing/theme.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&family=Instrument+Serif:ital@0;1&family=Kalam:wght@400;700&family=Mukta:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@500;700&family=Noto+Serif+Devanagari:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/landing/landing.css?v=10">
+  <script src="/landing/theme.js?v=9"></script>
 </head>
 <body class="grain">
 
@@ -111,9 +111,29 @@
 </header>
 
 <main>
+  <!-- § 01 the problem: a walk down racks of dabbas, ending at one that should not have gone out -->
+  <section id="problem" class="problem dark-band" aria-label="The problem">
+    <div class="corridor">
+      <p class="sec-label"><span>§ 01</span> The problem</p>
+      <div class="scene3d" aria-hidden="true">
+        <div class="cam">
+          <div class="rack left"></div>
+          <div class="rack right"></div>
+          <div class="floor"></div>
+          <div class="table"><span class="glow"></span><svg class="one"><use href="#i-dabba"/></svg><span class="tag">Rohit · cancelled</span></div>
+        </div>
+      </div>
+      <div class="fog" aria-hidden="true"></div>
+      <div class="cap c-1"><p class="big">5 crore</p><p>young people, aged 20 to 34, have moved to India's cities for study or work.</p><p class="src">Colliers India · May 2025</p></div>
+      <div class="cap c-2"><p class="big">~50 crore</p><p>Indians use WhatsApp. That's where a tiffin kitchen's orders already arrive, as voice notes.</p><p class="src">Meta, reported by TechCrunch · 2024</p></div>
+      <div class="cap c-3"><p class="lead-cap">Har subah, har dabba, sab yaad se.<br><em>Ek message chhoota, ek dabba galat gaya.</em></p><p>Rohit had cancelled lunch. The dabba went anyway.</p></div>
+      <div class="prog" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
   <section id="rasoi" class="rasoi">
     <div class="sec-head">
-      <p class="ledger"><span>Subah 7 baje</span><b>Rasoi</b></p>
+      <p class="sec-label"><span>§ 02</span> Rasoi · subah 7 baje</p>
       <h2>Yeh hai Sunita aunty ki <em>rasoi</em>.</h2>
       <p class="sub">Roti on the tawa, dabbas in a row, and the phone that never stops. Watch a morning's messages turn into tomorrow's count.</p>
     </div>
@@ -138,26 +158,107 @@
     </div>
   </section>
 
-  <section id="din" class="din dark-band">
-    <div class="sec-head center">
-      <p class="ledger"><span>4 rounds</span><b>Ek din</b></p>
-      <h2>Sunita aunty ka <em>ek din</em></h2>
-      <p class="sub">Gadbad vs DabbaDesk. One kitchen, four rounds, before and after.</p>
-    </div>
-    <div class="arena" id="arena">
-      <div class="hud" aria-hidden="true">
-        <div class="side bad"><span class="who">Pehle · Gadbad</span><span class="meter"><i class="tension"></i></span><span class="what">Aunty ka tension</span></div>
-        <div class="mid"><span class="rno">Round <b data-rno>1</b>/4</span><span class="score"><b>0</b><i>–</i><b data-score>0</b></span></div>
-        <div class="side good"><span class="who">Ab · DabbaDesk</span><span class="meter"><i class="calm"></i></span><span class="what">Aunty ka sukoon</span></div>
+
+  <!-- § 03 diary to hisaab: move the pointer to reveal the clean record under the messy page -->
+  <section id="diary" class="diary">
+    <div class="diary-grid">
+      <div class="diary-copy">
+        <p class="sec-label"><span>§ 03</span> Diary se hisaab tak</p>
+        <h2>The same changes, <em>out of the mess.</em></h2>
+        <p class="sub">On every tiffin aunty's counter: a diary of half-remembered changes, crossed-out numbers and question marks. DabbaDesk turns each spoken change into a line she can trust, and asks when it isn't sure.</p>
+        <ul class="legend-list">
+          <li><code>“Monday… nahi, Tuesday”</code><span>a self-correction gets a question, not a guess</span></li>
+          <li><code>“Rohit ka cancel”</code><span>two Rohits? it asks “Kaun sa?”</span></li>
+          <li><code>“shayad kal”</code><span>an unsure message is never saved</span></li>
+          <li><code>Mahine ka bill</code><span>counted in code, not remembered</span></li>
+        </ul>
+        <p class="hint">Move your pointer over the page →</p>
       </div>
-      <div class="stage">
+      <div class="reveal-wrap" aria-label="Aunty's messy diary page; under it, DabbaDesk's clean hisaab for the same changes.">
+        <div class="clean">
+          <p class="clean-head">DabbaDesk · Kal ka hisaab</p>
+          <ul>
+            <li><b>Rohit Sharma</b><span>kal lunch band</span><i>✓</i></li>
+            <li><b>Neha</b><span>parson · +2 roti</span><i>✓</i></li>
+            <li><b>Aman</b><span>1 roti kam</span><i>✓</i></li>
+            <li><b>Kunal</b><span>note: Jain, pyaaz nahi</span><i>✓</i></li>
+            <li><b>Priya</b><span>kal +1 dabba</span><i>✓</i></li>
+            <li><b>Isha</b><span>Sunday dinner band</span><i>✓</i></li>
+            <li class="ask"><b>“Rohit ka dinner”</b><span>Kaun sa? Sharma / Verma</span><i>?</i></li>
+          </ul>
+          <p class="clean-foot"><span>Packer ko bhej diya</span><span>Hisaab ₹ mein taiyaar</span></p>
+        </div>
+        <div class="messy">
+          <p class="h">kal ka — ???</p>
+          <p>Rohit — kal lunch ✗ <s>dinner</s> (ya dono??)</p>
+          <p>Neha +2 roti — kal ya parson? <u>parson</u></p>
+          <p>Aman — <s>2</s> 1 roti kam</p>
+          <p>Kunal — JAIN!! pyaaz nahi</p>
+          <p>Priya +1 meal (dost aa raha)</p>
+          <p>Isha — Sunday dinner nahi</p>
+          <p>Rohit ka dinner?? kaunsa Rohit…</p>
+          <p class="circle">PACKER KO BOLNA !!</p>
+          <p class="small">mahine ka hisaab — ?? diary dekh ke</p>
+          <span class="ring" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
 
+  <!-- § 04 four steps, one voice (pinned while you scroll) -->
+  <section id="kaise" class="steps4">
+    <div class="pin">
+      <p class="sec-label"><span>§ 04</span> How it works · four steps, one voice</p>
+      <div class="pin-grid">
+        <div class="pin-text">
+          <article class="st on" data-step="0"><p class="st-no">01 <b>Suno</b></p><h3>Customer ka voice note aata hai.</h3><p>Forward it from WhatsApp straight into DabbaDesk, or let her say it herself. Nothing to type.</p></article>
+          <article class="st" data-step="1"><p class="st-no">02 <b>Bolo</b></p><h3>Aunty ek baar bolti hain.</h3><p>Hold the mic and speak the way she already talks: Hinglish, “parson”, “rehne dijiye”, two customers in one breath.</p></article>
+          <article class="st" data-step="2"><p class="st-no">03 <b>Haan, pakka</b></p><h3>Ek card. Ek tap.</h3><p>Who, which day in words, which meal, and the count before and after. Nothing is saved until she taps. Wrong? “Wapas lo”.</p></article>
+          <article class="st" data-step="3"><p class="st-no">04 <b>Packer</b></p><h3>Packer ke phone pe, seconds mein.</h3><p>The list updates in about 2.5 s. A packed dabba that changed turns red, and “Sunao” reads the list aloud in Hindi.</p></article>
+        </div>
+        <div class="pin-ui" aria-hidden="true">
+          <div class="frag f0 on">
+            <p class="fr-top"><span class="dot"></span>WhatsApp · Rohit</p>
+            <div class="vn"><svg><use href="#i-play"/></svg><span class="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><em>0:04</em></div>
+            <p class="fr-line">“Aunty, kal lunch mat bhejna please.”</p>
+            <p class="fr-share">Share <b>→ DabbaDesk</b></p>
+          </div>
+          <div class="frag f1">
+            <p class="fr-top"><span class="dot hot"></span>Boliye · Hinglish</p>
+            <div class="mic-ring"><span class="mr-flame"></span><span class="mr-core"><svg><use href="#i-mic"/></svg></span></div>
+            <p class="fr-line typing">Rohit Sharma ka kal lunch cancel, Neha ko do roti extra.</p>
+          </div>
+          <div class="frag f2">
+            <p class="fr-top">Aapne kaha</p>
+            <div class="cc"><b>Rohit Sharma</b><span>Kal · Somvaar · Lunch</span><em>1 → <i class="red">0</i></em></div>
+            <div class="cc"><b>Neha</b><span>Kal · Somvaar · Lunch</span><em>roti 4 → <i class="green">6</i></em></div>
+            <div class="cc-btns"><span>Nahin</span><span class="go">✓ Haan, pakka</span></div>
+          </div>
+          <div class="frag f3">
+            <p class="fr-top">Packer · aaj lunch · 7/10 baaki</p>
+            <div class="pk alert"><b>Neha ka dabba nikaalo</b><span>packed · changed after packing</span></div>
+            <div class="pk"><b>Aman</b><span>1 dabba</span></div>
+            <div class="pk"><b>Priya</b><span>1 dabba</span></div>
+            <p class="sunao">▶ Sunao</p>
+          </div>
+        </div>
+      </div>
+      <ol class="pin-bar" aria-hidden="true"><li class="on">01 Suno</li><li>02 Bolo</li><li>03 Haan, pakka</li><li>04 Packer</li></ol>
+    </div>
+  </section>
 
-    <!-- 1. Morning: the orders change -->
-    <div class="row reveal" data-name="Subah 7 baje · Orders badalte hain">
-      <p class="time"><span>☀ Subah 7 baje</span> Orders badalte hain</p>
-      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="Before: her phone keeps pinging with changes while she cooks; she writes them in a diary and one slips away.">
+  <!-- § 05 her day: scroll moves through the day; the pointer splits each moment into before and after -->
+  <section id="din" class="din dark-band">
+    <div class="din-pin">
+      <div class="din-head">
+        <p class="sec-label"><span>§ 05</span> Ek din · pehle aur ab</p>
+        <h2>Sunita aunty ka <em>ek din.</em></h2>
+        <p class="sub">Scroll through her day. Move across each picture to see it before and after DabbaDesk.</p>
+      </div>
+      <div class="moments">
+      <div class="moment on" data-m="0">
+        <div class="cmp" aria-label="Subah 7 baje · Orders badalte hain: before and after DabbaDesk">
+          <div class="scene before cmp-before"><svg viewBox="0 0 400 250" role="img" aria-label="Before: her phone keeps pinging with changes while she cooks; she writes them in a diary and one slips away.">
           <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
           <g transform="translate(110 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
             <g class="dart"><circle cx="-11" cy="-3" r="3.4" fill="#16130F"/><circle cx="11" cy="-3" r="3.4" fill="#16130F"/></g>
@@ -172,11 +273,8 @@
           <g transform="translate(168 82)"><g class="pop d3"><rect width="78" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">1 roti kam</text></g></g>
           <g transform="translate(258 92)"><g class="lost d4"><rect width="96" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">Pyaaz nahi!</text><use href="#cross" x="80" y="-8" width="22" height="22"/></g></g>
           <g transform="translate(200 120)"><g class="pop d5"><rect width="86" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">+1 meal</text></g></g>
-        </svg>
-        <figcaption>12 message. Sab yaad rakhna hai… ek chhoot gaya.<small>Twelve changes to remember while cooking. One slips.</small></figcaption>
-      </figure>
-      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="After: she says the change once into DabbaDesk; a card shows it, and tomorrow's count changes from 10 to 9 dabbe.">
+        </svg></div>
+          <div class="scene after cmp-after"><svg viewBox="0 0 400 250" role="img" aria-label="After: she says the change once into DabbaDesk; a card shows it, and tomorrow's count changes from 10 to 9 dabbe.">
           <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
           <g transform="translate(95 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
             <path d="M-16-3q5-5 10 0M6-3q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
@@ -192,16 +290,15 @@
             <g class="pop d5"><text x="18" y="160" class="bigtxt">Kal:</text><text x="58" y="160" class="bigtxt strike">10</text><text x="86" y="160" class="bigtxt green">9</text><text x="102" y="160" class="t mute tiny">dabbe</text></g>
             <g transform="translate(140 6)"><g class="pop d5"><use href="#tick" x="-14" y="-14" width="28" height="28"/></g></g>
           </g>
-        </svg>
-        <figcaption>Ek baar boliye. Ginti apne aap badal gayi.<small>Say it once. The count updates itself.</small></figcaption>
-      </figure>
-    </div>
-
-    <!-- 2. Late morning: packing -->
-    <div class="row reveal" data-name="Dopahar 11 baje · Packing">
-      <p class="time"><span>⏰ Dopahar 11 baje</span> Packing</p>
-      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="Before: the packer is unsure which dabba was cancelled and sends the wrong one.">
+        </svg></div>
+          <span class="cmp-tag l">Pehle</span><span class="cmp-tag r">Ab · DabbaDesk</span>
+          <span class="cmp-line" aria-hidden="true"><i>⟷</i></span>
+        </div>
+        <div class="cmp-caps"><p class="cap-b">12 message. Sab yaad rakhna hai… ek chhoot gaya.<small>Twelve changes to remember while cooking. One slips.</small></p><p class="cap-a">Ek baar boliye. Ginti apne aap badal gayi.<small>Say it once. The count updates itself.</small></p></div>
+      </div>
+      <div class="moment" data-m="1">
+        <div class="cmp" aria-label="Dopahar 11 baje · Packing: before and after DabbaDesk">
+          <div class="scene before cmp-before"><svg viewBox="0 0 400 250" role="img" aria-label="Before: the packer is unsure which dabba was cancelled and sends the wrong one.">
           <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
           <g transform="translate(95 112) scale(.82)"><use href="#packer" width="120" height="170" x="-60" y="-70"/>
             <circle cx="-11" cy="-3" r="3.4" fill="#16130F"/><circle cx="11" cy="-3" r="3.4" fill="#16130F"/>
@@ -213,11 +310,8 @@
           <g transform="translate(275 200) scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g>
           <g transform="translate(330 200)"><g class="sendoff"><g transform="scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g><text x="-14" y="-82" class="t dark b">Neha</text></g></g>
           <g transform="translate(330 120)"><g class="stamp d4"><rect x="-58" y="-14" width="116" height="28" rx="6" fill="#C93A1E"/><text y="5" class="t white mid b">Galat dabba gaya!</text></g></g>
-        </svg>
-        <figcaption>Packer confuse: kaunsa dabba band tha?<small>The packer has to guess, and sends the wrong dabba.</small></figcaption>
-      </figure>
-      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="After: the packer's phone turns red and says to take out Neha's dabba; he removes it.">
+        </svg></div>
+          <div class="scene after cmp-after"><svg viewBox="0 0 400 250" role="img" aria-label="After: the packer's phone turns red and says to take out Neha's dabba; he removes it.">
           <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
           <g transform="translate(95 112) scale(.82)"><use href="#packer" width="120" height="170" x="-60" y="-70"/>
             <path d="M-16-3q5-5 10 0M6-3q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
@@ -229,16 +323,15 @@
           <g transform="translate(260 200) scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g>
           <g transform="translate(318 200)"><g class="takeout"><g transform="scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g><text x="-14" y="-82" class="t dark b">Neha</text></g></g>
           <g transform="translate(360 112)"><g class="pop d5"><use href="#tick" x="-16" y="-16" width="32" height="32"/></g></g>
-        </svg>
-        <figcaption>Packer ke phone pe: “Neha ka dabba nikaalo”.<small>The packer's phone turns red and tells him.</small></figcaption>
-      </figure>
-    </div>
-
-    <!-- 3. Afternoon: delivery -->
-    <div class="row reveal" data-name="Dopahar 1 baje · Delivery">
-      <p class="time"><span>🛵 Dopahar 1 baje</span> Delivery</p>
-      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="Before: Rohit gets a dabba he had cancelled and is angry; ninety rupees wasted.">
+        </svg></div>
+          <span class="cmp-tag l">Pehle</span><span class="cmp-tag r">Ab · DabbaDesk</span>
+          <span class="cmp-line" aria-hidden="true"><i>⟷</i></span>
+        </div>
+        <div class="cmp-caps"><p class="cap-b">Packer confuse: kaunsa dabba band tha?<small>The packer has to guess, and sends the wrong dabba.</small></p><p class="cap-a">Packer ke phone pe: “Neha ka dabba nikaalo”.<small>The packer's phone turns red and tells him.</small></p></div>
+      </div>
+      <div class="moment" data-m="2">
+        <div class="cmp" aria-label="Dopahar 1 baje · Delivery: before and after DabbaDesk">
+          <div class="scene before cmp-before"><svg viewBox="0 0 400 250" role="img" aria-label="Before: Rohit gets a dabba he had cancelled and is angry; ninety rupees wasted.">
           <rect width="400" height="250" fill="#EFE3D6"/>
           <rect x="30" y="40" width="120" height="210" fill="#8C5733" stroke="#3A2414" stroke-width="3"/><rect x="44" y="56" width="92" height="80" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><rect x="44" y="148" width="92" height="90" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><circle cx="132" cy="150" r="5" fill="#E0A526"/>
           <rect y="232" width="400" height="18" fill="#B9A58C"/>
@@ -250,11 +343,8 @@
           <g transform="translate(196 232)"><g class="arrive"><g transform="scale(.42)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g></g></g>
           <g transform="translate(250 10)"><g class="pop d3"><rect x="-6" width="150" height="40" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="6" y="17" class="t dark b">Maine toh cancel</text><text x="6" y="32" class="t dark b">kiya tha!</text></g></g>
           <g transform="translate(262 112)"><g class="float d4"><text class="money red">₹90 barbaad</text></g></g>
-        </svg>
-        <figcaption>Cancel kiya dabba phir bhi pahuncha. ₹90 barbaad.<small>A cancelled dabba still goes out. Food and money wasted.</small></figcaption>
-      </figure>
-      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="After: the cancelled dabba never leaves the kitchen; ninety rupees saved.">
+        </svg></div>
+          <div class="scene after cmp-after"><svg viewBox="0 0 400 250" role="img" aria-label="After: the cancelled dabba never leaves the kitchen; ninety rupees saved.">
           <rect width="400" height="250" fill="#E5F0DF"/>
           <rect x="30" y="40" width="120" height="210" fill="#8C5733" stroke="#3A2414" stroke-width="3"/><rect x="44" y="56" width="92" height="80" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><rect x="44" y="148" width="92" height="90" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><circle cx="132" cy="150" r="5" fill="#E0A526"/>
           <rect y="232" width="400" height="18" fill="#B9A58C"/>
@@ -265,16 +355,15 @@
           <g transform="translate(250 10)"><g class="pop d2"><rect x="-6" width="138" height="30" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="6" y="20" class="t dark b">Shukriya aunty!</text></g></g>
           <g transform="translate(345 150)"><g class="pop d3"><circle r="26" fill="#F2A007" stroke="#8A5A00" stroke-width="3"/><text y="7" class="coin">₹</text></g></g>
           <g transform="translate(345 196)"><g class="pop d4"><text class="money green mid">₹90 bache</text></g></g>
-        </svg>
-        <figcaption>Galat dabba gaya hi nahi. ₹90 bache.<small>The cancelled dabba never leaves the kitchen.</small></figcaption>
-      </figure>
-    </div>
-
-    <!-- 4. Month end: the bill -->
-    <div class="row reveal" data-name="Mahine ka end · Hisaab">
-      <p class="time"><span>📅 Mahine ka end</span> Hisaab</p>
-      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="Before: at month end the diary and the customer disagree about skipped days.">
+        </svg></div>
+          <span class="cmp-tag l">Pehle</span><span class="cmp-tag r">Ab · DabbaDesk</span>
+          <span class="cmp-line" aria-hidden="true"><i>⟷</i></span>
+        </div>
+        <div class="cmp-caps"><p class="cap-b">Cancel kiya dabba phir bhi pahuncha. ₹90 barbaad.<small>A cancelled dabba still goes out. Food and money wasted.</small></p><p class="cap-a">Galat dabba gaya hi nahi. ₹90 bache.<small>The cancelled dabba never leaves the kitchen.</small></p></div>
+      </div>
+      <div class="moment" data-m="3">
+        <div class="cmp" aria-label="Mahine ka end · Hisaab: before and after DabbaDesk">
+          <div class="scene before cmp-before"><svg viewBox="0 0 400 250" role="img" aria-label="Before: at month end the diary and the customer disagree about skipped days.">
           <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
           <g transform="translate(95 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
             <circle cx="-11" cy="-3" r="3.4" fill="#16130F"/><circle cx="11" cy="-3" r="3.4" fill="#16130F"/>
@@ -290,11 +379,8 @@
           </g>
           <g transform="translate(218 48)"><g class="pop d4"><rect width="170" height="28" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="10" y="19" class="t dark b">Main 3 din nahi tha!</text></g></g>
           <g transform="translate(200 104)"><g class="shake d5"><text class="angry">!</text></g></g>
-        </svg>
-        <figcaption>Diary bole 2 din, customer bole 3. Jhagda.<small>Diary against memory: the bill gets disputed.</small></figcaption>
-      </figure>
-      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
-        <svg viewBox="0 0 400 250" role="img" aria-label="After: DabbaDesk's hisaab lists each customer's skipped meals and extra roti in rupees.">
+        </svg></div>
+          <div class="scene after cmp-after"><svg viewBox="0 0 400 250" role="img" aria-label="After: DabbaDesk's hisaab lists each customer's skipped meals and extra roti in rupees.">
           <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
           <g transform="translate(80 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
             <path d="M-16-3q5-5 10 0M6-3q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
@@ -309,84 +395,105 @@
             <g class="slide d3"><text x="16" y="110" class="t dark">Aman (2 din band)</text><text x="184" y="110" class="t red end">−₹180</text></g>
             <g class="pop d4"><rect x="12" y="128" width="176" height="34" rx="10" fill="#E2F4D8"/><text x="100" y="150" class="t green mid b">Sab ₹ mein, taiyaar ✓</text></g>
           </g>
-        </svg>
-        <figcaption>Har customer ka hisaab, ₹ mein, taiyaar.<small>Every skipped meal and extra roti, already counted.</small></figcaption>
-      </figure>
-    </div>
-        <span class="vs" aria-hidden="true">vs</span>
-        <div class="title-card" aria-hidden="true"><span class="tc-round">Round 1</span><span class="tc-name">Subah 7 baje · Orders badalte hain</span></div>
-        <div class="ko" aria-hidden="true"><span class="ko-big">K.O.!</span><span class="ko-line">DabbaDesk jeeta · 4–0</span><span class="ko-sub">Aunty ka tension: zero</span></div>
+        </svg></div>
+          <span class="cmp-tag l">Pehle</span><span class="cmp-tag r">Ab · DabbaDesk</span>
+          <span class="cmp-line" aria-hidden="true"><i>⟷</i></span>
+        </div>
+        <div class="cmp-caps"><p class="cap-b">Diary bole 2 din, customer bole 3. Jhagda.<small>Diary against memory: the bill gets disputed.</small></p><p class="cap-a">Har customer ka hisaab, ₹ mein, taiyaar.<small>Every skipped meal and extra roti, already counted.</small></p></div>
       </div>
-      <ol class="timeline">
-        <li><button type="button" data-go="0"><i></i>Subah 7 baje</button></li>
-        <li><button type="button" data-go="1"><i></i>11 baje</button></li>
-        <li><button type="button" data-go="2"><i></i>1 baje</button></li>
-        <li><button type="button" data-go="3"><i></i>Mahine ka end</button></li>
-      </ol>
-    </div>
-    <p class="note center">Prices in these pictures come from our demo kitchen.</p>
-  </section>
-
-  <section id="kaise" class="how">
-    <div class="sec-head center">
-      <p class="ledger"><span>How it works</span><b>Teen kadam</b></p>
-      <h2>Boliye. Dekhiye. <em>Ho gaya.</em></h2>
-    </div>
-    <div class="steps">
-      <article class="step-card reveal"><div class="mini-phone"><img src="/landing/img/app-03-speak.png" alt="Speak screen with the flame microphone" loading="lazy" width="390" height="844"></div><p class="step-no">01</p><h3>Boliye <span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></h3><p>Mic dabaiye aur boliye, ya customer ka voice note forward kijiye.</p></article>
-      <article class="step-card reveal"><div class="mini-phone"><img src="/landing/img/app-04-change-card.png" alt="Change card with the Haan, pakka button" loading="lazy" width="390" height="844"></div><p class="step-no">02</p><h3>“Haan, pakka”</h3><p>Ek card dikhta hai: kaun, kis din, kya badla. Tap karne se pehle kuch save nahi hota.</p></article>
-      <article class="step-card reveal"><div class="mini-phone"><img src="/landing/img/app-02-home.png" alt="Tomorrow's count: 9 dabbe" loading="lazy" width="390" height="844"></div><p class="step-no">03</p><h3>Ho gaya!</h3><p>Kal ke dabbe, packer ka phone aur mahine ka hisaab: sab update.</p></article>
-    </div>
-  </section>
-
-  <section class="asks-section">
-    <div class="asks-grid">
-      <div class="sec-head">
-        <p class="ledger"><span>Galti se bachaav</span><b>Sawaal</b></p>
-        <h2>Samajh na aaye, toh <em>poochta</em> hai.</h2>
-        <p class="sub">When a message is unclear, it asks instead of guessing. One extra question is cheaper than one wrong dabba. Galti ho gayi? <b>“Wapas lo”</b>, ek tap mein undo.</p>
       </div>
-      <div class="chat reveal" aria-label="She says: Rohit ka kal dinner cancel. DabbaDesk asks: Kaun sa? Rohit Sharma or Rohit Verma.">
-        <div class="say-b c1">Rohit ka kal dinner cancel</div>
-        <div class="app-b c2"><b>Kaun sa?</b><span class="opts"><span>Rohit Sharma</span><span>Rohit Verma</span></span></div>
-        <div class="say-b c3">Rohit Sharma</div>
-        <div class="app-b ok c4">✓ Rohit Sharma · kal dinner band</div>
+      <div class="dayline" aria-hidden="true">
+        <div class="track"><i class="fill"></i><span class="now">Abhi</span></div>
+        <ol class="stops"><li data-stop="0"><b>7:00</b><span>Orders badalte hain</span></li><li data-stop="1"><b>11:00</b><span>Packing</span></li><li data-stop="2"><b>1:00</b><span>Delivery</span></li><li data-stop="3"><b>Mahine ka end</b><span>Hisaab</span></li></ol>
       </div>
     </div>
   </section>
 
+  <!-- § 06 languages -->
+  <section id="bhasha" class="bhasha">
+    <p class="sec-label center-label"><span>§ 06</span> Bhasha</p>
+    <h2 class="center">Ek baat. <em>Paanch tareeke.</em></h2>
+    <p class="sub center">Speak in Hinglish, Hindi, Gujarati, Marathi or English. Each means the same change: Rohit's lunch tomorrow is cancelled.</p>
+    <div class="ring-stage" aria-hidden="true">
+      <div class="ring">
+        <span class="tile" style="--i:0">Hinglish</span><span class="tile deva" style="--i:1">हिंदी</span><span class="tile gu" style="--i:2">ગુજરાતી</span><span class="tile deva" style="--i:3">मराठी</span><span class="tile" style="--i:4">English</span>
+        <span class="tile" style="--i:5">Hinglish</span><span class="tile deva" style="--i:6">हिंदी</span><span class="tile gu" style="--i:7">ગુજરાતી</span><span class="tile deva" style="--i:8">मराठी</span><span class="tile" style="--i:9">English</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <p class="lc-name" data-lang-name>Hinglish</p>
+      <p class="lc-say" data-lang-say>“Rohit ka kal lunch cancel.”</p>
+      <p class="lc-out">Samjha <b>→ Rohit Sharma · kal lunch band</b></p>
+    </div>
+    <p class="note center">Gujarati and Marathi notes go through Sarvam's translation first, so they need a Sarvam key. Hinglish and Hindi work with the phone's own speech too.</p>
+  </section>
+
+  <!-- § 07 two modes -->
+  <section id="modes" class="modes">
+    <p class="sec-label"><span>§ 07</span> Do modes, ek DabbaDesk</p>
+    <div class="modes-head">
+      <h2>Works with <em>no keys at all.</em> Gets better with one.</h2>
+      <p class="sub">Every count and every rupee is plain code, so DabbaDesk runs with no API keys. A Sarvam key upgrades how it hears and speaks; it never decides the hisaab.</p>
+    </div>
+    <div class="mode-grid">
+      <article class="mode">
+        <p class="m-top"><span class="dot"></span>Bina key ke <em>docker compose up</em></p>
+        <ul>
+          <li><span>Hearing her</span><b>the phone's own speech recognition</b></li>
+          <li><span>Understanding</span><b>built-in rule parser, every message</b></li>
+          <li><span>Reading aloud</span><b>the phone's own voice</b></li>
+          <li><span>Unsure?</span><b>asks, never guesses</b></li>
+          <li><span>Cost</span><b>₹0</b></li>
+        </ul>
+      </article>
+      <article class="mode warm">
+        <p class="m-top"><span class="dot hot"></span>Sarvam ke saath <em>one key</em></p>
+        <ul>
+          <li><span>Hearing her</span><b>Sarvam speech-to-text, customer names as hints</b></li>
+          <li><span>WhatsApp voice notes</span><b>transcribed when shared in</b></li>
+          <li><span>Gujarati, Marathi</span><b>translated, then read</b></li>
+          <li><span>Reading aloud</span><b>Sarvam Bulbul, in Hindi</b></li>
+          <li><span>Cost</span><b>under ₹1 a day for a 40-customer kitchen</b></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- § 08 why it matters -->
   <section class="numbers dark-band">
-    <div class="sec-head center">
-      <p class="ledger"><span>Measured</span><b>Humne gina</b></p>
-      <h2>We publish how often it is <em>wrong</em>.</h2>
-    </div>
+    <p class="sec-label"><span>§ 08</span> Humne gina</p>
+    <h2>We publish how often it is <em>wrong</em>.</h2>
     <div class="num-grid">
       <div class="num-card reveal"><div class="big"><span data-count="21">21</span>/24</div><p>real voice notes understood first time, <b>0 saved wrong</b> (5 languages)</p></div>
       <div class="num-card reveal"><div class="big"><span data-count="1.3" data-decimals="1">1.3</span>%</div><p>of 1,144 new test messages saved wrong, <b>all fixed</b></p></div>
       <div class="num-card reveal"><div class="big"><span data-count="2.5" data-decimals="1">2.5</span> s</div><p>for a change to reach the <b>packer's phone</b></p></div>
       <div class="num-card reveal"><div class="big">&lt; ₹1</div><p>a day on voice for a <b>40-customer kitchen</b></p></div>
     </div>
-    <p class="note center">Every number has a command in the <a href="https://github.com/arnav-yadav/dabbadesk#readme">README</a> that reproduces it.</p>
+    <p class="note">Every number has a command in the <a href="https://github.com/arnav-yadav/dabbadesk#readme">README</a> that reproduces it.</p>
   </section>
 
-  <section class="finale">
+  <!-- closing -->
+  <section class="closing">
     <div class="stove reveal" aria-hidden="true"><div class="flame"></div><span class="mic-core"><svg><use href="#i-mic"/></svg></span></div>
-    <h2>Aunty bolti hain.<br><em>Dabbe sahi jaate hain.</em></h2>
-    <p class="sub center">Free during our pilot. No sign-up for the demo: one tap opens a sample kitchen.</p>
+    <h2><span class="deva-big">बोलिए।</span> DabbaDesk <em>ginega.</em></h2>
+    <p class="sub center">A demo kitchen opens with customers already in it. No sign-up. Hold the mic and talk to it.</p>
     <div class="cta-row center">
       <a class="btn-brass" href="/">Demo rasoi kholiye <span aria-hidden="true">↗</span></a>
-      <a class="btn-ghost" href="https://github.com/arnav-yadav/dabbadesk">Code dekhiye <span aria-hidden="true">→</span></a>
+      <a class="btn-ghost" href="#kaise">Kaise kaam karta hai <span aria-hidden="true">→</span></a>
     </div>
     <div class="counter" aria-hidden="true"><div class="dabbas"><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg></div></div>
   </section>
 </main>
 
-<footer class="foot">
-  <p><b>DabbaDesk</b> · Bas boliye, hisaab ho gaya</p>
-  <p>Arnav Yadav, Ratnesh Vaibhav, Shambhu Yadav · Scaler School of Technology, Bengaluru · Build for Bharat 2026</p>
-  <p><a href="https://github.com/arnav-yadav/dabbadesk">github.com/arnav-yadav/dabbadesk</a> · <a href="/">Demo kholiye</a></p>
+<footer class="site-foot">
+  <div class="sf-grid">
+    <div class="sf-brand"><p class="brand"><span class="brand-mic"><svg><use href="#i-mic"/></svg></span>DabbaDesk</p><p>A voice-first tiffin register for home kitchens. Built for Build for Bharat 2026 by Arnav Yadav, Ratnesh Vaibhav and Shambhu Yadav, Scaler School of Technology, Bengaluru.</p></div>
+    <div><p class="sf-h">Product</p><a href="/">Demo rasoi</a><a href="#kaise">How it works</a><a href="#din">Ek din</a></div>
+    <div><p class="sf-h">Project</p><a href="https://github.com/arnav-yadav/dabbadesk">GitHub</a><a href="https://github.com/arnav-yadav/dabbadesk#readme">The numbers</a><a href="#modes">With and without keys</a></div>
+  </div>
+  <p class="sf-base"><span>Har dabba, sahi ginti</span><span>© 2026 DabbaDesk</span></p>
 </footer>
 
-<script src="/landing/landing.js" defer></script>
+<script src="/landing/landing.js?v=10" defer></script>
 </body>
 </html>

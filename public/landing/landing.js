@@ -1,5 +1,5 @@
 // DabbaDesk landing page: theme toggle, the hero's voice wave, scroll reveal, number count-up, and
-// "Sunita aunty ka ek din" played as a four-round match (Gadbad vs DabbaDesk). No dependencies.
+// the scroll-driven chapters and the before/after splits. No dependencies.
 (() => {
   document.documentElement.classList.add('js');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11,7 +11,7 @@
     const current = root.dataset.theme === 'dark' ? 'dark' : 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
-    try { localStorage.setItem('dd-landing-theme', next); } catch { /* not saved; fine */ }
+    try { localStorage.setItem('dd-landing-theme-v2', next); } catch { /* not saved; fine */ }
   });
 
   // ---------- the hero's voice wave: particles flowing through the hisaab sheet ----------
@@ -52,54 +52,123 @@
     }
   }
 
-  // ---------- the arena (skipped for reduced motion: all four rounds then simply show one after another) ----------
-  const arena = document.getElementById('arena');
-  if (arena && !reduce) {
-    const rows = [...arena.querySelectorAll('.row')];
-    const tabs = [...arena.querySelectorAll('[data-go]')];
-    const card = arena.querySelector('.title-card');
-    const ko = arena.querySelector('.ko');
-    const rno = arena.querySelector('[data-rno]');
-    const score = arena.querySelector('[data-score]');
-    let timers = [];
-    const clear = () => { timers.forEach(clearTimeout); timers = []; };
-    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
-    // restart a round's little animations from their first frame
-    const restart = (row) => row.querySelectorAll('svg').forEach((svg) => svg.replaceWith(svg.cloneNode(true)));
-    const setScore = (n) => { score.textContent = n; score.classList.remove('bump'); void score.offsetWidth; score.classList.add('bump'); };
 
-    const play = (n) => {
-      clear();
-      ko.classList.remove('show');
-      rows.forEach((r, k) => { r.classList.toggle('active', k === n); r.classList.remove('done', 'hit', 'waiting'); });
-      tabs.forEach((t, k) => { t.classList.toggle('active', k === n); t.classList.toggle('won', k < n); t.setAttribute('aria-current', k === n ? 'step' : 'false'); });
-      rno.textContent = n + 1;
-      score.textContent = n;
-      arena.style.setProperty('--tension', `${(n + 1) * 25}%`);
-      card.querySelector('.tc-round').textContent = `Round ${n + 1}`;
-      card.querySelector('.tc-name').textContent = rows[n].dataset.name;
-      card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
-      rows[n].classList.add('waiting');
-      later(1300, () => { rows[n].classList.remove('waiting'); restart(rows[n]); });          // fight!
-      later(1300 + 5600, () => { rows[n].classList.add('done', 'hit'); tabs[n].classList.add('won'); setScore(n + 1); });
-      later(1300 + 5600 + 1700, () => (n < rows.length - 1 ? play(n + 1) : finale()));
-    };
-    const finale = () => {
-      arena.style.setProperty('--tension', '0%');
-      ko.classList.add('show');
-      later(5200, () => play(0));
-    };
+  // ---------- scroll-driven chapters: § 01 corridor and § 04 pinned steps ----------
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const progressOf = (el) => { const r = el.getBoundingClientRect(); const span = r.height - window.innerHeight; return span > 0 ? clamp01(-r.top / span) : 0; };
+  const problem = document.getElementById('problem');
+  const corridor = problem && problem.querySelector('.corridor');
+  const caps = problem ? [...problem.querySelectorAll('.cap')] : [];
+  const steps = document.getElementById('kaise');
+  const stTexts = steps ? [...steps.querySelectorAll('.st')] : [];
+  const stFrags = steps ? [...steps.querySelectorAll('.frag')] : [];
+  const stBar = steps ? [...steps.querySelectorAll('.pin-bar li')] : [];
+  let stepNow = -1;
+  const onScroll = () => {
+    if (corridor) {
+      const pr = reduce ? 0.9 : progressOf(problem);
+      corridor.style.setProperty('--p', pr.toFixed(4));
+      caps[0] && caps[0].classList.toggle('show', pr > 0.03 && pr < 0.34);
+      caps[1] && caps[1].classList.toggle('show', pr >= 0.38 && pr < 0.66);
+      caps[2] && caps[2].classList.toggle('show', pr >= 0.72);
+    }
+    if (steps && !reduce) {
+      const k = Math.min(3, Math.floor(progressOf(steps) * 4));
+      if (k !== stepNow) {
+        stepNow = k;
+        stTexts.forEach((e, i) => e.classList.toggle('on', i === k));
+        stFrags.forEach((e, i) => e.classList.toggle('on', i === k));
+        stBar.forEach((e, i) => { e.classList.toggle('on', i === k); e.classList.toggle('done', i < k); });
+      }
+    }
+  };
+  let ticking = false;
+  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; onScroll(); }); } }, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
 
-    arena.classList.add('on');
-    tabs.forEach((t, k) => t.addEventListener('click', () => play(k)));
-    rows[0].classList.add('active');
-    // start the match when the arena comes into view
-    if ('IntersectionObserver' in window) {
-      const start = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) { start.disconnect(); play(0); }
-      }, { threshold: 0.35 });
-      start.observe(arena);
-    } else play(0);
+  // ---------- § 03 the diary: the pointer is a spotlight; on touch screens it drifts by itself ----------
+  const wrap = document.querySelector('.reveal-wrap');
+  const messy = wrap && wrap.querySelector('.messy');
+  if (wrap && messy) {
+    let manual = false, t = 0, drifting = true;
+    const place = (x, y) => { messy.style.setProperty('--mx', `${x}px`); messy.style.setProperty('--my', `${y}px`); };
+    wrap.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      manual = true; const r = messy.getBoundingClientRect(); place(e.clientX - r.left, e.clientY - r.top);
+    });
+    wrap.addEventListener('pointerleave', () => { manual = false; });
+    const drift = () => {
+      if (!manual) { t += 0.012; const r = messy.getBoundingClientRect(); place(r.width * (0.5 + 0.32 * Math.sin(t * 1.3)), r.height * (0.48 + 0.34 * Math.sin(t * 0.9 + 1))); }
+      if (drifting) requestAnimationFrame(drift);
+    };
+    if (!reduce) {
+      new IntersectionObserver((entries) => {
+        const vis = entries.some((e) => e.isIntersecting);
+        if (vis && !drifting) { drifting = true; requestAnimationFrame(drift); }
+        if (!vis) drifting = false;
+      }).observe(wrap);
+      requestAnimationFrame(drift);
+    }
+  }
+
+  // ---------- § 06 languages: the same change, five ways ----------
+  const langName = document.querySelector('[data-lang-name]');
+  const langSay = document.querySelector('[data-lang-say]');
+  if (langName && langSay && !reduce) {
+    const langs = [
+      ['Hinglish', '“Rohit ka kal lunch cancel.”', ''],
+      ['हिंदी · Hindi', '“रोहित का कल का लंच कैंसल।”', 'deva'],
+      ['ગુજરાતી · Gujarati', '“રોહિતનું કાલનું ટિફિન કેન્સલ.”', 'gu'],
+      ['मराठी · Marathi', '“रोहितचा उद्याचा डबा रद्द.”', 'deva'],
+      ['English', '“Cancel Rohit’s lunch tomorrow.”', ''],
+    ];
+    let li = 0;
+    setInterval(() => {
+      li = (li + 1) % langs.length;
+      langSay.style.opacity = 0;
+      setTimeout(() => { const [n, say, cls] = langs[li]; langName.textContent = n; langSay.textContent = say; langSay.className = `lc-say ${cls}`; langSay.style.opacity = 1; }, 300);
+    }, 2600);
+  }
+
+  // ---------- § 05 her day: scroll walks the day, the pointer moves the pehle | ab split ----------
+  const din = document.getElementById('din');
+  if (din) {
+    const moments = [...din.querySelectorAll('.moment')];
+    const stops = [...din.querySelectorAll('[data-stop]')];
+    const pin = din.querySelector('.din-pin');
+    let now = -1;
+    const show = (k) => {
+      if (k === now) return; now = k;
+      moments.forEach((m, i) => m.classList.toggle('on', i === k));
+      stops.forEach((s2, i) => s2.classList.toggle('on', i === k));
+    };
+    const onDin = () => {
+      const pd = reduce ? 0 : progressOf(din);
+      pin.style.setProperty('--d', pd.toFixed(4));
+      show(Math.min(3, Math.round(pd * 3)));
+    };
+    window.addEventListener('scroll', () => requestAnimationFrame(onDin), { passive: true });
+    window.addEventListener('resize', onDin);
+    onDin();
+    // the split follows the pointer; with no pointer it sways gently so people see it can move
+    const cmps = [...din.querySelectorAll('.cmp')];
+    const manual = new WeakMap();
+    cmps.forEach((c) => {
+      const set = (e) => { const r = c.getBoundingClientRect(); const x = Math.max(4, Math.min(96, ((e.clientX - r.left) / r.width) * 100)); c.style.setProperty('--split', `${x}%`); manual.set(c, performance.now()); };
+      c.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' || e.buttons) set(e); });
+      c.addEventListener('pointerdown', set);
+    });
+    let swayOn = false;
+    const sway = (t) => {
+      cmps.forEach((c) => { const last = manual.get(c) || 0; if (performance.now() - last > 2500) c.style.setProperty('--split', `${50 + 22 * Math.sin(t / 1400)}%`); });
+      if (swayOn) requestAnimationFrame(sway);
+    };
+    if (!reduce) new IntersectionObserver((en) => {
+      const vis = en.some((e) => e.isIntersecting);
+      if (vis && !swayOn) { swayOn = true; requestAnimationFrame(sway); }
+      if (!vis) swayOn = false;
+    }).observe(din);
   }
 
   // ---------- reveal on scroll and count numbers up ----------
