@@ -8,11 +8,11 @@
   <meta property="og:title" content="DabbaDesk · Bas boliye, hisaab ho gaya">
   <meta property="og:description" content="Sunita aunty says a change once. Her cooking count, her packer's list and the month's bill update themselves.">
   <meta property="og:image" content="https://dabbadesk.onrender.com/landing/img/kitchen.png">
-  <meta name="theme-color" content="#120E0B">
+  <meta name="theme-color" content="#FAF6EF">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&family=Instrument+Serif:ital@0;1&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/landing/landing.css">
 </head>
 <body class="grain">
@@ -96,12 +96,20 @@
 
 <main>
   <section id="din" class="din">
+    <p class="eyebrow-m center">4 rounds · ek rasoi</p>
     <h2 class="center">Sunita aunty ka <em class="ink">ek din</em></h2>
-    <p class="sub center">One day in her kitchen, before and after DabbaDesk</p>
-    <div class="legend" aria-hidden="true"><span class="pill before">Pehle</span><span class="pill after">Ab, DabbaDesk ke saath</span></div>
+    <p class="sub center">Gadbad vs DabbaDesk. One kitchen, four rounds, before and after.</p>
+
+    <div class="arena" id="arena">
+      <div class="hud" aria-hidden="true">
+        <div class="side bad"><span class="who">Pehle · Gadbad</span><span class="meter"><i class="tension"></i></span><span class="what">Aunty ka tension</span></div>
+        <div class="mid"><span class="rno">Round <b data-rno>1</b>/4</span><span class="score"><b>0</b><i>–</i><b data-score>0</b></span></div>
+        <div class="side good"><span class="who">Ab · DabbaDesk</span><span class="meter"><i class="calm"></i></span><span class="what">Aunty ka sukoon</span></div>
+      </div>
+      <div class="stage">
 
     <!-- 1. Morning: the orders change -->
-    <div class="row reveal">
+    <div class="row reveal" data-name="Subah 7 baje · Orders badalte hain">
       <p class="time"><span>☀ Subah 7 baje</span> Orders badalte hain</p>
       <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
         <svg viewBox="0 0 400 250" role="img" aria-label="Before: her phone keeps pinging with changes while she cooks; she writes them in a diary and one slips away.">
@@ -145,7 +153,7 @@
     </div>
 
     <!-- 2. Late morning: packing -->
-    <div class="row reveal">
+    <div class="row reveal" data-name="Dopahar 11 baje · Packing">
       <p class="time"><span>⏰ Dopahar 11 baje</span> Packing</p>
       <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
         <svg viewBox="0 0 400 250" role="img" aria-label="Before: the packer is unsure which dabba was cancelled and sends the wrong one.">
@@ -182,7 +190,7 @@
     </div>
 
     <!-- 3. Afternoon: delivery -->
-    <div class="row reveal">
+    <div class="row reveal" data-name="Dopahar 1 baje · Delivery">
       <p class="time"><span>🛵 Dopahar 1 baje</span> Delivery</p>
       <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
         <svg viewBox="0 0 400 250" role="img" aria-label="Before: Rohit gets a dabba he had cancelled and is angry; ninety rupees wasted.">
@@ -218,7 +226,7 @@
     </div>
 
     <!-- 4. Month end: the bill -->
-    <div class="row reveal">
+    <div class="row reveal" data-name="Mahine ka end · Hisaab">
       <p class="time"><span>📅 Mahine ka end</span> Hisaab</p>
       <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
         <svg viewBox="0 0 400 250" role="img" aria-label="Before: at month end the diary and the customer disagree about skipped days.">
@@ -260,6 +268,17 @@
         <figcaption>Har customer ka hisaab, ₹ mein, taiyaar.<small>Every skipped meal and extra roti, already counted.</small></figcaption>
       </figure>
     </div>
+        <span class="vs" aria-hidden="true">vs</span>
+        <div class="title-card" aria-hidden="true"><span class="tc-round">Round 1</span><span class="tc-name">Subah 7 baje · Orders badalte hain</span></div>
+        <div class="ko" aria-hidden="true"><span class="ko-big">K.O.!</span><span class="ko-line">DabbaDesk jeeta · 4–0</span><span class="ko-sub">Aunty ka tension: zero</span></div>
+      </div>
+      <ol class="timeline">
+        <li><button type="button" data-go="0"><i></i>☀ Subah 7 baje</button></li>
+        <li><button type="button" data-go="1"><i></i>⏰ 11 baje</button></li>
+        <li><button type="button" data-go="2"><i></i>🛵 1 baje</button></li>
+        <li><button type="button" data-go="3"><i></i>📅 Mahine ka end</button></li>
+      </ol>
+    </div>
     <p class="note center">Prices in these pictures come from our demo kitchen.</p>
   </section>
 
@@ -269,17 +288,17 @@
     <div class="steps">
       <article class="step-card reveal">
         <div class="mini-phone"><img src="/landing/img/app-03-speak.png" alt="Speak screen with the flame microphone" loading="lazy" width="390" height="844"></div>
-        <h3><span class="num">1</span> Boliye <span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></h3>
+        <h3><span class="num">01</span> Boliye <span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></h3>
         <p>Mic dabaiye aur boliye, ya customer ka voice note forward kijiye.</p>
       </article>
       <article class="step-card reveal">
         <div class="mini-phone"><img src="/landing/img/app-04-change-card.png" alt="Change card with the Haan, pakka button" loading="lazy" width="390" height="844"></div>
-        <h3><span class="num">2</span> “Haan, pakka”</h3>
+        <h3><span class="num">02</span> “Haan, pakka”</h3>
         <p>Ek card dikhta hai: kaun, kis din, kya badla. Tap karne se pehle kuch save nahi hota.</p>
       </article>
       <article class="step-card reveal">
         <div class="mini-phone"><img src="/landing/img/app-02-home.png" alt="Tomorrow's count: 9 dabbe" loading="lazy" width="390" height="844"></div>
-        <h3><span class="num">3</span> Ho gaya!</h3>
+        <h3><span class="num">03</span> Ho gaya!</h3>
         <p>Kal ke dabbe, packer ka phone aur mahine ka hisaab: sab update.</p>
       </article>
     </div>
