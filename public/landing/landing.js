@@ -1,8 +1,56 @@
-// DabbaDesk landing page: reveal on scroll, count numbers up, and play "Sunita aunty ka ek din" as a
-// four-round match (Gadbad vs DabbaDesk). No dependencies.
+// DabbaDesk landing page: theme toggle, the hero's voice wave, scroll reveal, number count-up, and
+// "Sunita aunty ka ek din" played as a four-round match (Gadbad vs DabbaDesk). No dependencies.
 (() => {
   document.documentElement.classList.add('js');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+
+  // ---------- light / dark (follows the phone unless the visitor picks one) ----------
+  const themeBtn = document.querySelector('.theme');
+  if (themeBtn) themeBtn.addEventListener('click', () => {
+    const current = root.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const next = current === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('dd-landing-theme', next); } catch { /* not saved; fine */ }
+  });
+
+  // ---------- the hero's voice wave: particles flowing through the hisaab sheet ----------
+  const canvas = document.querySelector('.voicewave');
+  if (canvas && canvas.getContext) {
+    const ctx = canvas.getContext('2d');
+    const N = 1600;
+    const parts = Array.from({ length: N }, () => ({ x: Math.random(), v: 0.035 + Math.random() * 0.05, o: (Math.random() * 2 - 1), p: Math.random() * 6.28, s: 1.3 + Math.random() * 1.7 }));
+    let W = 0, H = 0, dpr = 1, running = true, t0 = performance.now();
+    const size = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    size(); window.addEventListener('resize', size);
+    const draw = (now) => {
+      const t = (now - t0) / 1000;
+      const cycle = t % 9;                                  // same 9 s clock as the sheet's handwriting
+      const speaking = cycle < 5.2 ? 1 : 0.22;
+      ctx.clearRect(0, 0, W, H);
+      const dark = root.dataset.theme === 'dark' || (!root.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      ctx.fillStyle = dark ? '#E9B35A' : '#E07A12';
+      for (const q of parts) {
+        const x = (q.x + t * q.v * (reduce ? 0 : 1)) % 1;
+        const edge = Math.pow(Math.sin(Math.PI * x), 1.3);
+        const voice = 0.3 + 0.7 * speaking * (0.55 + 0.45 * Math.sin(x * 11 + t * 3.1));
+        const y = Math.sin(x * 6.28 * 2.2 - t * 2.4 + q.p * 0.15) * 0.55 + Math.sin(x * 6.28 * 5.1 + t * 1.7) * 0.25;
+        const Y = H / 2 + (y * voice + q.o * 0.28 * voice) * edge * H * 0.5;
+        ctx.globalAlpha = Math.min(1, (0.45 + 0.6 * (1 - Math.abs(q.o))) * (0.35 + 0.65 * edge));
+        ctx.fillRect(x * W, Y, q.s, q.s);
+      }
+      ctx.globalAlpha = 1;
+      if (running && !reduce) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    if ('IntersectionObserver' in window && !reduce) {
+      new IntersectionObserver((entries) => {
+        const vis = entries.some((e) => e.isIntersecting);
+        if (vis && !running) { running = true; requestAnimationFrame(draw); }
+        if (!vis) running = false;
+      }).observe(canvas);
+    }
+  }
 
   // ---------- the arena (skipped for reduced motion: all four rounds then simply show one after another) ----------
   const arena = document.getElementById('arena');
