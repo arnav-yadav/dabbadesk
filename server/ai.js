@@ -292,6 +292,8 @@ export async function interpret(text, customers, { today, contextDate, contextMe
       spendClaudeCall(budgetKey);
       const model = env('ANTHROPIC_MODEL') || 'claude-opus-5-5';
       const raw = sanitizeRaw(extractJson(await callClaude(model, env('ANTHROPIC_EFFORT') || 'medium', instructions, message)));
+      // both readers say "unclear": keep the rule parser's reason, so the owner sees the specific banner ("mat karna" changes the meaning...) and not a generic one
+      if (raw.intent === 'unclear' && rules.intent === 'unclear' && rules.question) raw.question = rules.question;
       return { raw, parser: provider, model };
     }
     const raw = sanitizeRaw(extractJson(await callLlm(provider, buildPrompt(text, customers, today, { contextDate, contextMeal }))));

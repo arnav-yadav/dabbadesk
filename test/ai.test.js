@@ -270,3 +270,10 @@ test('LLM prompt: the day open on her screen is the default day, the meal tab is
   assert.match(prompt, /names no day at all, use 2026-11-29/); // no screen day given: tomorrow
   assert.doesNotMatch(prompt, /names no meal/);
 });
+
+test('claude says unclear too: the rule parser\'s reason is kept, so the owner sees the specific banner', async () => {
+  process.env.ANTHROPIC_API_KEY = 'k';
+  globalThis.fetch = async () => claudeRes({ intent: 'unclear', changes: [], question: 'Kya Neha ka lunch cancel karna hai ya nahi?' });
+  const r = await interpret('Neha ka kal lunch cancel mat karna', customers, { today: TODAY });
+  assert.equal(r.parser, 'anthropic'); assert.equal(r.raw.intent, 'unclear'); assert.equal(r.raw.question, 'correction');
+});
