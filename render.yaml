@@ -1,20 +1,19 @@
-# Render Blueprint — New → Blueprint → pick this repo. Keys are asked for in the dashboard (sync: false).
-# A persistent disk needs a paid instance; on the free plan remove `disk:` (data then resets on each deploy/restart).
+# Render Blueprint — New → Blueprint → pick this repo. The Sarvam key is asked for in the dashboard (sync: false).
+# FREE plan: no persistent disk, so data resets on every deploy/restart (demo kitchens are re-created in one tap).
+# Free web services also sleep after 15 minutes without traffic: point an uptime monitor at /api/health every 5 minutes
+# (README → Deploy → Uptime monitor). For real kitchens use a paid instance and add back:
+#   plan: starter  +  disk: { name: dabbadesk-data, mountPath: /data, sizeGB: 1 }
 services:
   - type: web
     name: dabbadesk
     runtime: docker
-    plan: starter
-    region: singapore
+    plan: free
+    region: singapore        # nearest Render region to India
     healthCheckPath: /api/health
     envVars:
       - key: TRUST_PROXY
         value: "1"           # verify after deploy with SHOW_CLIENT_IP=1 (see README → Deploy)
-      - key: SARVAM_API_KEY
+      - key: PARSER
+        value: rules         # the built-in parser: free, and what the deck's numbers measure
+      - key: SARVAM_API_KEY  # speech-to-text and read-aloud; leave empty to use the phone's own speech
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-    disk:
-      name: dabbadesk-data
-      mountPath: /data
-      sizeGB: 1

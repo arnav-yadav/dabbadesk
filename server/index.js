@@ -202,7 +202,7 @@ const routes = {
 
   'POST /api/stt': async (req) => {
     const s = requireSession(req, 'owner');
-    limit(`stt:${s.kitchen_id}`, 60, HOUR); limit(`stt-ip:${ip(req)}`, 150, HOUR);
+    limit(`stt:${s.kitchen_id}`, 60, HOUR); limit(`stt-ip:${ip(req)}`, 150, HOUR); limit('stt:all', 240, HOUR);
     const audio = await readBody(req, 8 * 1024 * 1024);
     return transcribe(audio, String(req.headers['content-type'] || 'audio/webm'), D.listCustomers(db, s.kitchen_id));
   },
@@ -261,7 +261,7 @@ const routes = {
   },
   'POST /api/tts': async (req) => {
     const s = requireSession(req);
-    limit(`tts:${s.kitchen_id}`, 60, HOUR); limit(`tts-ip:${ip(req)}`, 150, HOUR);
+    limit(`tts:${s.kitchen_id}`, 60, HOUR); limit(`tts-ip:${ip(req)}`, 150, HOUR); limit('tts:all', 120, HOUR);
     const b = await json(req);
     if (!String(b.text ?? '').trim()) throw new D.DomainError('empty', 'Nothing to read aloud.');   // don't spend a Sarvam call on nothing
     const audio = await speak(String(b.text ?? ''), b.lang === 'en' ? 'en-IN' : 'hi-IN');

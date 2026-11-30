@@ -85,7 +85,7 @@ You need Node 22.13+. There are no npm dependencies.
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 149 logic, AI-mock, regression and fuzz tests
+npm test           # 154 logic, AI-mock, regression and fuzz tests
 node test/browser.mjs                 # 24 end-to-end browser checks (needs a running server + Chrome)
 node eval/run.js --text               # score the 24 eval scenarios (written scripts)
 node test/demo-script.mjs             # rehearse the demo video's lines against a fresh demo kitchen
@@ -140,12 +140,13 @@ Any host that runs a Dockerfile works. Ready-made configs are included:
 | Host | Steps |
 |---|---|
 | **Fly.io** (`fly.toml`, Mumbai region) | `fly launch --copy-config --no-deploy` → `fly volumes create dabbadesk_data --size 1 --region bom` → `fly secrets set SARVAM_API_KEY=… GEMINI_API_KEY=…` → `fly deploy` |
-| **Render** (`render.yaml`) | New → Blueprint → this repo; enter keys when asked. The disk needs a paid instance; on the free plan delete the `disk:` block (data resets on restart). |
+| **Render** (`render.yaml`, free plan) | New → Blueprint → this repo; enter `SARVAM_API_KEY` when asked (or leave it empty). The free plan has no disk, so data resets on each deploy/restart, and the service sleeps after 15 idle minutes: add the uptime monitor below. For real kitchens use a paid instance with a disk. |
 | **Railway** (`railway.json`) | New project → this repo; add a volume at `/data`; variables: keys + `CLIENT_IP_HEADER=x-real-ip`. |
 
 Notes:
 - Data lives in `/data/dabbadesk.db`, so mount a persistent volume at `/data`. The container fixes the volume's ownership at start, then runs as the unprivileged `node` user. It honours the host's `PORT` and stops cleanly on SIGTERM.
 - **Real client IP for rate limits:** set `CLIENT_IP_HEADER` to a header your host always overwrites (`fly-client-ip`, `x-real-ip`), or `TRUST_PROXY=1` for proxies that append to `X-Forwarded-For`. To check, deploy once with `SHOW_CLIENT_IP=1`: `/api/health` then shows the IP the app sees. It should be your phone's IP, not the host's proxy. Then remove the setting.
+- **Uptime monitor (free Render):** create an HTTP(s) monitor at [UptimeRobot](https://uptimerobot.com) for `https://<your-service>.onrender.com/api/health` with a 5-minute interval. The traffic keeps the service awake, and it alerts you if the app is down. The server also caps speech calls at 240 speech-to-text and 120 read-aloud requests per hour in total, so a public link cannot drain the Sarvam credits.
 - HTTPS is required for the microphone, for installing the app, and for "Share → DabbaDesk" from WhatsApp. All these hosts provide it. Login cookies become `Secure` automatically behind an HTTPS proxy.
 
 Public-link safety:

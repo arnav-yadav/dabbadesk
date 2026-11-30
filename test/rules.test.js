@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../server/db.js';
 import { createKitchen, seedDemoRoster, addCustomer, listCustomers, prepareProposal, applyProposal, markPacked, board, ledger } from '../server/domain.js';
 import { parseRules } from '../server/parser-rules.js';
+import { todayIST, addDays } from '../server/dates.js';
 
 const TODAY = '2026-11-28'; // Saturday
 function setup() {
@@ -190,17 +191,19 @@ test('review: quick-edit "set −1 roti" is kept; a note-only dabba follows late
   const ctx = setup();
   const { updateCustomer } = await import('../server/domain.js');
   const neha = ctx.customers.find(c => c.name === 'Neha');
-  const day = '2026-11-29';
-  const p = prepareProposal(ctx.db, ctx.kitchen, { intent: 'changes', changes: [{ customer_id: neha.id, start: day, end: day, meals: ['lunch'], dabbas: { op: 'set', value: 1 }, extra: { op: 'set', value: -1 }, note: { op: 'set', value: 'kam teekha' } }] }, TODAY);
+  // plan edits take effect from the real today, so this test uses the real calendar, not the fixed TODAY
+  const real = todayIST();
+  const day = addDays(real, 1);
+  const p = prepareProposal(ctx.db, ctx.kitchen, { intent: 'changes', changes: [{ customer_id: neha.id, start: day, end: day, meals: ['lunch'], dabbas: { op: 'set', value: 1 }, extra: { op: 'set', value: -1 }, note: { op: 'set', value: 'kam teekha' } }] }, real);
   assert.equal(p.changes[0].rows[0].after.extra, -1);
   // note-only row then plan edit: the day follows the new plan
   const vivek = ctx.customers.find(c => c.name === 'Vivek');
-  applyProposal(ctx.db, ctx.kitchen, parse('Vivek ka kal chawal nahi', ctx.customers), { today: TODAY });
+  applyProposal(ctx.db, ctx.kitchen, parseRules('Vivek ka kal chawal nahi', ctx.customers, { today: real }), { today: real });
   updateCustomer(ctx.db, ctx.kitchen.id, vivek.id, { extra_lunch: 0, extra_dinner: 0 });
   const row = board(ctx.db, ctx.kitchen, day).meals.lunch.rows.find(r => r.name === 'Vivek');
   assert.deepEqual([row.extra, row.note], [0, 'chawal nahi']);
   // per-dabba clamp
-  applyProposal(ctx.db, ctx.kitchen, parse('Neha ka kal lunch sirf 0 roti', ctx.customers), { today: TODAY });
+  applyProposal(ctx.db, ctx.kitchen, parseRules('Neha ka kal lunch sirf 0 roti', ctx.customers, { today: real }), { today: real });
   ctx.db.prepare('UPDATE kitchens SET roti_lunch = 2 WHERE id = ?').run(ctx.kitchen.id);
   const k = ctx.db.prepare('SELECT * FROM kitchens WHERE id = ?').get(ctx.kitchen.id);
   const rows = board(ctx.db, k, day).meals.lunch.rows.filter(r => r.dabbas > 0);
