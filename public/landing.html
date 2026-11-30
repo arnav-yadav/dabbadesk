@@ -6,217 +6,329 @@
   <title>DabbaDesk · Bas boliye, hisaab ho gaya</title>
   <meta name="description" content="For home tiffin kitchens: say a customer's change once, and tomorrow's cooking count, the packer's list and the month's bill update themselves.">
   <meta property="og:title" content="DabbaDesk · Bas boliye, hisaab ho gaya">
-  <meta property="og:description" content="A home tiffin owner changes tomorrow's meals by speaking. The cooking count, the packer's list and the month's bill update themselves.">
+  <meta property="og:description" content="Sunita aunty says a change once. Her cooking count, her packer's list and the month's bill update themselves.">
   <meta property="og:image" content="https://dabbadesk.onrender.com/landing/img/kitchen.png">
-  <meta name="theme-color" content="#EFE6D6">
+  <meta name="theme-color" content="#120E0B">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Inter+Tight:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/landing/landing.css">
 </head>
-<body>
+<body class="grain">
 
+<!-- drawings used by the little scenes -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-dabba" viewBox="-50 -150 100 150"><path d="M-24-112v-16q24-18 48 0v16" fill="none" stroke="#3A2414" stroke-width="7"/><g fill="#D3CEC6" stroke="#3A2414" stroke-width="3"><rect x="-44" y="-110" width="88" height="34" rx="9"/><rect x="-44" y="-74" width="88" height="34" rx="9"/><rect x="-44" y="-38" width="88" height="34" rx="9"/></g><g fill="#F1EEE8"><rect x="-32" y="-104" width="9" height="22" rx="4"/><rect x="-32" y="-68" width="9" height="22" rx="4"/><rect x="-32" y="-32" width="9" height="22" rx="4"/></g></symbol>
+    <symbol id="i-dabba" viewBox="-50 -150 100 150" overflow="visible"><path d="M-24-112v-16q24-18 48 0v16" fill="none" stroke="#3A2414" stroke-width="7"/><g fill="#D3CEC6" stroke="#3A2414" stroke-width="3"><rect x="-44" y="-110" width="88" height="34" rx="9"/><rect x="-44" y="-74" width="88" height="34" rx="9"/><rect x="-44" y="-38" width="88" height="34" rx="9"/></g><g fill="#F1EEE8"><rect x="-32" y="-104" width="9" height="22" rx="4"/><rect x="-32" y="-68" width="9" height="22" rx="4"/><rect x="-32" y="-32" width="9" height="22" rx="4"/></g></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-play" viewBox="0 0 10 12"><path d="M0 0v12l10-6z" fill="currentColor"/></symbol>
+    <!-- Sunita aunty (front view, no eyes or mouth: each scene adds her expression) -->
+    <symbol id="aunty" viewBox="-60 -70 120 170" overflow="visible">
+      <path d="M-52 98q2-50 52-54 50 4 52 54z" fill="#C93A1E" stroke="#3A2414" stroke-width="3"/>
+      <path d="M-16 46q16 14 32 0" fill="#2E7D4F" stroke="#3A2414" stroke-width="2.5"/>
+      <path d="M18 45 44 58-8 98h-26z" fill="#F2A007" stroke="#3A2414" stroke-width="2.5"/>
+      <rect x="-9" y="28" width="18" height="20" fill="#C98A5A" stroke="#3A2414" stroke-width="2.5"/>
+      <circle cy="-44" r="15" fill="#1E140E" stroke="#3A2414" stroke-width="2"/>
+      <circle cx="-8" cy="-52" r="3.5" fill="#F7F3E8"/><circle cx="0" cy="-56" r="3.5" fill="#F7F3E8"/><circle cx="8" cy="-52" r="3.5" fill="#F7F3E8"/>
+      <ellipse rx="31" ry="35" fill="#C98A5A" stroke="#3A2414" stroke-width="3"/>
+      <path d="M-31-6q1-32 31-32t31 32q-15-20-31-21-16 1-31 21z" fill="#1E140E" stroke="#3A2414" stroke-width="2.5"/>
+      <path d="M0-37v10" stroke="#C93A1E" stroke-width="3"/>
+      <circle cy="-17" r="3.2" fill="#C93A1E"/>
+      <circle cx="-31" cy="8" r="4" fill="#E0A526" stroke="#3A2414" stroke-width="1.5"/><circle cx="31" cy="8" r="4" fill="#E0A526" stroke="#3A2414" stroke-width="1.5"/>
+    </symbol>
+    <!-- her packer (white cap and kurta) -->
+    <symbol id="packer" viewBox="-60 -70 120 170" overflow="visible">
+      <path d="M-50 98q2-50 50-54 48 4 50 54z" fill="#F4F1E8" stroke="#3A2414" stroke-width="3"/>
+      <rect x="-9" y="28" width="18" height="20" fill="#A86B42" stroke="#3A2414" stroke-width="2.5"/>
+      <ellipse rx="30" ry="34" fill="#A86B42" stroke="#3A2414" stroke-width="3"/>
+      <path d="M-30-12q2-24 30-24t30 24l-6-22h-48z" fill="#1E140E"/>
+      <path d="M-28-20h56l-6-24h-44z" fill="#FFFFFF" stroke="#3A2414" stroke-width="2.5"/>
+      <path d="M-12 12q12 6 24 0" fill="none" stroke="#1E140E" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <!-- a customer -->
+    <symbol id="rohit" viewBox="-60 -70 120 170" overflow="visible">
+      <path d="M-50 98q2-50 50-54 48 4 50 54z" fill="#2E7D4F" stroke="#3A2414" stroke-width="3"/>
+      <rect x="-9" y="28" width="18" height="20" fill="#C98A5A" stroke="#3A2414" stroke-width="2.5"/>
+      <ellipse rx="30" ry="34" fill="#C98A5A" stroke="#3A2414" stroke-width="3"/>
+      <path d="M-30-6q-4-34 30-34t30 34q-12-18-30-20-18 2-30 20z" fill="#1E140E" stroke="#3A2414" stroke-width="2"/>
+    </symbol>
+    <symbol id="tick" viewBox="-20 -20 40 40" overflow="visible"><circle r="18" fill="#187A48" stroke="#fff" stroke-width="3"/><path d="M-8 0l6 6 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="cross" viewBox="-20 -20 40 40" overflow="visible"><circle r="18" fill="#C93A1E" stroke="#fff" stroke-width="3"/><path d="M-7-7 7 7M7-7-7 7" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
 
 <header class="hero">
   <nav class="nav">
     <a class="brand" href="/landing.html"><span class="brand-mic"><svg><use href="#i-mic"/></svg></span>DabbaDesk</a>
-    <a class="nav-link" href="#how">How it works</a>
-    <a class="nav-link" href="https://github.com/arnav-yadav/dabbadesk">GitHub</a>
-    <a class="btn btn-small" href="/">Open the app</a>
+    <a class="btn btn-small" href="/">App kholiye</a>
   </nav>
 
   <div class="hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow">For home tiffin kitchens</p>
-      <h1>Bas boliye,<br><span class="chilli">hisaab ho gaya.</span></h1>
-      <p class="lead">Customers' changes arrive as WhatsApp voice notes while Sunita aunty is cooking. With DabbaDesk she says each change once, and <b>tomorrow's cooking count, the packer's list and the month's bill</b> update themselves.</p>
+      <p class="hello">Ghar se tiffin chalane wali aunty ke liye</p>
+      <h1>Bas boliye,<br><em class="ink">hisaab ho gaya.</em></h1>
+      <p class="lead">Customer ka message aaya? Aunty ek baar bolti hain. Kitne dabbe banane hain, packer ko kya bhejna hai, aur mahine ka bill: sab apne aap.</p>
+      <p class="en">For home tiffin kitchens: say a change once, and the cooking count, the packer's list and the month's bill update themselves.</p>
       <div class="cta-row">
         <a class="btn" href="/">Demo rasoi dekhiye <span aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="#pehle-ab">See the difference</a>
+        <a class="link" href="#din">Aunty ka din dekhiye ↓</a>
       </div>
-      <ul class="pills">
-        <li>Free during the pilot</li>
-        <li>Hinglish, Hindi, Gujarati, Marathi</li>
-        <li>No app store: opens in the browser</li>
-      </ul>
     </div>
 
-    <!-- the kitchen, the messages, and the app taking care of them (animated, loops) -->
+    <!-- her kitchen; messages fly into the app; she confirms; tomorrow's count updates (10 s loop) -->
     <div class="hero-visual" aria-label="Customers' messages fly into DabbaDesk, she confirms one card, and tomorrow's count updates to 9 dabbe.">
-      <img class="kitchen" src="/landing/img/kitchen.png" alt="Sunita aunty rolls roti in her kitchen; steel dabbas stand by the counter." width="1440" height="810">
+      <div class="print"><img class="kitchen" src="/landing/img/kitchen.png" alt="Sunita aunty rolls roti in her kitchen; steel dabbas stand by the counter." width="1440" height="810"><span class="print-label">Sunita aunty ki rasoi · subah 7 baje</span></div>
       <div class="msg m1"><b>Rohit</b>Aunty, kal lunch mat bhejna</div>
       <div class="msg m2"><b>Neha</b>Kal 2 roti extra dena</div>
-      <div class="msg m3"><b>Aman</b><span class="voice"><svg><use href="#i-play"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i> 0:04</span></div>
+      <div class="msg m3"><b>Aman</b><span class="voice"><svg><use href="#i-play"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i> 0:04</span></div>
       <div class="msg m4"><b>Kunal</b>Pyaaz nahi, Jain hoon</div>
       <div class="phone">
         <img class="scr s1" src="/landing/img/app-03-speak.png" alt="" width="390" height="844">
         <img class="scr s2" src="/landing/img/app-04-change-card.png" alt="" width="390" height="844">
         <img class="scr s3" src="/landing/img/app-02-home.png" alt="" width="390" height="844">
       </div>
-      <ol class="beats" aria-hidden="true">
-        <li class="b1">1 · Boliye</li><li class="b2">2 · Haan, pakka</li><li class="b3">3 · Kal: 9 dabbe</li>
-      </ol>
+      <ol class="beats" aria-hidden="true"><li class="b1">Boliye</li><li class="b2">Haan, pakka</li><li class="b3">Kal: 9 dabbe ✓</li></ol>
     </div>
   </div>
-
-  <div class="counter" aria-hidden="true">
-    <div class="dabbas"><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg></div>
-  </div>
+  <div class="counter" aria-hidden="true"><div class="dabbas"><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg></div></div>
 </header>
 
 <main>
+  <section id="din" class="din">
+    <h2 class="center">Sunita aunty ka <em class="ink">ek din</em></h2>
+    <p class="sub center">One day in her kitchen, before and after DabbaDesk</p>
+    <div class="legend" aria-hidden="true"><span class="pill before">Pehle</span><span class="pill after">Ab, DabbaDesk ke saath</span></div>
 
-  <section id="pehle-ab" class="pehle-ab">
-    <p class="eyebrow center">Pehle aur ab</p>
-    <h2 class="center">Same kitchen. Same customers. No more remembering.</h2>
-    <div class="ba">
-      <article class="ba-card before reveal">
-        <span class="ba-tag">Pehle</span>
-        <img src="/landing/img/story-3.png" alt="Her phone full of voice notes and messages, with changes hanging all around." loading="lazy" width="960" height="540">
-        <ul>
-          <li>Voice notes arrive <b>while she is cooking</b></li>
-          <li>She remembers each one, writes it in a diary, recounts the dabbas and roti</li>
-          <li>Tells the packer, then settles skipped meals <b>from memory</b> at month end</li>
-          <li class="bad">One missed message = a wasted dabba or a hungry customer</li>
-        </ul>
-      </article>
-      <article class="ba-card after reveal">
-        <span class="ba-tag">Ab, DabbaDesk ke saath</span>
-        <div class="after-shots">
-          <div class="mini-phone"><img src="/landing/img/app-03-speak.png" alt="Speak screen" loading="lazy" width="390" height="844"></div>
-          <span class="arrow" aria-hidden="true">→</span>
-          <div class="mini-phone"><img src="/landing/img/app-04-change-card.png" alt="Change card with Haan, pakka" loading="lazy" width="390" height="844"></div>
-          <span class="arrow" aria-hidden="true">→</span>
-          <div class="mini-phone"><img src="/landing/img/app-02-home.png" alt="Tomorrow: 9 dabbe" loading="lazy" width="390" height="844"></div>
-        </div>
-        <ul>
-          <li>She <b>says the change once</b>, or forwards the customer's voice note</li>
-          <li>Checks one card and taps <b>“Haan, pakka”</b>. Nothing is saved before that</li>
-          <li>Cooking count, packer's list and the ₹ hisaab <b>update themselves</b></li>
-          <li class="good">Unclear message? It asks instead of guessing</li>
-        </ul>
-      </article>
+    <!-- 1. Morning: the orders change -->
+    <div class="row reveal">
+      <p class="time"><span>☀ Subah 7 baje</span> Orders badalte hain</p>
+      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="Before: her phone keeps pinging with changes while she cooks; she writes them in a diary and one slips away.">
+          <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
+          <g transform="translate(110 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
+            <g class="dart"><circle cx="-11" cy="-3" r="3.4" fill="#16130F"/><circle cx="11" cy="-3" r="3.4" fill="#16130F"/></g>
+            <path d="M-19-14-6-11M19-14 6-11" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M-9 15q4.5-5 9 0t9 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <g class="sweat"><path d="M33-24q6 9 0 12-6-3 0-12z" fill="#8FD0FF" stroke="#3A2414" stroke-width="1.5"/></g>
+          </g>
+          <g transform="translate(40 186) rotate(-4)"><rect width="110" height="30" rx="3" fill="#FFF8E6" stroke="#3A2414" stroke-width="2"/><line x1="14" y1="0" x2="14" y2="30" stroke="#E7A6A0" stroke-width="2"/><path class="scribble" d="M20 11q5-6 10 0t10 0 10 0 10 0 10 0 10 0M20 22q5-6 10 0t10 0 10 0 10 0" fill="none" stroke="#2D3A7A" stroke-width="2"/></g>
+          <g transform="translate(330 150)"><g class="buzz"><rect x="-22" y="-40" width="44" height="80" rx="9" fill="#1B1B1F"/><rect x="-18" y="-34" width="36" height="66" rx="4" fill="#E2F4D8"/><circle cx="20" cy="-40" r="12" fill="#C93A1E" stroke="#fff" stroke-width="2"/><text x="20" y="-35.5" class="badge">12</text></g></g>
+          <g transform="translate(176 22)"><g class="pop d1"><rect width="128" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">Kal lunch mat bhejna</text></g></g>
+          <g transform="translate(212 52)"><g class="pop d2"><rect width="86" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">2 roti extra</text></g></g>
+          <g transform="translate(168 82)"><g class="pop d3"><rect width="78" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">1 roti kam</text></g></g>
+          <g transform="translate(258 92)"><g class="lost d4"><rect width="96" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">Pyaaz nahi!</text><use href="#cross" x="80" y="-8" width="22" height="22"/></g></g>
+          <g transform="translate(200 120)"><g class="pop d5"><rect width="86" height="24" rx="10" class="bub"/><text x="9" y="16" class="t">+1 meal</text></g></g>
+        </svg>
+        <figcaption>12 message. Sab yaad rakhna hai… ek chhoot gaya.<small>Twelve changes to remember while cooking. One slips.</small></figcaption>
+      </figure>
+      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="After: she says the change once into DabbaDesk; a card shows it, and tomorrow's count changes from 10 to 9 dabbe.">
+          <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
+          <g transform="translate(95 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
+            <path d="M-16-3q5-5 10 0M6-3q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="-17" cy="10" rx="5" ry="3" fill="#E8826A" opacity=".7"/><ellipse cx="17" cy="10" rx="5" ry="3" fill="#E8826A" opacity=".7"/>
+            <ellipse cy="15" rx="7" ry="5" fill="#16130F" class="talk"/>
+          </g>
+          <g transform="translate(130 108)"><path class="wave w1" d="M0-10q8 10 0 20" fill="none" stroke="#FF7A2A" stroke-width="3" stroke-linecap="round"/><path class="wave w2" d="M8-16q12 16 0 32" fill="none" stroke="#FF7A2A" stroke-width="3" stroke-linecap="round"/><path class="wave w3" d="M16-22q16 22 0 44" fill="none" stroke="#FF7A2A" stroke-width="3" stroke-linecap="round"/></g>
+          <g transform="translate(12 16)"><g class="pop d1"><rect width="170" height="26" rx="12" fill="#fff" stroke="#E0D4C2"/><text x="10" y="17.5" class="t dark">“Rohit ka kal lunch cancel”</text></g></g>
+          <g transform="translate(196 22)">
+            <rect width="150" height="190" rx="18" fill="#1B1B1F"/><rect x="7" y="8" width="136" height="174" rx="12" fill="#F6F5F3"/>
+            <g class="pop d3"><rect x="16" y="20" width="118" height="70" rx="10" fill="#fff" stroke="#E6E0D7"/><text x="26" y="40" class="t dark b">Rohit Sharma</text><text x="26" y="56" class="t mute">Kal · lunch band</text><text x="26" y="77" class="t mute">1 → <tspan class="red">0 dabba</tspan></text></g>
+            <g class="pop d4"><rect x="16" y="98" width="118" height="24" rx="12" fill="#16130F"/><text x="75" y="114" class="t white mid">✓ Haan, pakka</text></g>
+            <g class="pop d5"><text x="18" y="160" class="bigtxt">Kal:</text><text x="58" y="160" class="bigtxt strike">10</text><text x="86" y="160" class="bigtxt green">9</text><text x="102" y="160" class="t mute tiny">dabbe</text></g>
+            <g transform="translate(140 6)"><g class="pop d5"><use href="#tick" x="-14" y="-14" width="28" height="28"/></g></g>
+          </g>
+        </svg>
+        <figcaption>Ek baar boliye. Ginti apne aap badal gayi.<small>Say it once. The count updates itself.</small></figcaption>
+      </figure>
     </div>
+
+    <!-- 2. Late morning: packing -->
+    <div class="row reveal">
+      <p class="time"><span>⏰ Dopahar 11 baje</span> Packing</p>
+      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="Before: the packer is unsure which dabba was cancelled and sends the wrong one.">
+          <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
+          <g transform="translate(95 112) scale(.82)"><use href="#packer" width="120" height="170" x="-60" y="-70"/>
+            <circle cx="-11" cy="-3" r="3.4" fill="#16130F"/><circle cx="11" cy="-3" r="3.4" fill="#16130F"/>
+            <path d="M-18-13-6-15M18-17 6-13" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <text x="128" y="44" class="q q1">?</text><text x="146" y="30" class="q q2">?</text>
+          <g transform="translate(168 22)"><g class="pop d1"><rect width="176" height="28" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="12" y="19" class="t dark">Neha ka cancel tha kya…?</text></g></g>
+          <g transform="translate(220 200) scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g>
+          <g transform="translate(275 200) scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g>
+          <g transform="translate(330 200)"><g class="sendoff"><g transform="scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g><text x="-14" y="-82" class="t dark b">Neha</text></g></g>
+          <g transform="translate(330 120)"><g class="stamp d4"><rect x="-58" y="-14" width="116" height="28" rx="6" fill="#C93A1E"/><text y="5" class="t white mid b">Galat dabba gaya!</text></g></g>
+        </svg>
+        <figcaption>Packer confuse: kaunsa dabba band tha?<small>The packer has to guess, and sends the wrong dabba.</small></figcaption>
+      </figure>
+      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="After: the packer's phone turns red and says to take out Neha's dabba; he removes it.">
+          <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
+          <g transform="translate(95 112) scale(.82)"><use href="#packer" width="120" height="170" x="-60" y="-70"/>
+            <path d="M-16-3q5-5 10 0M6-3q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(150 40)"><rect width="74" height="124" rx="12" fill="#1B1B1F"/><rect x="6" y="7" width="62" height="110" rx="8" fill="#F6F5F3"/>
+            <g class="alert d2"><rect x="10" y="16" width="54" height="56" rx="7" fill="#C93A1E"/><text x="37" y="34" class="t white mid b tiny">Neha ka</text><text x="37" y="48" class="t white mid b tiny">dabba</text><text x="37" y="62" class="t white mid b tiny">nikaalo</text></g>
+            <rect x="12" y="82" width="50" height="8" rx="4" fill="#E6E0D7"/><rect x="12" y="96" width="38" height="8" rx="4" fill="#E6E0D7"/>
+          </g>
+          <g transform="translate(260 200) scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g>
+          <g transform="translate(318 200)"><g class="takeout"><g transform="scale(.5)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g><text x="-14" y="-82" class="t dark b">Neha</text></g></g>
+          <g transform="translate(360 112)"><g class="pop d5"><use href="#tick" x="-16" y="-16" width="32" height="32"/></g></g>
+        </svg>
+        <figcaption>Packer ke phone pe: “Neha ka dabba nikaalo”.<small>The packer's phone turns red and tells him.</small></figcaption>
+      </figure>
+    </div>
+
+    <!-- 3. Afternoon: delivery -->
+    <div class="row reveal">
+      <p class="time"><span>🛵 Dopahar 1 baje</span> Delivery</p>
+      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="Before: Rohit gets a dabba he had cancelled and is angry; ninety rupees wasted.">
+          <rect width="400" height="250" fill="#EFE3D6"/>
+          <rect x="30" y="40" width="120" height="210" fill="#8C5733" stroke="#3A2414" stroke-width="3"/><rect x="44" y="56" width="92" height="80" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><rect x="44" y="148" width="92" height="90" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><circle cx="132" cy="150" r="5" fill="#E0A526"/>
+          <rect y="232" width="400" height="18" fill="#B9A58C"/>
+          <g transform="translate(250 120) scale(.82)"><use href="#rohit" width="120" height="170" x="-60" y="-70"/>
+            <circle cx="-11" cy="-1" r="3.4" fill="#16130F"/><circle cx="11" cy="-1" r="3.4" fill="#16130F"/>
+            <path d="M-19-16-5-9M19-16 5-9" stroke="#16130F" stroke-width="3" stroke-linecap="round"/>
+            <path d="M-10 18q10-8 20 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(196 232)"><g class="arrive"><g transform="scale(.42)"><use href="#i-dabba" width="100" height="150" x="-50" y="-150"/></g></g></g>
+          <g transform="translate(250 10)"><g class="pop d3"><rect x="-6" width="150" height="40" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="6" y="17" class="t dark b">Maine toh cancel</text><text x="6" y="32" class="t dark b">kiya tha!</text></g></g>
+          <g transform="translate(262 112)"><g class="float d4"><text class="money red">₹90 barbaad</text></g></g>
+        </svg>
+        <figcaption>Cancel kiya dabba phir bhi pahuncha. ₹90 barbaad.<small>A cancelled dabba still goes out. Food and money wasted.</small></figcaption>
+      </figure>
+      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="After: the cancelled dabba never leaves the kitchen; ninety rupees saved.">
+          <rect width="400" height="250" fill="#E5F0DF"/>
+          <rect x="30" y="40" width="120" height="210" fill="#8C5733" stroke="#3A2414" stroke-width="3"/><rect x="44" y="56" width="92" height="80" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><rect x="44" y="148" width="92" height="90" rx="4" fill="#7A4A2B" stroke="#3A2414" stroke-width="2"/><circle cx="132" cy="150" r="5" fill="#E0A526"/>
+          <rect y="232" width="400" height="18" fill="#B9A58C"/>
+          <g transform="translate(250 120) scale(.82)"><use href="#rohit" width="120" height="170" x="-60" y="-70"/>
+            <path d="M-16-1q5-5 10 0M6-1q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M-10 13q10 9 20 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(250 10)"><g class="pop d2"><rect x="-6" width="138" height="30" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="6" y="20" class="t dark b">Shukriya aunty!</text></g></g>
+          <g transform="translate(345 150)"><g class="pop d3"><circle r="26" fill="#F2A007" stroke="#8A5A00" stroke-width="3"/><text y="7" class="coin">₹</text></g></g>
+          <g transform="translate(345 196)"><g class="pop d4"><text class="money green mid">₹90 bache</text></g></g>
+        </svg>
+        <figcaption>Galat dabba gaya hi nahi. ₹90 bache.<small>The cancelled dabba never leaves the kitchen.</small></figcaption>
+      </figure>
+    </div>
+
+    <!-- 4. Month end: the bill -->
+    <div class="row reveal">
+      <p class="time"><span>📅 Mahine ka end</span> Hisaab</p>
+      <figure class="scene before"><span class="rstamp bad" aria-hidden="true">Gadbad!</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="Before: at month end the diary and the customer disagree about skipped days.">
+          <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
+          <g transform="translate(95 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
+            <circle cx="-11" cy="-3" r="3.4" fill="#16130F"/><circle cx="11" cy="-3" r="3.4" fill="#16130F"/>
+            <path d="M-18-12-6-16M18-16 6-14" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M-7 16h14" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(128 196)"><rect x="-2" y="-34" width="64" height="34" rx="2" fill="#FFF8E6" stroke="#3A2414" stroke-width="2"/><g class="flip"><rect x="30" y="-34" width="32" height="34" fill="#FBEFD3" stroke="#3A2414" stroke-width="2"/></g></g>
+          <g transform="translate(14 16)"><g class="pop d2"><rect width="150" height="28" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="10" y="19" class="t dark">Diary mein 2 din likha…</text></g></g>
+          <g transform="translate(300 130) scale(.7)"><use href="#rohit" width="120" height="170" x="-60" y="-70"/>
+            <circle cx="-11" cy="-1" r="3.4" fill="#16130F"/><circle cx="11" cy="-1" r="3.4" fill="#16130F"/>
+            <path d="M-19-16-5-9M19-16 5-9" stroke="#16130F" stroke-width="3" stroke-linecap="round"/>
+            <path d="M-10 18q10-8 20 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(218 48)"><g class="pop d4"><rect width="170" height="28" rx="14" fill="#fff" stroke="#E0D4C2"/><text x="10" y="19" class="t dark b">Main 3 din nahi tha!</text></g></g>
+          <g transform="translate(200 104)"><g class="shake d5"><text class="angry">!</text></g></g>
+        </svg>
+        <figcaption>Diary bole 2 din, customer bole 3. Jhagda.<small>Diary against memory: the bill gets disputed.</small></figcaption>
+      </figure>
+      <figure class="scene after"><span class="rstamp ok" aria-hidden="true">Ho gaya ✓</span>
+        <svg viewBox="0 0 400 250" role="img" aria-label="After: DabbaDesk's hisaab lists each customer's skipped meals and extra roti in rupees.">
+          <rect y="200" width="400" height="50" fill="#7A4A2B"/><rect y="200" width="400" height="8" fill="#8C5733"/>
+          <g transform="translate(80 112) scale(.82)"><use href="#aunty" width="120" height="170" x="-60" y="-70"/>
+            <path d="M-16-3q5-5 10 0M6-3q5-5 10 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M-11 12q11 10 22 0" fill="none" stroke="#16130F" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="-17" cy="10" rx="5" ry="3" fill="#E8826A" opacity=".7"/><ellipse cx="17" cy="10" rx="5" ry="3" fill="#E8826A" opacity=".7"/>
+          </g>
+          <g transform="translate(170 18)">
+            <rect width="200" height="176" rx="16" fill="#fff" stroke="#E6E0D7" stroke-width="2"/>
+            <text x="16" y="28" class="t dark b">Hisaab · is mahine</text>
+            <g class="slide d1"><text x="16" y="58" class="t dark">Rohit</text><text x="184" y="58" class="t red end">−₹90</text></g>
+            <g class="slide d2"><text x="16" y="84" class="t dark">Neha (+2 roti)</text><text x="184" y="84" class="t green end">+₹20</text></g>
+            <g class="slide d3"><text x="16" y="110" class="t dark">Aman (2 din band)</text><text x="184" y="110" class="t red end">−₹180</text></g>
+            <g class="pop d4"><rect x="12" y="128" width="176" height="34" rx="10" fill="#E2F4D8"/><text x="100" y="150" class="t green mid b">Sab ₹ mein, taiyaar ✓</text></g>
+          </g>
+        </svg>
+        <figcaption>Har customer ka hisaab, ₹ mein, taiyaar.<small>Every skipped meal and extra roti, already counted.</small></figcaption>
+      </figure>
+    </div>
+    <p class="note center">Prices in these pictures come from our demo kitchen.</p>
   </section>
 
-  <section id="story" class="story">
-    <p class="eyebrow center">Sunita aunty ki ek subah</p>
-    <h2 class="center">What happens in a tiffin kitchen every morning</h2>
-    <ol class="panels">
-      <li class="panel reveal"><img src="/landing/img/story-1.png" alt="Sunita aunty rolls roti in a calm kitchen; dabbas stand in rows." loading="lazy" width="960" height="540"><span class="step">1</span><h3>Sab kuch shaant tha</h3><p>Roti on the tawa, the cooker on the stove, the day's dabbas lined up.</p></li>
-      <li class="panel reveal"><img src="/landing/img/story-2.png" alt="Her phone suddenly fills with messages; the changes pile up around her." loading="lazy" width="960" height="540"><span class="step">2</span><h3>Tabhi… ping, ping, ping</h3><p>Skip lunch. Two extra roti. One less. No onion. All at once, while she cooks.</p></li>
-      <li class="panel reveal"><img src="/landing/img/story-4.png" alt="At night, three customers at their windows: angry, sad and shocked." loading="lazy" width="960" height="540"><span class="step">3</span><h3>Shaam tak, teen naraaz customer</h3><p>A cancelled dabba still arrives. The extra roti don't. Onion in a Jain meal. And at month end, the bill is disputed.</p></li>
-      <li class="panel panel-hero reveal"><img src="/landing/img/story-5.png" alt="Her phone now shows DabbaDesk with the flame microphone lit." loading="lazy" width="960" height="540"><span class="step">4</span><h3>Ab: bas boliye</h3><p>She says the change once. DabbaDesk does the remembering, the counting and the hisaab.</p></li>
-    </ol>
-  </section>
-
-  <section id="how" class="how">
-    <p class="eyebrow center">Teen kadam. Bas.</p>
-    <h2 class="center">Speak it. Check one card. Everything updates.</h2>
+  <section class="how">
+    <h2 class="center">Bas <em class="ink">teen</em> kadam</h2>
+    <p class="sub center">Three steps, nothing to learn</p>
     <div class="steps">
       <article class="step-card reveal">
         <div class="mini-phone"><img src="/landing/img/app-03-speak.png" alt="Speak screen with the flame microphone" loading="lazy" width="390" height="844"></div>
-        <h3><span class="num">1</span> Boliye</h3>
-        <p>Hold the mic and speak, or forward the customer's WhatsApp voice note.</p>
-        <p class="say">“Rohit Sharma ka kal lunch cancel, Neha ko do roti extra.”</p>
+        <h3><span class="num">1</span> Boliye <span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></h3>
+        <p>Mic dabaiye aur boliye, ya customer ka voice note forward kijiye.</p>
       </article>
       <article class="step-card reveal">
         <div class="mini-phone"><img src="/landing/img/app-04-change-card.png" alt="Change card with the Haan, pakka button" loading="lazy" width="390" height="844"></div>
-        <h3><span class="num">2</span> Card dekhiye, “Haan, pakka”</h3>
-        <p>Who, which day in words, which meal, and the count before and after. <b>Nothing is saved until she taps.</b></p>
+        <h3><span class="num">2</span> “Haan, pakka”</h3>
+        <p>Ek card dikhta hai: kaun, kis din, kya badla. Tap karne se pehle kuch save nahi hota.</p>
       </article>
       <article class="step-card reveal">
         <div class="mini-phone"><img src="/landing/img/app-02-home.png" alt="Tomorrow's count: 9 dabbe" loading="lazy" width="390" height="844"></div>
-        <h3><span class="num">3</span> Sab update</h3>
-        <p>Tomorrow's dabbas and roti, the packer's phone within seconds, and the month's ₹ hisaab.</p>
+        <h3><span class="num">3</span> Ho gaya!</h3>
+        <p>Kal ke dabbe, packer ka phone aur mahine ka hisaab: sab update.</p>
       </article>
-    </div>
-    <div class="duo reveal">
-      <figure><div class="mini-phone"><img src="/landing/img/app-06-packing.png" alt="Packer's phone with a red alert" loading="lazy" width="390" height="844"></div><figcaption><b>Packer's phone.</b> Joins with a one-time code, sees changes in about 2.5 s, turns red if a packed dabba changes, and reads the list aloud (“Sunao”).</figcaption></figure>
-      <figure><div class="mini-phone"><img src="/landing/img/app-07-ledger.png" alt="Hisaab: the month's bill in rupees" loading="lazy" width="390" height="844"></div><figcaption><b>Hisaab.</b> Skipped meals and extra roti per customer, already in ₹, for month end. No diary, no arguments.</figcaption></figure>
     </div>
   </section>
 
-  <section class="safety">
-    <div class="safety-head">
-      <p class="eyebrow">Andaaza nahi. Sawaal.</p>
-      <h2>It asks instead of guessing</h2>
-      <p class="aside">For a kitchen, one wrong dabba costs more than one extra question. The AI proposes, the app's own code checks, and she confirms.</p>
+  <section class="asks-section">
+    <div class="asks-grid">
+      <div>
+        <h2>Samajh na aaye, toh <em class="ink">poochta</em> hai</h2>
+        <p class="sub">When a message is unclear, it asks instead of guessing. One extra question is cheaper than one wrong dabba.</p>
+        <p class="sub">Galti ho gayi? <b>“Wapas lo”</b> dabaiye, ek tap mein undo.</p>
+      </div>
+      <div class="chat reveal" aria-label="She says: Rohit ka kal dinner cancel. DabbaDesk asks: Kaun sa? Rohit Sharma or Rohit Verma.">
+        <div class="say-b c1">Rohit ka kal dinner cancel</div>
+        <div class="app-b c2"><b>Kaun sa?</b><span class="opts"><span>Rohit Sharma</span><span>Rohit Verma</span></span></div>
+        <div class="say-b c3">Rohit Sharma</div>
+        <div class="app-b ok c4">✓ Rohit Sharma · kal dinner band</div>
+      </div>
     </div>
-    <ul class="asks">
-      <li class="reveal"><span class="said">“Rohit ka kal dinner cancel”</span><span class="does">Two Rohits? It asks <b>“Kaun sa? Rohit Sharma / Rohit Verma”</b></span></li>
-      <li class="reveal"><span class="said">A voice note with no name</span><span class="does">It asks <b>“Kiska message hai?”</b></span></li>
-      <li class="reveal"><span class="said">“Kal lunch cancel <i>mat</i> karna”</span><span class="does">It asks. A keyword app would cancel it.</span></li>
-      <li class="reveal"><span class="said">A change to a dabba already packed</span><span class="does">Packer's screen turns red: <b>“Neha ka dabba nikaalo”</b></span></li>
-      <li class="reveal"><span class="said">A wrong change slipped through</span><span class="does"><b>“Wapas lo”</b> undoes it in one tap</span></li>
-    </ul>
   </section>
 
   <section class="numbers">
-    <p class="eyebrow center">Humne gina</p>
-    <h2 class="center">We publish how often it is wrong</h2>
+    <h2 class="center">Humne khud <em class="ink">test</em> kiya</h2>
+    <p class="sub center">We tried to break it, and we publish how often it is wrong</p>
     <div class="num-grid">
-      <div class="num-card reveal"><div class="big"><span data-count="21">21</span>/24</div><p><b>real recorded voice notes understood first time, 0 saved wrong.</b> Five languages, four speakers. The other 3 ask.</p></div>
-      <div class="num-card reveal"><div class="big"><span data-count="1.3" data-decimals="1">1.3</span>%</div><p><b>15 of 1,144 unseen messages saved wrong</b>, scored once before any fix, all fixed since.</p></div>
-      <div class="num-card reveal"><div class="big"><span data-count="2.5" data-decimals="1">2.5</span> s</div><p><b>from a change on her phone to the packer's open screen</b>, measured on two phones.</p></div>
-      <div class="num-card reveal"><div class="big"><span data-count="0">0</span> keys</div><p><b>needed to run it.</b> <code>docker compose up</code> gives the full app with the phone's own speech.</p></div>
+      <div class="num-card reveal"><div class="big"><span data-count="21">21</span>/24</div><p>real voice notes understood first time, <b>0 saved wrong</b> (5 languages)</p></div>
+      <div class="num-card reveal"><div class="big"><span data-count="1.3" data-decimals="1">1.3</span>%</div><p>of 1,144 new test messages saved wrong, <b>all fixed</b></p></div>
+      <div class="num-card reveal"><div class="big"><span data-count="2.5" data-decimals="1">2.5</span> s</div><p>for a change to reach the <b>packer's phone</b></p></div>
+      <div class="num-card reveal"><div class="big">&lt; ₹1</div><p>a day on voice for a <b>40-customer kitchen</b></p></div>
     </div>
-    <p class="fine center">Every number has a command in the <a href="https://github.com/arnav-yadav/dabbadesk#readme">README</a> that reproduces it.</p>
-  </section>
-
-  <section class="value">
-    <div class="value-copy reveal">
-      <p class="eyebrow">Ek bacha hua dabba</p>
-      <h2>One saved dabba pays for months of voice</h2>
-      <p>A 40-customer kitchen with 10 spoken changes a day spends <b>under ₹1 a day</b> on speech. One wasted dabba (₹80 to ₹100 in our demo kitchen) costs more than two months of that.</p>
-    </div>
-    <div class="value-cards">
-      <div class="v-card reveal"><div class="v-big">₹0</div><p>during our pilot with 10 kitchens</p></div>
-      <div class="v-card reveal"><div class="v-big">&lt; ₹1</div><p>a day on speech for a 40-customer kitchen</p></div>
-      <div class="v-card reveal"><div class="v-big">~10 min</div><p>to set up: she dictates her customer list</p></div>
-    </div>
-  </section>
-
-  <section class="who">
-    <p class="eyebrow center">Kiske liye?</p>
-    <h2 class="center">Built for the people who run the kitchen</h2>
-    <div class="who-grid">
-      <article class="who-card reveal"><span class="tag red">Primary</span><h3>The home tiffin aunty</h3><p>Runs 15 to 60 meal subscriptions from her own kitchen, for students, PG residents and office workers. Takes changes by WhatsApp and phone, and settles the month from memory and a diary.</p></article>
-      <article class="who-card reveal"><span class="tag">Second</span><h3>Her packer</h3><p>A family member or helper who packs and sends the dabbas. Gets a big list, a red alert when something changes, and the list read aloud in Hindi.</p></article>
-      <article class="who-card reveal"><span class="tag green">Also</span><h3>PG messes and small caterers</h3><p>Anyone who runs meals on subscriptions and WhatsApp: hostel and PG messes, small caterers, cloud kitchens.</p></article>
-    </div>
+    <p class="note center light">Every number has a command in the <a href="https://github.com/arnav-yadav/dabbadesk#readme">README</a> that reproduces it.</p>
   </section>
 
   <section class="finale">
-    <div class="stove reveal" aria-hidden="true">
-      <div class="flame"></div>
-      <span class="mic-core"><svg><use href="#i-mic"/></svg></span>
-    </div>
-    <h2>Aunty bolti hain.<br><span class="haldi">Dabbe sahi jaate hain.</span></h2>
-    <p class="lead center">The aunty speaks. The dabbas are right.</p>
+    <div class="stove reveal" aria-hidden="true"><div class="flame"></div><span class="mic-core"><svg><use href="#i-mic"/></svg></span></div>
+    <h2>Aunty bolti hain.<br><em class="ink">Dabbe sahi jaate hain.</em></h2>
+    <p class="sub center light">Free during our pilot. No sign-up for the demo: one tap opens a sample kitchen.</p>
     <div class="cta-row center">
       <a class="btn" href="/">Demo rasoi dekhiye <span aria-hidden="true">→</span></a>
-      <a class="btn btn-ghost light" href="https://github.com/arnav-yadav/dabbadesk">See the code</a>
+      <a class="link light" href="https://github.com/arnav-yadav/dabbadesk">Code dekhiye (GitHub)</a>
     </div>
-    <p class="fine center">No sign-up for the demo: one tap opens a sample kitchen with customers already in it.</p>
-    <div class="counter dark" aria-hidden="true">
-      <div class="dabbas"><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg></div>
-    </div>
+    <div class="counter dark" aria-hidden="true"><div class="dabbas"><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg><svg><use href="#i-dabba"/></svg></div></div>
   </section>
 </main>
 
 <footer class="foot">
   <p><b>DabbaDesk</b> · Bas boliye, hisaab ho gaya</p>
-  <p>Made by Arnav Yadav, Ratnesh Vaibhav and Shambhu Yadav · Scaler School of Technology, Bengaluru · Build for Bharat 2026</p>
-  <p><a href="https://github.com/arnav-yadav/dabbadesk">github.com/arnav-yadav/dabbadesk</a> · <a href="/">Open the app</a></p>
+  <p>Arnav Yadav, Ratnesh Vaibhav, Shambhu Yadav · Scaler School of Technology, Bengaluru · Build for Bharat 2026</p>
+  <p><a href="https://github.com/arnav-yadav/dabbadesk">github.com/arnav-yadav/dabbadesk</a> · <a href="/">App kholiye</a></p>
 </footer>
 
 <script src="/landing/landing.js" defer></script>

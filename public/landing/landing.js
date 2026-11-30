@@ -2,7 +2,7 @@
 (() => {
   document.documentElement.classList.add('js');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const items = document.querySelectorAll('.reveal');
+  const items = document.querySelectorAll('.reveal, em.ink');
   if (reduce || !('IntersectionObserver' in window)) {
     items.forEach((el) => el.classList.add('in'));
     return;
