@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from '../server/db.js';
 import { createKitchen, seedDemoRoster, listCustomers, prepareProposal } from '../server/domain.js';
-import { transcribe, interpret, keyStatus } from '../server/ai.js';
+import { transcribe, interpret, keyStatus, claudeUsageSummary } from '../server/ai.js';
 import { todayIST, addDays, nextWeekday } from '../server/dates.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -81,7 +81,7 @@ function grade(row, prepared) {
 const expected = readCsv(path.join(DIR, 'expected.csv'));
 const scripts = Object.fromEntries(readCsv(path.join(DIR, 'scripts.csv')).map(r => [r.id, r.text]));
 const keys = keyStatus();
-const parsers = args.parser === 'all' ? ['rules', ...['gemini', 'openai', 'sarvam'].filter(p => keys[p])] : [args.parser || keys.parser];
+const parsers = args.parser === 'all' ? ['rules', ...['anthropic', 'gemini', 'openai', 'sarvam'].filter(p => keys[p])] : [args.parser || keys.parser];
 if (!useText && !keys.sarvam) { console.error('SARVAM_API_KEY not set: use --text to evaluate the written scripts, or add the key.'); process.exit(1); }
 
 const db = openDb(':memory:');
@@ -113,11 +113,11 @@ for (const parser of parsers) {
   for (const n of notes) {
     if (n.missing) { items.push({ id: n.row.id, missing: true }); continue; }
     const t0 = Date.now();
-    const { raw, parser: used, fallback_reason } = n.text ? await interpret(n.text, customers, { today: TODAY, contextDate: addDays(TODAY, 1), provider: parser }) : { raw: { intent: 'unclear' }, parser };
+    const { raw, parser: used, model, fallback_reason } = n.text ? await interpret(n.text, customers, { today: TODAY, contextDate: addDays(TODAY, 1), provider: parser }) : { raw: { intent: 'unclear' }, parser };
     const prepared = prepareProposal(db, kitchen, raw, TODAY);
     const g = grade(n.row, prepared);
     items.push({ id: n.row.id, speaker: n.row.speaker, language: n.row.language, noise: n.row.noise, text: n.text, stt_ms: n.sttMs, stt_error: n.error,
-      parse_ms: Date.now() - t0, parser_used: used, fallback_reason, ...g, intent: prepared.intent, ready: prepared.ready,
+      parse_ms: Date.now() - t0, parser_used: used, model, fallback_reason, ...g, intent: prepared.intent, ready: prepared.ready,
       got: prepared.changes.map(c => ({ who: c.customer?.name ?? c.who, start: c.start, end: c.end, meals: c.meals, dabbas: c.dabbas, extra: c.extra, issues: c.issues })) });
   }
   const done = items.filter(i => !i.missing);
@@ -137,10 +137,14 @@ for (const parser of parsers) {
 fs.mkdirSync(path.join(DIR, 'results'), { recursive: true });
 const out = path.join(DIR, 'results', `${new Date().toISOString().replace(/[:.]/g, '-')}-${report.mode}.json`);
 fs.writeFileSync(out, JSON.stringify(report, null, 2));
+const claudeSpend = claudeUsageSummary();
 console.log(`DabbaDesk eval · mode=${report.mode} · processed as of ${TODAY}`);
 for (const [p, r] of Object.entries(report.parsers)) {
   console.log(`\n[${p}] correct before any edit: ${r.correct_before_edit}/${r.notes} (${r.correct_pct}%) · ready-but-wrong (unsafe): ${r.unsafe_ready_but_wrong}${r.missing ? ` · missing audio: ${r.missing}` : ''}`);
   console.log(`  by language: ${JSON.stringify(r.by_language)} · noisy: ${r.noisy} · median STT ${r.median_stt_ms ?? '–'} ms · median parse ${r.median_parse_ms} ms`);
   for (const i of r.items.filter(x => !x.missing && !x.correct)) console.log(`  ✗ ${i.id}${i.unsafe ? ' (UNSAFE)' : ''}: "${(i.text || '').slice(0, 70)}" → ${i.intent} ${JSON.stringify(i.got.map(g => [g.who, g.start, g.end, g.meals.join('+'), g.dabbas, g.extra, g.issues.join(',')]))}`);
+}
+if (claudeSpend.models.length) {
+  console.log(`\nClaude spend (estimate from token counts, USD): ${claudeSpend.usd} · ${JSON.stringify(claudeSpend.models)}`);
 }
 console.log(`\nSaved ${path.relative(process.cwd(), out)}`);

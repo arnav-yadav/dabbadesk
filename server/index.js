@@ -216,7 +216,7 @@ const routes = {
     const today = todayIST();
     const customers = D.listCustomers(db, s.kitchen_id);
     const contextDate = isDate(body.date) && body.date >= today ? body.date : addDays(today, 1);
-    const { raw, parser, fallback_reason } = await interpret(text, customers, { today, contextDate, contextMeal: body.meal });
+    const { raw, parser, fallback_reason } = await interpret(text, customers, { today, contextDate, contextMeal: body.meal, budgetKey: s.kitchen_id });
     if (fallback_reason) console.warn('parser fallback:', fallback_reason);   // details stay in the server log
     return { ...D.prepareProposal(db, kitchenOf(s), raw, today), raw, parser, fallback_reason: fallback_reason ? 'AI unavailable; used the built-in parser' : undefined, text };
   },

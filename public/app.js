@@ -860,7 +860,7 @@ function fitHeard() {
 function parserLabel(P) {
   if (P.sample) return `${t('sample_label')} · ${P.parser === 'rules' ? t('via_rules') : t('via_ai')}`;
   if (P.parser === 'rules') return P.fallback_reason ? t('via_rules_fallback') : t('via_rules');
-  const name = { gemini: 'Gemini', openai: 'OpenAI', sarvam: 'Sarvam' }[P.parser] || P.parser;
+  const name = { anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI', sarvam: 'Sarvam' }[P.parser] || P.parser;
   return `${t('via_ai')} · ${esc(name)}`;
 }
 
