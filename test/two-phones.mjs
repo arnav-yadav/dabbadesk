@@ -12,7 +12,7 @@ const packer = await Chrome.start();
 try {
   for (const c of [owner, packer]) await c.viewport(390, 844, true);
   // owner phone: demo kitchen, invite a packer
-  await owner.navigate(BASE);
+  await owner.navigate(BASE + '/app');
   await owner.click('[data-lang="hinglish"]');
   await owner.wait('Boolean(document.querySelector("[data-action=demo]"))');
   await owner.click('[data-action=demo]');

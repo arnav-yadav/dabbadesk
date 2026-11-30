@@ -97,7 +97,7 @@ async function enterApp(shared = false) {
   setLang(LS.get('dd_lang') || S.me.kitchen.lang);
   S.date = S.date || S.me.today;
   if (S.me.role === 'packer') S.view = 'packer';
-  if (location.pathname === '/join' || location.search) history.replaceState(null, '', '/');
+  if (location.pathname === '/join' || location.search) history.replaceState(null, '', '/app');
   render();
   await loadView();
   startSync();

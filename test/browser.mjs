@@ -17,7 +17,7 @@ const typeAndSubmit = async (c, text) => {
 const c = await Chrome.start();
 try {
   await c.viewport(390, 844, true);
-  await c.navigate(BASE);
+  await c.navigate(BASE + '/app');
   check('language picker shown on first open', (await c.evaluate('document.querySelectorAll("[data-action=pick-lang]").length')) === 3);
   await c.screenshot(`${OUT}/01-language.png`);
   await c.click('[data-lang="hinglish"]');
