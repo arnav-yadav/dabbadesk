@@ -13,8 +13,9 @@ services:
     envVars:
       - key: TRUST_PROXY
         value: "1"           # verify after deploy with SHOW_CLIENT_IP=1 (see README → Deploy)
-      # Understanding messages: with ANTHROPIC_API_KEY set, Claude answers (Opus, capped at 120 calls per kitchen and
-      # 1,500 per day in total); with no key, or if Claude fails or hits its cap, the built-in rule parser answers.
+      # Understanding messages: the built-in rule parser reads every message first. With ANTHROPIC_API_KEY set, Claude (Opus)
+      # is asked only when the rules cannot read it (capped at 120 calls per kitchen and 1,500 per day in total).
+      # With no key, or if Claude fails or hits its cap, the rule parser's answer (often a question) is used.
       # To force the free parser, add:  - key: PARSER  value: rules
       - key: ANTHROPIC_API_KEY
         sync: false

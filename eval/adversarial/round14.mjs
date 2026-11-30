@@ -62,6 +62,6 @@ for(const r of res)if(r.verdict==='WRONG'||r.verdict==='OVER')console.log(r.verd
 if(LLM){
   const by={};res.forEach(r=>{const k=`${r.model||r.parser}`;by[k]=by[k]||{};by[k][r.verdict]=(by[k][r.verdict]||0)+1;});
   console.log('\nwho answered, by verdict:',JSON.stringify(by));
-  const fb=res.filter(r=>r.parser!==LLM).length;if(fb)console.log(`WARNING: ${fb} of ${res.length} fell back to the rule parser (API error); those are NOT Claude answers. First: ${res.find(r=>r.parser!==LLM).fallback}`);
+  const via=res.filter(r=>r.parser===LLM).length;console.log(`${via} of ${res.length} went to Claude (the rule parser answered the rest first)`);const fb=res.filter(r=>r.fallback).length;if(fb)console.log(`WARNING: ${fb} Claude calls failed and the rule parser answered instead. First: ${res.find(r=>r.fallback).fallback}`);
   console.log('Claude spend (estimate from token counts):',JSON.stringify(claudeUsageSummary()));
 }

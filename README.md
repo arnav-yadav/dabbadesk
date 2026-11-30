@@ -75,7 +75,7 @@ docker compose up --build
 | Key | Turns on |
 |---|---|
 | `SARVAM_API_KEY` | Sarvam **saaras:v4** speech-to-text, in code-mix mode with customer names as hint words. Also WhatsApp voice notes and natural **Bulbul** Hindi read-aloud. |
-| `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` | An AI model to understand messy messages (Claude is used first if several are set). Claude runs Opus on every message, treats the message as untrusted text, cuts every answer down to the app's own shape, and stops after 120 calls per kitchen and 1,500 in total per day (`ANTHROPIC_DAILY_CALLS_PER_KITCHEN`, `ANTHROPIC_DAILY_CALLS_TOTAL`); after that the built-in parser answers. Sarvam's own model (`PARSER=sarvam`) can do this too. |
+| `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` | An AI model to understand messy messages (Claude is used first if several are set). **With Claude, the built-in parser reads every message first, and Claude (Opus) is asked only when the built-in parser cannot read it**: clear messages never leave the server. Claude treats the message as untrusted text, every answer is cut down to the app's own shape, and it stops after 120 calls per kitchen and 1,500 in total per day (`ANTHROPIC_DAILY_CALLS_PER_KITCHEN`, `ANTHROPIC_DAILY_CALLS_TOTAL`); if Claude fails or the limit is hit, the built-in parser's answer is used. Sarvam's own model (`PARSER=sarvam`) can do this too. |
 
 **The AI only proposes.** Every change is checked by server code, shown on a card with before → after, and saved only when the aunty taps **Haan, pakka** (*Yes, confirm*). Unclear names, dates or quantities are asked about, never guessed. Two defaults are always shown on the card before saving: if no day is said, it uses the day open on screen (tap **Kal** first); if no meal is said, a cancel or a note covers both meals.
 
@@ -120,7 +120,7 @@ Phone (installable PWA: mic, WhatsApp share target, offline last list)
    ▼
 Node server (standard library only, built-in SQLite)
    ├─ /api/stt    → Sarvam saaras:v4 (codemix, roster key-terms)       [fallback: browser mic / typing]
-   ├─ /api/parse  → Claude | Gemini | OpenAI | Sarvam-105b → JSON proposal      [fallback: rule parser]
+   ├─ /api/parse  → rule parser → (if unreadable) Claude | Gemini | OpenAI | Sarvam-105b → JSON proposal      [fallback: rule parser]
    ├─ prepare     → deterministic validation: customer match, dates, quantities, packed-state preview
    ├─ /api/apply  → transactional write, history, version bump → other phones refresh within ~3 s
    └─ /api/tts    → Sarvam Bulbul Hindi voice                          [fallback: browser speechSynthesis]

@@ -280,9 +280,12 @@ async function callLlm(provider, prompt) {
 }
 
 // Returns { raw, parser, fallback_reason? }. Falls back to rules on any AI failure.
+// Claude goes second: the free, offline rule parser reads the message first, and Claude is asked only when the rules
+// cannot read it (intent "unclear"). Clear messages never leave the server, and Claude's failures keep the rules' answer.
 // budgetKey (the kitchen id) is what the daily Claude call limit is counted against.
 export async function interpret(text, customers, { today, contextDate, contextMeal, provider = parserProvider(), budgetKey = 'anon' } = {}) {
-  if (provider === 'rules') return { raw: parseRules(text, customers, { today, contextDate, contextMeal }), parser: 'rules' };
+  const rules = parseRules(text, customers, { today, contextDate, contextMeal });
+  if (provider === 'rules' || (provider === 'anthropic' && rules.intent !== 'unclear')) return { raw: rules, parser: 'rules' };
   try {
     if (provider === 'anthropic') {
       const { instructions, message } = buildParts(text, customers, today, { contextDate, contextMeal });
@@ -294,6 +297,6 @@ export async function interpret(text, customers, { today, contextDate, contextMe
     const raw = sanitizeRaw(extractJson(await callLlm(provider, buildPrompt(text, customers, today, { contextDate, contextMeal }))));
     return { raw, parser: provider };
   } catch (err) {
-    return { raw: parseRules(text, customers, { today, contextDate, contextMeal }), parser: 'rules', fallback_reason: err.message.slice(0, 160) };
+    return { raw: rules, parser: 'rules', fallback_reason: err.message.slice(0, 160) };
   }
 }

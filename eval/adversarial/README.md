@@ -46,4 +46,4 @@ What each script prints today, with every flagged reading explained (moved here 
 
 ## Scoring Claude instead of the rule parser
 
-`LLM=anthropic node eval/adversarial/round14.mjs` runs the 64 held-out messages through Claude (Opus). It needs `ANTHROPIC_API_KEY` (read from `.env`), makes about 64 calls and costs about $1. It prints the estimated spend, and warns if any call fell back to the rule parser. Set `OUT=path.json` to save details.
+`LLM=anthropic node eval/adversarial/round14.mjs` runs the 64 held-out messages through the rule parser first and Claude (Opus) for what the rules cannot read. It needs `ANTHROPIC_API_KEY` (read from `.env`), makes about 64 calls and costs about $1. It prints the estimated spend, and warns if any call fell back to the rule parser. Set `OUT=path.json` to save details.
