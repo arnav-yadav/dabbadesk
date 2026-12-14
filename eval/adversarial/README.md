@@ -1,6 +1,6 @@
 # Adversarial test sets
 
-Written by separate testers to try to break the keyless rule parser. Each round's first run found changes saved wrong; every one was fixed, and the next round used new, unseen messages.
+AI-generated to try to break the keyless rule parser; "tester" below means the AI that wrote a set and its labels. Each round's first run found changes saved wrong; every one was fixed, and the next round used new, unseen messages.
 
 | Command | Messages | Result now |
 |---|---|---|
@@ -17,7 +17,7 @@ Written by separate testers to try to break the keyless rule parser. Each round'
 | `node eval/adversarial/round11.mjs` | 150 new everyday messages, sealed before any change and scored once | first run 60 right, 41 asked, 47 over-asked, 2 saved wrong ("wed-fri" fixed; the other is a new-customer message labelled "ask", shown as the new-customer card); after fixes chosen from its question list, 79 right (no longer unseen) |
 | `node eval/adversarial/round12.mjs` | 150 new everyday messages, sealed and scored once | first run 69 right, 32 asked, 48 over-asked, 1 saved wrong (fixed; it was also in the morning's code, which scored 58 right on this set) |
 | `node eval/adversarial/round13.mjs` | 150 new everyday messages, sealed and scored once | first run 71 right, 31 asked, 44 over-asked, 4 saved wrong (morning code: 60 right, same 4 wrong); 3 real ones fixed (resume added a meal outside the plan; a Hindi name before दोनों dropped), the 4th is a new-customer label |
-| `node eval/adversarial/round14.mjs` | 64 new everyday messages in the styles the real recordings showed (Hindi script as Sarvam writes it, senders, relatives, relayed calls, "ठीक?", new customers), written by a separate tester and scored once (29 Nov) | first run 39 right, 24 asked, 1 saved wrong; the code from before that day's voice fixes: 35 right, 2 wrong. The wrong one ("1 extra roti" in a new customer read as 0) is fixed; now 40 right, 0 wrong |
+| `node eval/adversarial/round14.mjs` | 64 new everyday messages in the styles the real recordings showed (Hindi script as Sarvam writes it, senders, relatives, relayed calls, "ठीक?", new customers), written by a separate AI tester and scored once (29 Nov) | first run 39 right, 24 asked, 1 saved wrong; the code from before that day's voice fixes: 35 right, 2 wrong. The wrong one ("1 extra roti" in a new customer read as 0) is fixed; now 40 right, 0 wrong |
 
 "Asked" means the app showed a question and saved nothing. That's the intended behaviour whenever a message is unclear.
 
